@@ -33,6 +33,7 @@ std::string ExecutorLogger::ResolveCanonicalScenarioName(
     const std::string& name) {
   if (BenchmarkRunner::IsLLMScenario(name)) return "txt2txt";
   if (BenchmarkRunner::IsImageScenario(name)) return "txt2img";
+  if (BenchmarkRunner::IsImg2TxtScenario(name)) return "img2txt";
   return name;
 }
 

@@ -117,6 +117,8 @@ void ResultsHistoryPage::OnRowsInserted(const QModelIndex &parent, int first,
         index.data(Qt::UserRole + 7).toString(),    // error message
         system_details,
         index.data(Qt::UserRole + 15).toString(),   // config file comment
+        index.data(Qt::UserRole + 16).toStringList(),  // optimizations
+        index.data(Qt::UserRole + 17).toString(),      // config category
         this);
 
     ui_.history_list_view_->setIndexWidget(index, widget);

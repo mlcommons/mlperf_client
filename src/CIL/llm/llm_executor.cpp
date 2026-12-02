@@ -44,10 +44,11 @@ LLMExecutor::LLMExecutor(
     const nlohmann::json& ep_config, const int iterations,
     const int iterations_warmup, const double inference_delay,
     const bool skip_failed_prompts, const bool is_agentic,
-    const bool tools_execution)
-    : ExecutorBase(
-          ep_name, AugmentEpConfigWithAgenticFlag(ep_config, is_agentic),
-          iterations, iterations_warmup, inference_delay, library_path),
+    const bool tools_execution, const std::vector<std::string>& optimizations)
+    : ExecutorBase(ep_name,
+                   AugmentEpConfigWithAgenticFlag(ep_config, is_agentic),
+                   iterations, iterations_warmup, inference_delay, library_path,
+                   optimizations),
       model_path_(model_path),
       input_paths_(data_provider->GetInputPaths()),
       data_provider_(data_provider),
@@ -228,6 +229,11 @@ int LLMExecutor::GetTotalSteps() const {
 }
 
 int LLMExecutor::GetCurrentStep() const { return current_prompt_; }
+
+void LLMExecutor::SetCurrentStep(size_t prompt_index) {
+  current_prompt_ = static_cast<int>(is_agentic_ ? prompt_index / iterations_
+                                                 : prompt_index);
+}
 
 std::chrono::high_resolution_clock::time_point LLMExecutor::GetStartTime()
     const {

@@ -1,0 +1,38 @@
+{
+  "image-decoder": {
+    "version": 1,
+    "engine": {
+      "version": 1,
+      "mode": "image",
+      "backend": {
+        "version": 1,
+        "type": "QnnHtp",
+        "QnnHtp": {
+          "version": 1,
+          "use-mmap": true,
+          "allow-async-init": true,
+          "pooled-output": true,
+          "disable-kv-cache": true,
+          "spill-fill-bufsize": 0
+        },
+        "extensions": "${MODEL_FOLDER}/htp_backend_ext_config_npu.json"
+      },
+      "model": {
+        "version": 1,
+        "type": "binary",
+        "binary": {
+          "version": 1,
+          "ctx-bins": [
+            "${MODEL_FOLDER}/flux-2-klein-4b/vae_decoder.serialized.bin"
+          ]
+        }
+      }
+    },
+    "latent-processing-params": {
+      "version": 1,
+      "latent-channels": 128,
+      "bn-denorm": "${MODEL_FOLDER}/bn_denorm.json",
+      "pixel-shuffle-factor": 2
+    }
+  }
+}

@@ -100,6 +100,8 @@ ExternalProject_Add(minizip-ng
         -DMZ_FORCE_FETCH_LIBS=ON
         # Vendored bzip2 (sourceware.org git rate-limits CI clones with 429)
         -DFETCHCONTENT_SOURCE_DIR_BZIP2=${CMAKE_SOURCE_DIR}/deps/bzip2
+        # zstd 1.6.0 splits its export sets, which breaks minizip's install(EXPORT)
+        -DZSTD_TAG=v1.5.7
         -DMZ_LIBCOMP=OFF
         -DCMAKE_C_FLAGS_RELEASE=${CMAKE_C_FLAGS_RELEASE}
         -DCMAKE_CXX_FLAGS_RELEASE=${CMAKE_CXX_FLAGS_RELEASE}

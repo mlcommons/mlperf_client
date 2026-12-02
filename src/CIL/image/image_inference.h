@@ -18,8 +18,10 @@ class ImageInference : public BaseInference {
   using Clock = std::chrono::high_resolution_clock;
   using Timestamp = Clock::time_point;
 
+  // `pixels` is a read-only view, valid until the next Reset()/Prepare()/Run().
   struct Result {
-    std::vector<uint8_t> pixel_data;
+    const uint8_t* pixels = nullptr;
+    size_t pixels_size = 0;
     uint32_t width = 0;
     uint32_t height = 0;
     uint32_t num_generated_images = 0;

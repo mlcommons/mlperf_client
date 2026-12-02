@@ -54,14 +54,12 @@ The script takes a JSON configuration file as input. Below is an example configu
     "FewShotPromptsNumber": 5,  
     "InputConfigPath": null,
     "RunConfigPath": null,
-    "InputConfigTemplate": {  
+    "InputConfigTemplate": {
         "model_config": {
             "model": {
-                "bos_token_id": 1,
-                "context_length": 4096,
-                "eos_token_id": 2,
-                "vocab_size": 32000
-            }
+                "context_length": 4096
+            },
+            "search": {}
         }
     },
     "RunConfigTemplate": {
@@ -72,13 +70,12 @@ The script takes a JSON configuration file as input. Below is an example configu
         },
         "Scenarios": [
             {
-                "Name": "Llama2",
+                "Name": "qwen3",
                 "Models": [
                     {
-                        "ModelName": "Llama2 int4-cpu",
-                        "FilePath": "https://client.mlcommons-storage.org/deps/1.0/scenario_files/llm/llama2/models/llama-2-7b-chat/llama2-cpu-int4/model.onnx",
-                        "DataFilePath": "https://client.mlcommons-storage.org/deps/1.0/scenario_files/llm/llama2/models/llama-2-7b-chat/llama2-cpu-int4/model.onnx.data",
-                        "TokenizerPath": "https://client.mlcommons-storage.org/deps/1.0/scenario_files/llm/llama2/models/llama-2-7b-chat/tokenizer.zip"
+                        "ModelName": "Qwen3-8B-Q4_0",
+                        "FilePath": "https://client.mlcommons-storage.org/deps/2.5/scenario_files/models/qwen3/8b/GGML/Qwen_Qwen3-8B-Q4_0.gguf",
+                        "TokenizerPath": "https://client.mlcommons-storage.org/deps/2.5/scenario_files/models/qwen3/8b/GGML/tokenizer.zip"
                     }
                 ],
                 "AssetsPath": [],
@@ -101,7 +98,7 @@ The script takes a JSON configuration file as input. Below is an example configu
 
 ### Configuration Parameters
 
-- **MMLUDataPath**: Path to the MMLU data. If empty, data is downloaded automatically.
+- **MMLUDataPath**: Path to the MMLU data. If empty, a pinned revision of the canonical `cais/mmlu` dataset is downloaded from Hugging Face and converted to the per-subject CSV layout used by the harness.
 - **MLPerfProgramPath**: Path to the MLPerf executable. Can be overridden with `-p` on the command line.
 - **OutputDir**: Directory for all generated files and results.
 - **DataSplitStep**: Controls how prompts are split and stored in configuration files (set to `null` by default). When set to an integer, the program splits prompts into separate input configuration files, each containing the specified number of prompts, and runs them individually. When set to `null`, prompts are grouped by subject into a single configuration file, and all prompts are run at once. Note: for the TinyMMLU benchmark a `null` value is treated as `1`, so each prompt is written to its own configuration file and run individually.
@@ -112,8 +109,9 @@ The script takes a JSON configuration file as input. Below is an example configu
 - **VerbalAnswerFormat**: When `true`, the model is prompted to answer in a sentence ("The correct answer is X") instead of a single letter. Default `false`.
 - **VerbalAnswerMaxLength**: Maximum generation length when `VerbalAnswerFormat` is enabled. Default `96`.
 - **VerbalAnswerLenientScoring**: When `true` (and `VerbalAnswerFormat` is enabled), the scorer accepts partial matches and fallback parsing. Default `false`.
-- **PromptFormat**: Controls who applies the chat template. `raw` (default) passes the prompt text through unchanged (no templating). `auto` pre-applies the tokenizer's chat template in the harness (Python). `app` does not template in Python; it emits object-form prompts plus `apply_chat_template: true` (and `enable_thinking`) so the MLPerf client (`mlperf-windows.exe`) applies the chat template at inference time.
+- **PromptFormat**: Controls who applies the chat template. `raw` (default) passes the prompt text through unchanged (no templating) and does not load the tokenizer. `auto` downloads the tokenizer and pre-applies its chat template in the harness (Python). `app` does not load or template with the tokenizer in Python; it emits object-form prompts plus `apply_chat_template: true` (and `enable_thinking`) so the MLPerf client (`mlperf-windows.exe`) applies the chat template at inference time.
 - **EnableThinking**: Optional boolean for reasoning models whose chat template supports a thinking toggle (e.g. Qwen 3). With `PromptFormat: "auto"` it is passed to the tokenizer's `apply_chat_template` in the harness; with `PromptFormat: "app"` it is written into `input_file.json` and applied by the MLPerf client. Set `false` (the default) to suppress `<think>...</think>` reasoning so the scored answer is the direct response; set `true` to keep it. Ignored for models whose template has no thinking toggle (e.g. Phi-4-mini) and in `raw` mode — so with the default `raw` prompt format it only takes effect once you switch `PromptFormat` to `auto` or `app`.
+- **PreserveThinking**: Optional boolean, forwarded like `EnableThinking` to chat templates that can keep the reasoning of earlier assistant turns (e.g. Qwen 3.6). MMLU prompts are single-turn, so it does not change their rendering; it is accepted for parity with the agentic input files.
 - **InputConfigPath** and **RunConfigPath**: These specify paths to pre-defined configuration files. When `InputConfigPath` is `null`, the script will use `InputConfigTemplate` to define model architecture details; otherwise, it will use the specified path in `InputConfigPath`. Similarly, if `RunConfigPath` is `null`, the script defaults to `RunConfigTemplate` to specify model and tokenizer paths, required files, and execution providers for running the model; otherwise, it uses the provided path in `RunConfigPath`. `RunConfigPath` can also be overridden with `-r` on the command line.
 
 ### Customizing the Templates
@@ -176,7 +174,7 @@ From the bundle root:
 conda run -n mmlu python tools/accuracy/mmlu/run_mmlu_benchmark.py --config <path_to_config.json>
 ```
 
-Paths like `MLPerfProgramPath` and `RunConfigPath` in the sample configs are resolved by the runner. Use the checked-in configs as examples for paths relative to the config file or pass absolute paths when needed.
+Relative `MMLUDataPath`, `MLPerfProgramPath`, `OutputDir`, `InputConfigPath` and `RunConfigPath` values are resolved against the config file's directory, so a config works from any working directory. Paths passed with `-r` / `-p` are resolved against the current directory.
 
 ### Using `mmlu_runner.py` (Recommended)
 
@@ -319,3 +317,22 @@ python tools/accuracy/mmlu/mmlu_runner.py -c <config1.json> [config2.json ...] [
 | `-s, --skip-failed-prompts` | Skip failed prompts |
 
 The runner archives each successful `report.json` with a timestamp and saves per-attempt log deltas under `output/<type>/`.
+
+## Textual answers and TinyMMLU batching
+
+With `VerbalAnswerFormat=true`, the final question ends with an explicit
+instruction to return `The correct answer is X` without an explanation; the
+verbal scorer requires that form. TinyMMLU uses the same instruction and keeps
+its supplied few-shot examples. The single-token protocol is unaffected.
+
+`TinyMMLUQuestionsPerJob` (optional, e.g. 100) batches TinyMMLU across subjects
+so a large model is not reloaded for each one. Without it, TinyMMLU runs subject
+by subject. Reports keep per-question subject labels, and match executor-style
+scenario names to an unambiguous model/provider when the configured scenario
+name differs.
+
+Run offline unit tests with the accuracy requirements installed:
+
+```sh
+python -m unittest discover -s tools/accuracy/mmlu -p "test_*.py"
+```

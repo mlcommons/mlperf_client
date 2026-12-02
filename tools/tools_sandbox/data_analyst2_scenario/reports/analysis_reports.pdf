@@ -1,0 +1,610 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R 7 0 R 9 0 R 11 0 R 13 0 R] /Count 5 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>
+endobj
+4 0 obj
+<< /Length 3039 >>
+stream
+BT
+/F1 9 Tf
+36 756 Td
+11 TL
+(REPORT: 03_profile_csv_report.txt) Tj
+T*
+(=================================) Tj
+T*
+(=== Schema summary ===) Tj
+T*
+(input:     tools_sandbox\\data_analyst2_scenario\\datasets\\Warehouse_and_Retail_Sales_Extended.csv) Tj
+T*
+(delimiter: ',') Tj
+T*
+(encoding:  utf-8-sig) Tj
+T*
+(period:    ALL) Tj
+T*
+(product-only: False) Tj
+T*
+(top_n_skus: 10) Tj
+T*
+(output:    tools_sandbox\\temp\\03_profile_csv_report.txt) Tj
+T*
+(columns:   YEAR, MONTH, SUPPLIER, ITEM CODE, ITEM DESCRIPTION, ITEM TYPE, RETAIL SALES, RETAIL TRANSFERS,) Tj
+T*
+( WAREHOUSE SALES) Tj
+T*
+() Tj
+T*
+(=== Row counts ===) Tj
+T*
+(rows_scanned \(after filters\): 1088057) Tj
+T*
+(distinct_suppliers: 1180) Tj
+T*
+(distinct_item_codes: 57716) Tj
+T*
+(distinct_item_types: 9) Tj
+T*
+(year_range: 2012 .. 2026) Tj
+T*
+(month_range: 1 .. 12) Tj
+T*
+(zero_activity_rows: 4455) Tj
+T*
+(single_channel_rows: 804047) Tj
+T*
+(parse_or_negative_flags: 3769) Tj
+T*
+() Tj
+T*
+(=== Total units by ITEM TYPE ===) Tj
+T*
+(  LIQUOR                   39894604.68) Tj
+T*
+(  BEER                     16184637.68) Tj
+T*
+(  WINE                      5496815.02) Tj
+T*
+(  KEGS                       248199.00) Tj
+T*
+(  NON-ALCOHOL                202226.54) Tj
+T*
+(  STR_SUPPLIES                28973.31) Tj
+T*
+(  \(blank\)                         2.00) Tj
+T*
+(  REF                        -38940.90) Tj
+T*
+(  DUNNAGE                   -254293.00) Tj
+T*
+() Tj
+T*
+(=== Top 10 SKUs by total_units ===) Tj
+T*
+(  IA-11788      1298947.27  BLACK VELVET) Tj
+T*
+(  23445          743541.34  CORONA EXTRA LOOSE NR - 12OZ) Tj
+T*
+(  IA-36308       668083.70  HAWKEYE VODKA) Tj
+T*
+(  IA-64858       570732.00  FIREBALL CINNAMON WHISKEY MINI DISPENSER) Tj
+T*
+(  96750          557303.33  CORONA EXTRA 2/12 NR - 12OZ) Tj
+T*
+(  IA-38178       544024.44  TITOS HANDMADE VODKA) Tj
+T*
+(  23886          429918.88  HEINEKEN LOOSE NR - 12OZ) Tj
+T*
+(  96970          351949.05  HEINEKEN 2/12 NR - 12OZ) Tj
+T*
+(  IA-38177       347312.73  TITOS HANDMADE VODKA) Tj
+T*
+(  90590          340531.67  MILLER LITE 30PK CAN - 12OZ) Tj
+T*
+() Tj
+T*
+(=== Measure distribution \(exact\) ===) Tj
+T*
+(  measure             min         p25      median         p75         p95         max        mean) Tj
+T*
+(         std) Tj
+T*
+(  retail            -6.49        0.00        0.00        0.66       19.04     2923.00        4.17       ) Tj
+T*
+(24.37) Tj
+T*
+(  transfers        -38.49        0.00        0.00        0.00       20.00     1990.83        4.13       ) Tj
+T*
+(23.52) Tj
+T*
+(  warehouse      -7800.00        1.00        4.00       21.00      183.22    21228.17       48.47      ) Tj
+T*
+(275.12) Tj
+T*
+(  total_units    -7800.00        1.58        7.00       30.63      216.70    21228.17       56.76      ) Tj
+T*
+(294.00) Tj
+T*
+() Tj
+T*
+(=== IQR outliers on total_units by ITEM TYPE \(k=1.5\) ===) Tj
+T*
+(outlier_rows: 142579) Tj
+T*
+(  LIQUOR=70609, WINE=55902, BEER=12731, KEGS=2738, NON-ALCOHOL=453, STR_SUPPLIES=64, REF=44, DUNNAGE=38) Tj
+T*
+() Tj
+T*
+(=== Description consistency \(per ITEM CODE\) ===) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 4 0 R >>
+endobj
+6 0 obj
+<< /Length 3870 >>
+stream
+BT
+/F1 9 Tf
+36 756 Td
+11 TL
+(codes_with_multiple_descriptions: raw=4261 normalized=4080) Tj
+T*
+(max_variants: 7 \(ITEM CODE IA-22219\)) Tj
+T*
+() Tj
+T*
+() Tj
+T*
+(REPORT: 04_channel_mix_report.txt) Tj
+T*
+(=================================) Tj
+T*
+(=== Schema summary ===) Tj
+T*
+(input: tools_sandbox\\data_analyst2_scenario\\datasets\\Warehouse_and_Retail_Sales_Extended.csv) Tj
+T*
+(period: ALL) Tj
+T*
+(thresholds: persona_dominance=0.6, transfer_heavy=0.5) Tj
+T*
+(output: tools_sandbox\\temp\\04_channel_mix_report.txt) Tj
+T*
+() Tj
+T*
+(rows_scanned: 1088057) Tj
+T*
+() Tj
+T*
+(=== Channel totals by ITEM TYPE ===) Tj
+T*
+(ITEM TYPE                  retail    transfers    warehouse        total      %R      %T      %W) Tj
+T*
+(\(blank\)                      0.00         0.00         2.00         2.00   0.00%   0.00% 100.00%) Tj
+T*
+(BEER                   1194501.92   1185964.41  13804171.35  16184637.68   7.38%   7.33%  85.29%) Tj
+T*
+(DUNNAGE                      0.00         0.00   -254293.00   -254293.00   0.00%   0.00%   0.00%) Tj
+T*
+(KEGS                         0.00        -2.00    248201.00    248199.00   0.00%  -0.00% 100.00%) Tj
+T*
+(LIQUOR                 1707617.81   1697042.10  36489944.77  39894604.68   4.28%   4.25%  91.47%) Tj
+T*
+(NON-ALCOHOL              81794.24     59594.08     60838.22    202226.54  40.45%  29.47%  30.08%) Tj
+T*
+(REF                       1327.26       777.84    -41046.00    -38940.90   0.00%   0.00%   0.00%) Tj
+T*
+(STR_SUPPLIES              5815.15     23158.16         0.00     28973.31  20.07%  79.93%   0.00%) Tj
+T*
+(WINE                   1540866.97   1523085.65   2432862.40   5496815.02  28.03%  27.71%  44.26%) Tj
+T*
+() Tj
+T*
+(=== Persona counts by ITEM TYPE ===) Tj
+T*
+(  \(blank\): warehouse_led=2) Tj
+T*
+(  BEER: balanced=8718, inactive=475, retail_led=4804, transfer_heavy=1186, warehouse_led=74681) Tj
+T*
+(  DUNNAGE: inactive=202) Tj
+T*
+(  KEGS: inactive=502, warehouse_led=20695) Tj
+T*
+(  LIQUOR: balanced=32672, inactive=563, retail_led=61148, transfer_heavy=40414, warehouse_led=443839) Tj
+T*
+(  NON-ALCOHOL: balanced=1603, inactive=35, retail_led=875, transfer_heavy=890, warehouse_led=1113) Tj
+T*
+(  REF: balanced=10, inactive=103, retail_led=126, transfer_heavy=18, warehouse_led=2) Tj
+T*
+(  STR_SUPPLIES: balanced=72, inactive=1, retail_led=334, transfer_heavy=469) Tj
+T*
+(  WINE: balanced=81884, inactive=2574, retail_led=62508, transfer_heavy=25468, warehouse_led=220071) Tj
+T*
+() Tj
+T*
+(=== Persona threshold sensitivity \(% rows relabeled vs current thresholds\) ===) Tj
+T*
+(dominance \\ transfer_heavy     0.40    0.45    0.50    0.55    0.60) Tj
+T*
+(0.50                          7.10%   5.78%   4.65%   6.56%   7.66%) Tj
+T*
+(0.55                          5.79%   4.26%   1.77%   3.76%   4.86%) Tj
+T*
+(0.60                          4.74%   2.49%   0.00%   1.98%   3.09%) Tj
+T*
+(0.65                          6.17%   3.92%   1.43%   3.41%   4.52%) Tj
+T*
+(0.70                          7.37%   5.12%   2.63%   4.61%   5.72%) Tj
+T*
+() Tj
+T*
+(=== Persona transitions between observed months \(per SUPPLIER + ITEM CODE\) ===) Tj
+T*
+(skus_tracked \(>=2 months\): 51982  month_steps: 713668) Tj
+T*
+(persona_changes: 81740 \(11.45% of steps\)  skus_with_change: 14920) Tj
+T*
+(top_transitions: transfer_heavy->retail_led=12289, retail_led->transfer_heavy=11029, ) Tj
+T*
+(transfer_heavy->balanced=10590) Tj
+T*
+() Tj
+T*
+() Tj
+T*
+(REPORT: 05_supplier_concentration_report.txt) Tj
+T*
+(============================================) Tj
+T*
+(=== Schema summary ===) Tj
+T*
+(input: tools_sandbox\\data_analyst2_scenario\\datasets\\Warehouse_and_Retail_Sales_Extended.csv) Tj
+T*
+(product-only: False) Tj
+T*
+(top_n: 10) Tj
+T*
+(output: tools_sandbox\\temp\\05_supplier_concentration_report.txt) Tj
+T*
+(rows_scanned: 1088057) Tj
+T*
+(total_units: 61762224.33) Tj
+T*
+() Tj
+T*
+(concentration:) Tj
+T*
+(  share_top1: 8.52%) Tj
+ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 6 0 R >>
+endobj
+8 0 obj
+<< /Length 3355 >>
+stream
+BT
+/F1 9 Tf
+36 756 Td
+11 TL
+(  share_top5: 33.91%) Tj
+T*
+() Tj
+T*
+(=== Top 10 suppliers by total_units ===) Tj
+T*
+(SUPPLIER                                                    units   share%) Tj
+T*
+(DIAGEO AMERICAS                                        5261501.38    8.52%) Tj
+T*
+(SAZERAC COMPANY  INC                                   5145639.22    8.33%) Tj
+T*
+(CROWN IMPORTS                                          3925944.24    6.36%) Tj
+T*
+(MILLER BREWING COMPANY                                 3343921.31    5.41%) Tj
+T*
+(ANHEUSER BUSCH INC                                     3263779.17    5.28%) Tj
+T*
+(JIM BEAM BRANDS                                        2466161.62    3.99%) Tj
+T*
+(HEAVEN HILL BRANDS                                     2140141.03    3.47%) Tj
+T*
+(HEINEKEN USA                                           1964561.01    3.18%) Tj
+T*
+(LUXCO INC                                              1947873.67    3.15%) Tj
+T*
+(E & J GALLO WINERY                                     1750147.41    2.83%) Tj
+T*
+() Tj
+T*
+(=== ITEM TYPE mix for top 5 suppliers ===) Tj
+T*
+() Tj
+T*
+(--- DIAGEO AMERICAS \(total 5261501.38\) ---) Tj
+T*
+(  LIQUOR                 5261501.38  \(100.0%\)) Tj
+T*
+() Tj
+T*
+(--- SAZERAC COMPANY  INC \(total 5145639.22\) ---) Tj
+T*
+(  LIQUOR                 5145639.22  \(100.0%\)) Tj
+T*
+() Tj
+T*
+(--- CROWN IMPORTS \(total 3925944.24\) ---) Tj
+T*
+(  BEER                   3915795.87  \(99.7%\)) Tj
+T*
+(  KEGS                      9123.00  \(0.2%\)) Tj
+T*
+(  NON-ALCOHOL               1025.37  \(0.0%\)) Tj
+T*
+() Tj
+T*
+(--- MILLER BREWING COMPANY \(total 3343921.31\) ---) Tj
+T*
+(  BEER                   3295096.24  \(98.5%\)) Tj
+T*
+(  KEGS                     45608.00  \(1.4%\)) Tj
+T*
+(  NON-ALCOHOL               3217.07  \(0.1%\)) Tj
+T*
+() Tj
+T*
+(--- ANHEUSER BUSCH INC \(total 3263779.17\) ---) Tj
+T*
+(  BEER                   3260692.75  \(99.9%\)) Tj
+T*
+(  KEGS                     68736.00  \(2.1%\)) Tj
+T*
+(  NON-ALCOHOL              53310.03  \(1.6%\)) Tj
+T*
+(  LIQUOR                   17542.83  \(0.5%\)) Tj
+T*
+(  WINE                      1850.56  \(0.1%\)) Tj
+T*
+(  DUNNAGE                -138353.00  \(-4.2%\)) Tj
+T*
+() Tj
+T*
+(=== Supplier name consolidation \(weighted token >= 0.65, trigram >= 0.6\) ===) Tj
+T*
+(suppliers_raw: 1180  suppliers_consolidated: 1049  merged_groups: 119) Tj
+T*
+(consolidated share_top1: 10.09% \(DIAGEO AMERICAS, 2 name variants\)  share_top5: 36.95%) Tj
+T*
+() Tj
+T*
+(=== Concentration by YEAR \(consolidated suppliers\) ===) Tj
+T*
+(  top5_share: min 35.17% \(2018\)  max 60.31% \(2025\)  first 51.51% \(2012\) -> last 46.18% \(2026\)) Tj
+T*
+(  hhi: min 414 \(2020\)  max 1171 \(2025\)  first 756 \(2012\) -> last 649 \(2026\)) Tj
+T*
+() Tj
+T*
+(=== Supplier rank stability \(consecutive years\) ===) Tj
+T*
+(  year_pairs: 14  mean_spearman: 0.917  mean_kendall_tau_b: 0.790  min_spearman: 0.844 \(2016->2017\)) Tj
+T*
+() Tj
+T*
+() Tj
+T*
+(REPORT: 06_anomalies_report.txt) Tj
+T*
+(===============================) Tj
+T*
+(=== Schema summary ===) Tj
+T*
+(input: tools_sandbox\\data_analyst2_scenario\\datasets\\Warehouse_and_Retail_Sales_Extended.csv) Tj
+T*
+(warehouse_spike_min: 50.0) Tj
+T*
+(low_other_max: 5.0) Tj
+T*
+(output: tools_sandbox\\temp\\06_anomalies_report.txt) Tj
+T*
+(rows_in_scope: 1088057) Tj
+T*
+(duplicate_keys: 307645) Tj
+T*
+(anomaly_rows: 739085) Tj
+T*
+() Tj
+ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 8 0 R >>
+endobj
+10 0 obj
+<< /Length 3960 >>
+stream
+BT
+/F1 9 Tf
+36 756 Td
+11 TL
+(=== Reason counts \(row may have multiple\) ===) Tj
+T*
+(  duplicate_key: 615290) Tj
+T*
+(  warehouse_spike: 129794) Tj
+T*
+(  retail_only: 110770) Tj
+T*
+(  inactive: 4455) Tj
+T*
+(  negative_qty: 3769) Tj
+T*
+() Tj
+T*
+(=== Per-SKU time-series outliers \(rolling median/MAD, window=6, |z|>3.5\) ===) Tj
+T*
+(  skus_with_history: 27290  points_evaluated: 503670  flat_windows_skipped: 17055) Tj
+T*
+(  outlier_points: 52465 \(10.42%\)  up=37643 down=14822  skus_flagged: 15300) Tj
+T*
+() Tj
+T*
+(=== warehouse_spike sensitivity \(% rows changing flag vs current thresholds\) ===) Tj
+T*
+(spike_min \\ low_other_max      0.0     2.5     5.0    10.0    20.0) Tj
+T*
+(25.0                         7.08%   7.08%   7.08%   7.37%   7.85%) Tj
+T*
+(37.5                         2.85%   2.78%   2.72%   2.91%   3.21%) Tj
+T*
+(50.0                         0.19%   0.09%   0.00%   0.14%   0.36%) Tj
+T*
+(75.0                         3.25%   3.17%   3.11%   3.21%   3.35%) Tj
+T*
+(100.0                        5.04%   4.98%   4.93%   5.00%   5.10%) Tj
+T*
+() Tj
+T*
+(=== Benford first-digit test \(non-zero values, MAD vs expected\) ===) Tj
+T*
+(  WAREHOUSE SALES: n=884524  mad=0.0211 \(nonconformity\)  most_over-represented_digit=1 \(38.4% vs 30.1%\)) Tj
+T*
+(  RETAIL SALES: n=389561  mad=0.0128 \(marginal\)  most_over-represented_digit=8 \(10.4% vs 5.1%\)) Tj
+T*
+() Tj
+T*
+() Tj
+T*
+(REPORT: 07_trend_by_month_report.txt) Tj
+T*
+(====================================) Tj
+T*
+(=== Schema summary ===) Tj
+T*
+(input: tools_sandbox\\data_analyst2_scenario\\datasets\\Warehouse_and_Retail_Sales_Extended.csv) Tj
+T*
+(year_filter: 2026) Tj
+T*
+(product-only: False) Tj
+T*
+(output: tools_sandbox\\temp\\07_trend_by_month_report.txt) Tj
+T*
+() Tj
+T*
+(periods: 8 \(from \(2026, 1\) to \(2026, 8\)\)) Tj
+T*
+() Tj
+T*
+(=== total_units by period and ITEM TYPE ===) Tj
+T*
+(YEAR   MONTH  BEER       DUNNAGE    KEGS       LIQUOR     NON-ALCOHOL REF        STR_SUPPLIES WINE       ) Tj
+T*
+(TOTAL       ) Tj
+T*
+(2026   1      0.00       0.00       0.00       196305.20  0.00        0.00       0.00         0.00       ) Tj
+T*
+(196305.20   ) Tj
+T*
+(2026   2      0.00       0.00       0.00       202156.46  0.00        0.00       0.00         0.00       ) Tj
+T*
+(202156.46   ) Tj
+T*
+(2026   3      0.00       0.00       0.00       222768.75  0.00        0.00       0.00         0.00       ) Tj
+T*
+(222768.75   ) Tj
+T*
+(2026   4      0.00       0.00       0.00       227268.52  0.00        0.00       0.00         0.00       ) Tj
+T*
+(227268.52   ) Tj
+T*
+(2026   5      0.00       0.00       0.00       243485.34  0.00        0.00       0.00         0.00       ) Tj
+T*
+(243485.34   ) Tj
+T*
+(2026   6      312908.22  -4103.00   4168.00    330650.80  10062.32    -36.00     638.60       78290.98   ) Tj
+T*
+(732579.92   ) Tj
+T*
+(2026   7      288244.70  -3804.00   3882.00    329252.74  9715.14     -11.00     556.19       74424.07   ) Tj
+T*
+(702259.84   ) Tj
+T*
+(2026   8      247142.68  -3478.00   3289.00    308791.37  8648.52     -1.00      603.60       67896.89   ) Tj
+T*
+(632893.06   ) Tj
+T*
+() Tj
+T*
+(=== trend_by_month \(TSV\) ===) Tj
+T*
+(YEAR    MONTH   BEER    DUNNAGE KEGS    LIQUOR  NON-ALCOHOL REF STR_SUPPLIES    WINE    TOTAL) Tj
+T*
+(2026    1   0.0000  0.0000  0.0000  196305.2000 0.0000  0.0000  0.0000  0.0000  196305.2000) Tj
+T*
+(2026    2   0.0000  0.0000  0.0000  202156.4600 0.0000  0.0000  0.0000  0.0000  202156.4600) Tj
+T*
+(2026    3   0.0000  0.0000  0.0000  222768.7500 0.0000  0.0000  0.0000  0.0000  222768.7500) Tj
+T*
+(2026    4   0.0000  0.0000  0.0000  227268.5200 0.0000  0.0000  0.0000  0.0000  227268.5200) Tj
+T*
+(2026    5   0.0000  0.0000  0.0000  243485.3400 0.0000  0.0000  0.0000  0.0000  243485.3400) Tj
+T*
+(2026    6   312908.2200 -4103.0000  4168.0000   330650.8000 10062.3200  -36.0000    638.6000    ) Tj
+T*
+(78290.9800  732579.9200) Tj
+T*
+(2026    7   288244.7000 -3804.0000  3882.0000   329252.7400 9715.1400   -11.0000    556.1900    ) Tj
+ET
+endstream
+endobj
+11 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 10 0 R >>
+endobj
+12 0 obj
+<< /Length 192 >>
+stream
+BT
+/F1 9 Tf
+36 756 Td
+11 TL
+(74424.0700  702259.8400) Tj
+T*
+(2026    8   247142.6800 -3478.0000  3289.0000   308791.3700 8648.5200   -1.0000 603.6000    67896.8900  ) Tj
+T*
+(632893.0600) Tj
+ET
+endstream
+endobj
+13 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 12 0 R >>
+endobj
+xref
+0 14
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000147 00000 n 
+0000000215 00000 n 
+0000003306 00000 n 
+0000003432 00000 n 
+0000007354 00000 n 
+0000007480 00000 n 
+0000010887 00000 n 
+0000011013 00000 n 
+0000015026 00000 n 
+0000015154 00000 n 
+0000015398 00000 n 
+trailer
+<< /Size 14 /Root 1 0 R >>
+startxref
+15526
+%%EOF

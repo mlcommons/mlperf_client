@@ -42,6 +42,9 @@ However, if you wish to build the libraries, the following scripts are available
       - [Windows GUI Build](#windows-gui-build)
       - [Windows CLI Build for IHV\_NATIVE\_QNN](#windows-cli-build-for-ihv_native_qnn)
       - [Windows ARM64 Build (native and cross)](#windows-arm64-build-native-and-cross)
+  - [Profiling on Windows](#profiling-on-windows)
+    - [Host ETW markers](#host-etw-markers)
+    - [Disable profiling](#disable-profiling)
   - [Build Flags and Options](#build-flags-and-options)
     - [Provider packaging (online vs offline)](#provider-packaging-online-vs-offline)
     - [CLI Flags](#cli-flags)
@@ -177,12 +180,13 @@ The Visual Studio installation must include:
 
 Vendor-specific ARM64 details live with their IHV:
 
-- llama.cpp / GGML CUDA toolchain, Ninja bootstrap, OpenMP runtime, and CUDA
-  code generation: `src/CIL/IHV/GGML/src/README.md`;
+- llama.cpp / GGML CUDA toolchain, CUDA Toolkit install, Ninja bootstrap,
+  OpenMP runtime, and CUDA code generation: `src/CIL/IHV/GGML/src/README.md`;
 - Diffusers ImageGen Python environment, wheel pins, and the Torch-TensorRT
   wheel: `src/CIL/IHV/Diffusers/src/README.md`;
-- WindowsML per-architecture OGA pin and the ARM64 runtime DLL set:
-  `src/CIL/IHV/WindowsML/src/README.md`.
+- WindowsML GenAI `0.17.0` / WinML `2.6.74-rc` pins, local NuGet overrides,
+  shared ARM64 output, and matching runtime delivery:
+  [WindowsML IHV](src/CIL/IHV/WindowsML/src/README.md).
 
 The complete pinned-input tables and the reproducibility checklist are at the
 end of the [Windows ARM64 Build](#windows-arm64-build-native-and-cross)
@@ -346,7 +350,7 @@ paths:
 - llama.cpp / GGML CUDA;
 - WindowsML, including the NVIDIA TensorRT RTX provider;
 - Diffusers ImageGen with an embedded ARM64 Python environment;
-- NativeQNN by default on ARM64 (not exercised in the NVIDIA validation run).
+- NativeQNN by default on ARM64.
 
 **Build on a native Windows ARM64 host.** This is the preferred path if
 official CI provides a native Windows ARM64 builder. CMake, Visual Studio
@@ -357,10 +361,8 @@ The top-level project uses the Visual Studio ARM64 generator; the nested
 llama.cpp CUDA build's native toolchain selection is described in
 `src/CIL/IHV/GGML/src/README.md`.
 
-Install the **Windows ARM64 CUDA Toolkit 13.4** package on this builder. Do not
-install or point CMake at the x64-host CUDA Toolkit for a native build. The
-native toolkit supplies the ARM64 CUDA compiler tools and ARM64 target
-libraries used directly by the ARM64 build processes.
+Install the CUDA Toolkit 13.4 package for an ARM64 build host; see the
+[GGML IHV README](src/CIL/IHV/GGML/src/README.md#34-cuda-toolkit-install).
 
 Configure with the ARM64 generator platform and the ARM64 CUDA Toolkit:
 
@@ -391,19 +393,8 @@ bring-up. It uses x64 build tools to produce ARM64 target binaries. The
 validated toolchain specifically used the `Hostx64/arm64` MSVC tools and an
 x64 Python 3.13 host driver.
 
-Install the **Windows x86-64 CUDA Toolkit 13.4** package on the x64 builder.
-That toolkit includes both x64 host tools and ARM64 target files. The
-cross-build specifically uses:
-
-```text
-CUDA/v13.4/bin/nvcc.exe       x64-host CUDA compiler driver
-CUDA/v13.4/lib/arm64          ARM64 import/static libraries
-CUDA/v13.4/bin/arm64          ARM64 target runtime files
-```
-
-Do not install the native ARM64-host CUDA Toolkit on the x64 builder: its host
-executables cannot run there. `CUDAToolkit_ROOT` still points at the common
-`CUDA/v13.4` root; the build selects its ARM64 target subdirectories.
+Install the CUDA Toolkit 13.4 package for an x64 build host; see the
+[GGML IHV README](src/CIL/IHV/GGML/src/README.md#34-cuda-toolkit-install).
 
 Use forward slashes in all CMake paths. Pinning the generator instance matters
 when more than one Visual Studio installation is present:
@@ -453,8 +444,7 @@ cmake --build <build-dir> --config Release --target GUI -- /m:2 /nr:false /v:min
 ```
 
 ARM64 defaults `MLPERF_IHV_NATIVE_QNN=ON`. Do not disable it for an official
-all-provider build. The local NVIDIA validation disabled it only because QNN
-hardware was not being tested.
+all-provider build.
 
 **Other pinned inputs.** The Windows ARM64 build currently pins these source
 and binary inputs (per-IHV dependency pins are documented in the respective
@@ -504,6 +494,91 @@ Models and benchmark data are runtime inputs and remain downloadable. Their
 published checksums/configuration should be versioned independently of the
 application build.
 
+## Profiling on Windows
+
+Profiling is optional. Host ETW markers cover the native LLM inference path for
+any EP; the WindowsML adapter additionally supports ORT JSON profiles, described
+in the [WindowsML IHV README](src/CIL/IHV/WindowsML/src/README.md#ort-json-profiling).
+Neither changes the native TPS/TTFT calculation, but enabled profiling adds
+overhead. Collect diagnostics separately from scored runs.
+
+| Control | Default | Effect |
+|---|---|---|
+| CMake `MLPERF_ETW_TRACE` | `OFF` | Compile host TraceLogging markers and provider into the client; Windows only |
+
+### Host ETW markers
+
+From a VS 2022 Developer PowerShell at the repository root, reconfigure an
+existing x64 build:
+
+```powershell
+cmake -S . -B build_x64 -DMLPERF_ETW_TRACE=ON
+cmake --build build_x64 --config Release --target CLI
+```
+
+For ARM64, use the configured `build_arm64` directory. The flag is a
+compile-time option, not a CLI
+argument. `OFF` excludes the provider source and erases marker calls, including
+their argument evaluation. Enabling it on a non-Windows target is rejected.
+
+Enable the following provider in an ETW capture:
+
+- Name: `MLPerfClient`
+- GUID: `{7B4C9A2E-3F6D-4B1A-9E7C-2D5A8F1C4B60}`
+
+Use a WPR profile that enables this provider, or start a dedicated capture with
+the Windows `logman` tool. In a terminal with permission to create ETW sessions
+(typically an elevated PowerShell), run before launching the client:
+
+```powershell
+New-Item -ItemType Directory -Force C:\Temp\mlperf-profile | Out-Null
+logman start MLPerfClientTrace -ets `
+  -o C:\Temp\mlperf-profile\mlperf.etl `
+  -p '{7B4C9A2E-3F6D-4B1A-9E7C-2D5A8F1C4B60}' '0xffffffffffffffff' 5
+```
+
+Run the desired native benchmark command, then stop the capture in the same
+collector terminal:
+
+```powershell
+logman stop MLPerfClientTrace -ets
+```
+
+Open the ETL in Windows Performance Analyzer (Windows Performance Toolkit) and
+filter Generic Events to `MLPerfClient`. No `MLPERF_WINML_PROFILE` environment
+variable is needed for ETW.
+
+| Event | Opcode / fields | Meaning |
+|---|---|---|
+| `SessionCreate` | Start / Stop | Brackets IHV initialization; reported failure also emits Stop |
+| `Inference` | Start: `input_tokens`; Stop: `generated_tokens` | Brackets inference; Stop reports the callback token count, or zero on reported failure |
+| `Token` | `index`, `token` | Zero-based callback index and token ID, emitted after recording the native token timestamp |
+
+With IHV subprocess isolation, token callbacks emit from the subprocess while
+the session/inference markers surround the host API calls. Use process/thread
+IDs when interpreting the trace; the events do not add scenario activity IDs.
+These host markers do not supply GPU/NPU kernel timing; capture the relevant
+device providers separately when that detail is needed.
+
+### Disable profiling
+
+Before starting a scored run, clear the runtime variables and build with ETW
+disabled:
+
+```powershell
+Remove-Item Env:\MLPERF_WINML_PROFILE -ErrorAction SilentlyContinue
+Remove-Item Env:\MLPERF_WINML_PROFILE_DIR -ErrorAction SilentlyContinue
+cmake -S . -B build_x64 -DMLPERF_ETW_TRACE=OFF
+cmake --build build_x64 --config Release --target CLI
+```
+
+Use the appropriate ARM64 build directory when applicable. Stop any active
+ETW collector with the `logman stop` command above, then launch a fresh client
+process. Clearing the environment alone does not remove compiled-in ETW
+markers; turning ETW off alone does not disable ORT profiling. Existing trace
+files are not deleted. Native benchmark result files remain the authoritative
+source for scored TPS/TTFT, not event counts or trace-derived estimates.
+
 ## Build Flags and Options
 The following table shows the available flags that can be used to control the build process:
 
@@ -533,6 +608,7 @@ must use configs from
 
 | Flag                                       | Description                                                                 | Required | Available Values | Default Value |
 | ----------------------------------------- | ---------------------------------------------------------------------------- | -------- | ---------------- | ------------- |
+| `-DMLPERF_ETW_TRACE`                       | Compile Windows-only host ETW markers; see [Profiling on Windows](#profiling-on-windows). | No | `OFF`, `ON` | `OFF` |
 | `-DMLPERF_SUBPROCESS_IHV_ISOLATION`        | Run IHV code in a separate process to avoid DLL conflicts (Windows only). When ON, the CLI supports `--subprocess-isolate`. | No       | `OFF`, `ON`       | `ON` (Windows), N/A (other platforms) |
 
 **Notes:**
@@ -541,7 +617,9 @@ must use configs from
 We support many IHV EPs, Each IHV EP has its own detailed documentation:
 - [NativeOpenVINO](src/CIL/IHV/NativeOpenVINO/src/README.md)
 - [NativeQNN](src/CIL/IHV/NativeQNN/src/README.md)
-and more IHV EPs can be found in the [src/CIL/IHV](src/cil/IHV) directory.
+- [OrtGenAI-RyzenAI](src/CIL/IHV/OrtGenAI-RyzenAI/src/README.md)
+- [WindowsML](src/CIL/IHV/WindowsML/src/README.md)
+and more IHV EPs can be found in the [src/CIL/IHV](src/CIL/IHV) directory.
 
 
 ### GUI Flags

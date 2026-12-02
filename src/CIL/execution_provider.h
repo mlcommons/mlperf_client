@@ -10,8 +10,8 @@ namespace cil {
 
 enum class EP {
   kIHVNativeOpenVINO,
-  kIHVOrtGenAI,
   kkIHVOrtGenAIRyzenAI,
+  kIHVOrtGenAIAMDGPU,
   kIHVWindowsML,
   kIHVLlamaCpp,
   kIHVNativeQNN,
@@ -24,10 +24,10 @@ inline std::string EPToString(EP ep) {
   switch (ep) {
     case EP::kIHVNativeOpenVINO:
       return "IHV NativeOpenVINO";
-    case EP::kIHVOrtGenAI:
-      return "IHV OrtGenAI";
     case EP::kkIHVOrtGenAIRyzenAI:
       return "IHV OrtGenAI RyzenAI";
+    case EP::kIHVOrtGenAIAMDGPU:
+      return "IHV OrtGenAI AMDGPU";
     case EP::kIHVWindowsML:
       return "IHV WindowsML";
     case EP::kIHVLlamaCpp:
@@ -46,10 +46,10 @@ inline std::string EPToString(EP ep) {
 inline EP NameToEP(const std::string& ep_name) {
   if (ep_name == "IHV NativeOpenVINO" || ep_name == "NativeOpenVINO")
     return EP::kIHVNativeOpenVINO;
-  if (ep_name == "IHV OrtGenAI" || ep_name == "OrtGenAI")
-    return EP::kIHVOrtGenAI;
   if (ep_name == "IHV OrtGenAI RyzenAI" || ep_name == "OrtGenAI-RyzenAI")
     return EP::kkIHVOrtGenAIRyzenAI;
+  if (ep_name == "IHV OrtGenAI AMDGPU" || ep_name == "OrtGenAI-AMDGPU")
+    return EP::kIHVOrtGenAIAMDGPU;
   if (ep_name == "IHV WindowsML" || ep_name == "WindowsML" ||
       ep_name == "WinML")
     return EP::kIHVWindowsML;
@@ -70,9 +70,10 @@ inline std::string EPNameToLongName(const std::string& ep_name) {
   if (ep_name == "IHV NativeOpenVINO" || ep_name == "NativeOpenVINO")
     return "Native OpenVINO";
   if (ep_name == "IHV NativeQNN" || ep_name == "NativeQNN") return "Native QNN";
-  if (ep_name == "IHV OrtGenAI" || ep_name == "OrtGenAI") return "ORT GenAI";
   if (ep_name == "IHV OrtGenAI-RyzenAI" || ep_name == "OrtGenAI-RyzenAI")
     return "ORT GenAI Ryzen AI";
+  if (ep_name == "IHV OrtGenAI AMDGPU" || ep_name == "OrtGenAI-AMDGPU")
+    return "ORT GenAI AMDGPU";
   if (ep_name == "IHV WindowsML" || ep_name == "WindowsML" ||
       ep_name == "Windows ML")
     return "Windows ML";
@@ -88,8 +89,8 @@ inline std::string EPNameToLongName(const std::string& ep_name) {
 }
 
 inline std::string EPNameToDisplayName(const std::string& ep_name) {
-  if (ep_name == "OrtGenAI") return "ORT GenAI";
   if (ep_name == "OrtGenAI-RyzenAI") return "ORT GenAI Ryzen AI";
+  if (ep_name == "OrtGenAI-AMDGPU") return "ORT GenAI AMDGPU";
   if (ep_name == "NativeOpenVINO") return "Native OpenVINO";
   if (ep_name == "NativeQNN") return "Native QNN";
   if (ep_name == "WindowsML") return "Windows ML";
@@ -113,10 +114,10 @@ inline std::string GetEPDependencySubdirPath(EP ep) {
   switch (ep) {
     case EP::kIHVNativeOpenVINO:
       return "IHV/NativeOpenVINO";
-    case EP::kIHVOrtGenAI:
-      return "IHV/OrtGenAI";
     case EP::kkIHVOrtGenAIRyzenAI:
       return "IHV/OrtGenAI-RyzenAI";
+    case EP::kIHVOrtGenAIAMDGPU:
+      return "IHV/OrtGenAI-AMDGPU";
     case EP::kIHVWindowsML:
       return "IHV/WindowsML";
     case EP::kIHVLlamaCpp:
@@ -144,10 +145,10 @@ inline std::string GetEPEmbeddedLibraryName(EP ep) {
 #else
       return "IHV/NativeOpenVINO/libIHV_NativeOpenVINO.so";
 #endif  // _WIN32
-    case EP::kIHVOrtGenAI:
-      return "IHV/OrtGenAI/IHV_OrtGenAI.dll";
     case EP::kkIHVOrtGenAIRyzenAI:
       return "IHV/OrtGenAI-RyzenAI/IHV_OrtGenAI_RyzenAI.dll";
+    case EP::kIHVOrtGenAIAMDGPU:
+      return "IHV/OrtGenAI-AMDGPU/IHV_OrtGenAI_amdgpu.dll";
     case EP::kIHVWindowsML:
       return "IHV/WindowsML/IHV_WindowsML.dll";
     case EP::kIHVLlamaCpp:

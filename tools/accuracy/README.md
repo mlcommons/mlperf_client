@@ -7,6 +7,7 @@ The current layout is:
 - `mlperf_common.py`: shared MLPerf plumbing used by multiple benchmarks.
 - `ifeval/`: IFEval-specific prompt preparation, batching, execution, and scoring.
 - `mmlu/`: MMLU/TinyMMLU-specific data preparation, execution, and scoring.
+- `imagegen/`: CLIP score (`clip/`) and GenEval (`geneval/`) data preparation, execution, and scoring.
 
 The benchmark runners are intentionally separate. They share the mechanics of generating and running MLPerf jobs, but each benchmark owns its dataset format, prompt construction, grouping strategy, and scoring rules.
 
@@ -22,9 +23,9 @@ The benchmark runners are intentionally separate. They share the mechanics of ge
 - find and read `results.json`
 - optionally write stub failure results so long benchmark sweeps can continue after a failed MLPerf job
 
-`ifeval/run_ifeval_benchmark.py` and `mmlu/run_mmlu_benchmark.py` import this shared module from this `tools/accuracy` root.
+`ifeval/run_ifeval_benchmark.py`, `mmlu/run_mmlu_benchmark.py`, `imagegen/clip/run_clip_benchmark.py`, and `imagegen/geneval/run_geneval_benchmark.py` all import this shared module from this `tools/accuracy` root.
 
-See `ifeval/README.md` and `mmlu/README.md` for benchmark-specific usage details.
+See `ifeval/README.md`, `mmlu/README.md`, `imagegen/clip/README.md`, and `imagegen/geneval/README.md` for benchmark-specific usage details.
 
 ## WindowsML Path Length Note
 

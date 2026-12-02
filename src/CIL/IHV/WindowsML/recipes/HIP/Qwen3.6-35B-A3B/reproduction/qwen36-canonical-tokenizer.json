@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "model": "qwen36-canonical-tokenizer",
+  "base_recipe": "qwen36.json",
+  "base_recipe_sha256": "5c90065f64d79a2ad7bcbf4303a49c24c4edb8b9112bbed1d467cedf174a21c7",
+  "base_tokenizer_sha256": "a78bf297f8ca611c3bda6bc72eab95959ebfcc5c4f22423c1ee59478294e2f63",
+  "canonical_source": {
+    "kind": "model",
+    "id": "Qwen/Qwen3.6-35B-A3B",
+    "revision": "995ad96eacd98c81ed38be0c5b274b04031597b0",
+    "files": [
+      {
+        "path": "tokenizer.json",
+        "bytes": 12807982,
+        "sha256": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42"
+      },
+      {
+        "path": "tokenizer_config.json",
+        "bytes": 16718,
+        "sha256": "5186f0defcd7f232382c7f0aebcd2252d073bb921ab240e407b7ae8745d2b29b"
+      }
+    ]
+  },
+  "expected_tokenizer_sha256": "c5029926a5b6c887faa5da90a9848544274fb4299611c8156eaf796c9c223da5",
+  "replacement_scope": "pre_tokenizer_only",
+  "preserved_export_special_tokens": {
+    "<|audio_start|>": 248070,
+    "<|audio_end|>": 248071,
+    "<tts_pad>": 248072,
+    "<tts_text_bos>": 248073,
+    "<tts_text_eod>": 248074,
+    "<tts_text_bos_single>": 248075,
+    "<|audio_pad|>": 248076
+  }
+}

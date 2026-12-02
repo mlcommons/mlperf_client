@@ -44,6 +44,7 @@ class BenchmarkRunner {
     std::string data_verification_file_schema_path;
     std::string input_file_schema_path;
     std::string image_input_file_schema_path;
+    std::string img2txt_input_file_schema_path;
 
     bool skip_failed_prompts =
         false;  // skip failed prompts during benchmarking
@@ -82,7 +83,11 @@ class BenchmarkRunner {
    * download, preparation, data verification, benchmarking, and
    * any custom stage defined by the user
    *
-   * @return True if the benchmark run is successful, false otherwise.
+   * An on-enter-stage callback returning false stops that scenario on
+   * purpose; it is not a failure.
+   *
+   * @return False if a stage failed and the failed-stage callback did not
+   * continue, or if a benchmark ran but reported failure; true otherwise.
    */
   bool Run();
 
@@ -128,9 +133,11 @@ class BenchmarkRunner {
   enum class SupportedModel {
     llama_3_1_8b_instruct = 0,
     phi_4_mini_instruct,
-    phi_4_reasoning_14b,
     qwen_3_8b,
     flux_2_klein_4b,
+    gemma_4_e4b_it,
+    qwen_3_8_27b,
+    qwen_3_6_35b_a3b,
   };
 
   /**
@@ -142,7 +149,7 @@ class BenchmarkRunner {
    * it without a separate enum-to-string lookup.
    */
   struct ModelInfo {
-    enum class Type { kLLM, kImage };
+    enum class Type { kLLM, kImage, kVLM };
 
     enum class Category { kBase, kExtended, kExperimental, kCustom };
 
@@ -231,6 +238,16 @@ class BenchmarkRunner {
   static bool IsImageScenario(const std::string& name);
 
   /**
+   * @brief Whether @p name identifies an image-to-text (VLM) scenario.
+   *
+   * Accepts the canonical "img2txt" or any supported img2txt alias.
+   *
+   * @param name Scenario name as written in the config.
+   * @return true for canonical or aliased img2txt scenarios.
+   */
+  static bool IsImg2TxtScenario(const std::string& name);
+
+  /**
    * @brief Resolve a scenario alias to its canonical ModelBaseName.
    *
    * @param scenario_name Scenario name as written in the config
@@ -243,7 +260,7 @@ class BenchmarkRunner {
   /**
    * @brief Canonical scenario names recognised by the harness.
    *
-   * @return e.g. {"txt2txt"}.
+   * @return e.g. {"txt2txt", "txt2img", "img2txt"}.
    */
   static std::vector<std::string> GetScenarioNames();
 

@@ -13,6 +13,7 @@ struct PerformanceResult {
   double token_generation_rate = 0.0;        // 2+ token/second rate
   double average_expected_duration = 0.0;    // Average expected duration (sec)
   double average_tools_duration = 0.0;       // Average tools duration (sec)
+  double average_vlm_calls_duration = 0.0;   // Average VLM calls duration (sec)
   bool is_agentic = false;                   // Whether the benchmark is agentic
   uint64_t average_input_tokens =
       0;  // Average input tokens provided to LLM pipeline
@@ -28,6 +29,15 @@ struct SystemInfo {
   std::string gpu_name;
   size_t gpu_ram = 0;
 };
+
+inline std::string FormatOptimizations(
+    const std::vector<std::string>& optimizations) {
+  if (optimizations.empty()) return "none";
+  std::string out;
+  for (const auto& optimization : optimizations)
+    out += (out.empty() ? "" : ", ") + optimization;
+  return out;
+}
 
 using CategoryPerformanceResult =
     std::unordered_map<std::string, PerformanceResult>;
@@ -49,6 +59,7 @@ struct BenchmarkResult {
   std::vector<std::string> data_file_names;
   std::string execution_provider_name;
   nlohmann::json ep_configuration;
+  std::vector<std::string> optimizations;
   SystemInfo system_info;
   int iterations = 0;
   int iterations_warmup = 0;
@@ -91,6 +102,9 @@ struct BenchmarkResult {
   double total_inference_duration =
       0.0;                          // Total time spent in LLM pipeline (sec)
   std::vector<std::string> output;  // Model output vector for input prompts
+  /// Live outputs of nested agentic VLM tool calls (the agent replays fixed
+  /// observations instead).
+  std::vector<std::string> vlm_tool_outputs;
   CategoryPerformanceResult performance_results;
 
   // I/O viewer inputs (paired with `output` for LLM scenarios or
@@ -110,7 +124,9 @@ struct BenchmarkResult {
       "Summarization, Substantial"};
 
   static inline const std::vector<std::string> kImageRequiredCategories = {
-      "Experimental"};
+      "Image Generation"};
+
+  static inline const std::vector<std::string> kImg2TxtRequiredCategories = {};
 };
 
 }  // namespace cil

@@ -1,0 +1,39 @@
+{
+  "SystemConfig": {
+    "Comment": "Windows ML OpenVINO, GPU - Flux 2 Klein 4B, INT8",
+    "TempPath": "",
+    "EPDependenciesConfigPath": ""
+  },
+  "Scenarios": [
+    {
+      "Name": "flux2klein",
+      "Models": [
+        {
+          "ModelName": "FLUX.2-klein-4B",
+          "ModelBaseName": "flux_2_klein_4b",
+          "FilePath": "https://client.mlcommons-storage.org/deps/2.5/scenario_files/models/flux2/klein_4b/WindowsML/GPU/OpenVINO/model_index.json",
+          "DataFilePath": "https://client.mlcommons-storage.org/deps/2.5/scenario_files/models/flux2/klein_4b/WindowsML/GPU/OpenVINO/data.zip"
+        }
+      ],
+      "InputFilePath": [
+        "https://client.mlcommons-storage.org/deps/2.5/scenario_files/image/prompts/flux2/klein_4b/multi_seed_prompts.json"
+      ],
+      "AssetsPath": [],
+      "ResultsVerificationFile": "",
+      "DataVerificationFile": "",
+      "Iterations": 4,
+      "WarmUp": 1,
+      "Delay": 0,
+      "ExecutionProviders": [
+        {
+          "Name": "WindowsML",
+          "Config": {
+            "device_type": "GPU",
+            "device_ep": "OpenVINO",
+            "device_vendor": "Intel"
+          }
+        }
+      ]
+    }
+  ]
+}

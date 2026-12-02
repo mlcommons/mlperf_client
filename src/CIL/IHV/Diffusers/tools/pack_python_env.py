@@ -25,6 +25,7 @@ THIS_DIR = Path(__file__).resolve().parent
 ASSETS_DIR = THIS_DIR.parent / "src" / "assets"
 INSTALL_DEPS_SCRIPT = THIS_DIR / "install_python_deps.py"
 COMPILE_ENV_SCRIPT = THIS_DIR / "compile_env.py"
+SCRUB_URLS_SCRIPT = THIS_DIR / "scrub_embargoed_urls.py"
 
 
 # .pyc / __pycache__ are kept on purpose -- shipping compile_env.py's frozen
@@ -81,6 +82,23 @@ PLATFORM_MAP = {
         "exclude_lib_outside_site_packages": False,
         # Mirror to match CMake-install: EP binary uses @loader_path/libpython.
         "root_mirror_from_python": (f"lib/libpython{_PY_MINOR}.dylib",),
+    },
+    "linux_arm64": {
+        "triple": "aarch64-unknown-linux-gnu",
+        "python_bin": "python/bin/python3",
+        "vendor": "nvidia",
+        "exclude_file_names": ("python3", f"python{_PY_MINOR}"),
+        "exclude_file_patterns": _COMMON_EXCLUDE_FILE_PATTERNS,
+        "exclude_dir_names": _COMMON_EXCLUDE_DIR_NAMES,
+        # The embedded library initializes Python directly; the top-level
+        # development executables and headers are not runtime dependencies.
+        "exclude_top_level_dirs": ("bin", "share", "include"),
+        "exclude_lib_outside_site_packages": False,
+        # libIHV_Diffusers.so uses $ORIGIN to find libpython beside it.
+        "root_mirror_from_python": (
+            f"lib/libpython{_PY_MINOR}.so",
+            f"lib/libpython{_PY_MINOR}.so.1.0",
+        ),
     },
 }
 
@@ -161,8 +179,8 @@ def _make_filter(root, plat):
 
 
 def make_zip(root, output_path, plat):
-    # Root mirrors: python*.dll (Windows) / libpython*.dylib (macOS) need to
-    # land next to the python-linked EP binary.
+    # Root mirrors: python*.dll (Windows), libpython*.dylib (macOS), and
+    # libpython*.so (Linux) need to land next to the Python-linked EP binary.
     print(f"[pack] zipping {root} -> {output_path}")
     output_path.parent.mkdir(parents=True, exist_ok=True)
     skip = _make_filter(root, plat)
@@ -198,7 +216,16 @@ def make_zip(root, output_path, plat):
                     added += 1
         for rel in extra_mirrors:
             src = root / rel
-            if src.is_file() and src.name not in root_mirrored:
+            if src.name in root_mirrored:
+                continue
+            if src.is_symlink():
+                zi = zipfile.ZipInfo(src.name)
+                zi.create_system = 3
+                zi.external_attr = (0xA1FF << 16)
+                zf.writestr(zi, os.readlink(src))
+                root_mirrored.add(src.name)
+                added += 1
+            elif src.is_file():
                 zf.write(src, src.name)
                 root_mirrored.add(src.name)
                 added += 1
@@ -230,6 +257,12 @@ def _freeze_and_zip(python_root, output, plat):
     """Freeze the env to bytecode, then pack it. Freezing here -- rather than
     trusting an upstream step -- guarantees every ZIP we emit is frozen, no
     matter what produced the env; compile_env.py is idempotent."""
+    if plat is PLATFORM_MAP["linux_arm64"]:
+        subprocess.run([str(_python_exe_in(plat, python_root)), "-I",
+                        str(THIS_DIR / "prebuild_triton.py")], check=True)
+    # Before the freeze, so the .pyc are compiled from the scrubbed source.
+    subprocess.run([str(_python_exe_in(plat, python_root)), "-I",
+                    str(SCRUB_URLS_SCRIPT), str(python_root)], check=True)
     freeze_env(plat, python_root)
     make_zip(python_root, output, plat)
 

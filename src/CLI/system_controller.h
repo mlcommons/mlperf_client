@@ -7,6 +7,8 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <tuple>
+#include <vector>
 
 namespace cil {
 class ExecutionConfig;
@@ -28,6 +30,8 @@ namespace cli {
  */
 class SystemController {
  public:
+  using EPParam = std::tuple<std::string, std::string, std::string>;
+
   /**
    * @brief Constructor for SystemController class.
    * @param json_config_path Path to the JSON configuration file.
@@ -48,10 +52,19 @@ class SystemController {
    * This method is responsible for loading the application's configuration from
    * a specified source and verifying its correctness.
    *
+   * @param temp_dir_overriden Whether the temporary directory was overridden.
    * @return True if the configuration is loaded and verified successfully,
    * false otherwise.
    */
   bool Config(bool temp_dir_overriden);
+  /**
+   * @brief Logs whether the current configuration is tested by MLCommons.
+   */
+  void LogConfigVerificationStatus() const;
+  /**
+   * @brief Logs the optimizations each scenario declares ("none" if absent).
+   */
+  void LogOptimizationsStatus() const;
   /**
    * @brief Custom stage which displays the results of all the benchmarked
    * scenarios.
@@ -142,6 +155,16 @@ class SystemController {
   void SetCSVExportPath(const std::string& csv_path);
 
   /*
+   * @brief Sets the EP parameter overrides applied by Config().
+   *
+   * Must be called before Config() so the overrides are in place before EP
+   * dependency resolution.
+   *
+   * @param ep_params The [EPName.]key=value overrides from --ep-param.
+   */
+  void SetEPParams(const std::vector<EPParam>& ep_params);
+
+  /*
    * @brief Sets the PythonPath parameter in the system config.
    *
    * Overrides the value from the config file. Used by the --python-path
@@ -151,6 +174,22 @@ class SystemController {
    * @param python_path The interpreter directory path or "system".
    */
   void SetSystemPythonPath(const std::string& python_path);
+
+  /*
+   * @brief Adds or overrides a parameter in the execution provider configs.
+   *
+   * Used by the --ep-param command line option. The value is parsed as JSON
+   * when possible, otherwise it is stored as a string. Overriding EP
+   * parameters marks the configuration as not tested by MLCommons.
+   *
+   * @param ep_name The EP name to target, or empty to target every EP.
+   * @param key The EP config parameter name.
+   * @param value The parameter value.
+   * @return false if no EP in the config matches ep_name.
+   * @throws std::invalid_argument if the value is unsupported for the target.
+   */
+  bool SetEPParam(const std::string& ep_name, const std::string& key,
+                  const std::string& value);
 
   enum class LogLevel { kInfo, kWarning, kError };
   using Logger = std::function<void(LogLevel, std::string)>;
@@ -186,15 +225,18 @@ class SystemController {
   std::shared_ptr<cil::Unpacker> unpacker_;
   std::unique_ptr<cil::EPDependenciesManager> ep_dependencies_manager_;
 
+  std::string config_schema_path_;
   std::string output_results_schema_path_;
   std::string data_verification_file_schema_path_;
   std::string input_file_schema_path_;
   std::string image_input_file_schema_path_;
+  std::string img2txt_input_file_schema_path_;
 
   const std::string output_dir_;
   const std::string data_dir_;
   const bool skip_failed_prompts_;
   std::string csv_export_path_;
+  std::vector<EPParam> ep_params_;
 };
 
 }  // namespace cli

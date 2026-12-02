@@ -1,0 +1,60 @@
+{
+  "SystemConfig": {
+    "Comment": "qwen3.8-27b; native WindowsML OpenVINO GPU VLM; 16K",
+    "BaseDir": "file://model",
+    "TempPath": "",
+    "CacheLocalFiles": false,
+    "EPDependenciesConfigPath": ""
+  },
+  "Scenarios": [
+    {
+      "Name": "qwen3.8-27b",
+      "IsVision": true,
+      "IsAgentic": true,
+      "ToolsExecution": true,
+      "Models": [
+        {
+          "ModelName": "qwen3.8-27b-openvino-vlm16k-int4",
+          "ModelBaseName": "qwen_3_8_27b",
+          "FilePath": "file://decoder.onnx",
+          "DataFilePath": "file://text.onnx.data.zip",
+          "TokenizerPath": "file://tokenizer.zip",
+          "VisionFilePath": "file://vision.onnx",
+          "VisionDataFilePath": "file://vision.onnx.data.zip",
+          "EmbeddingFilePath": "file://embedding.onnx"
+        }
+      ],
+      "InputFilePath": [
+        "https://mlperf-public-files.s3-accelerate.amazonaws.com/scenario_files/llm/qwen3.8/27b/prompts/agentic/data_agent/da-agent-scenario.json"
+      ],
+      "AssetsPath": [
+        "https://mlperf-public-files.s3-accelerate.amazonaws.com/scenario_files/agentic/tools_sandbox_3.zip",
+        "https://mlperf-public-files.s3-accelerate.amazonaws.com/scenario_files/llm/qwen3.8/27b/prompts/agentic/data_agent/da_agent_0.md",
+        "https://mlperf-public-files.s3-accelerate.amazonaws.com/scenario_files/llm/qwen3.8/27b/prompts/agentic/data_agent/da_agent_1.md",
+        "https://mlperf-public-files.s3-accelerate.amazonaws.com/scenario_files/llm/qwen3.8/27b/prompts/agentic/data_agent/da_agent_2.md",
+        "https://mlperf-public-files.s3-accelerate.amazonaws.com/scenario_files/llm/qwen3.8/27b/prompts/agentic/data_agent/da_agent_3.md",
+        "https://mlperf-public-files.s3-accelerate.amazonaws.com/scenario_files/llm/qwen3.8/27b/prompts/agentic/data_agent/da_system.md",
+        "https://mlperf-public-files.s3-accelerate.amazonaws.com/scenario_files/llm/qwen3.8/27b/prompts/agentic/data_agent/da_user_0.md",
+        "https://mlperf-public-files.s3-accelerate.amazonaws.com/scenario_files/llm/qwen3.8/27b/prompts/agentic/data_agent/da_user_1.md",
+        "https://mlperf-public-files.s3-accelerate.amazonaws.com/scenario_files/llm/qwen3.8/27b/prompts/agentic/data_agent/da_user_2.md",
+        "https://mlperf-public-files.s3-accelerate.amazonaws.com/scenario_files/llm/qwen3.8/27b/prompts/agentic/data_agent/da_user_3.md",
+        "https://mlperf-public-files.s3-accelerate.amazonaws.com/scenario_files/llm/qwen3.8/27b/prompts/agentic/data_agent/da_warmup.md"
+      ],
+      "ResultsVerificationFile": "",
+      "DataVerificationFile": "",
+      "Iterations": 3,
+      "WarmUp": 1,
+      "Delay": 5,
+      "ExecutionProviders": [
+        {
+          "Name": "WindowsML",
+          "Config": {
+            "device_type": "GPU",
+            "device_ep": "OpenVINO",
+            "device_vendor": "Intel"
+          }
+        }
+      ]
+    }
+  ]
+}

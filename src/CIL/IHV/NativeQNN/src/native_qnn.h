@@ -45,6 +45,7 @@ extern "C" {
 #endif
 
 EXPORT_API_IHV
+EXPORT_API_IHV_QUERY_DEVICE_SUPPORT
 
 #ifdef __cplusplus
 }

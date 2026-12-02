@@ -1,0 +1,29 @@
+# Third-party dependencies for tools_sandbox/builtin_tools
+# Install:
+#   pip install -r requirements.txt
+#   pip install --no-deps pymupdf4llm==1.28.2
+
+# apply_patch_b64.py: pure-Python unified-diff apply (replaces `git apply` subprocess)
+patch-ng==1.19.1
+
+# pdf_to_txt.py / build_text_embeddings.py: PDF text extraction without pymupdf-layout.
+# pymupdf4llm declares pymupdf-layout as a hard dep; layout is unused (use_layout(False)).
+# Install the wheel without deps after this file:
+#   pip install --no-deps pymupdf4llm==1.28.2
+pymupdf==1.28.2
+psutil==7.2.2
+tabulate==0.10.0
+
+# build_text_embeddings.py: hashing-trick embeddings + .npy output
+scikit-learn==1.9.1
+numpy==2.5.3
+
+# csv_to_json.py: CSV parsing and type inference
+# json_to_csv.py: JSON flattening (json_normalize) and CSV writing
+pandas==3.0.6
+
+# txt_to_html.py: HTML templating with auto-escaping (pulls in MarkupSafe)
+Jinja2==3.1.6
+
+# txt_to_pdf.py: PDF generation (canvas + standard Courier font)
+reportlab==5.0.1

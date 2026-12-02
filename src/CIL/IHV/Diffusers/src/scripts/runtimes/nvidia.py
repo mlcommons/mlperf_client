@@ -44,6 +44,7 @@ class NvidiaDiffusersRuntime(Runtime):
     graph_ready = False
     compute_stream = None
     stream_transformer = False
+    early_encoder_offload = False
     # "" is the catch-all fallback (startswith("") always matches); the
     # dispatcher iterates in insertion order so flux_2_klein wins first.
     SUPPORTED_MODELS = {
@@ -64,10 +65,11 @@ class NvidiaDiffusersRuntime(Runtime):
             self.compute_stream = torch.cuda.Stream()
 
         total_memory_gb = self.hardware.get("total_memory_gb", 0.0)
-        if total_memory_gb and total_memory_gb < 16:
-            self.stream_transformer = False
+        self.early_encoder_offload = flux2_klein._use_ada_12gb_offload(self)
+        self.stream_transformer = bool(total_memory_gb and total_memory_gb <= 8)
+        if self.stream_transformer or self.early_encoder_offload:
             log.info(
-                "text-encoder group offloading enabled (%.1f GB VRAM < 16 GB)",
+                "text-encoder group offloading enabled (%.1f GB VRAM)",
                 total_memory_gb,
             )
             apply_group_offloading(
@@ -77,11 +79,9 @@ class NvidiaDiffusersRuntime(Runtime):
                 offload_type="leaf_level",
                 use_stream=True,
             )
-        if total_memory_gb and total_memory_gb <= 8:
-            self.stream_transformer = True
-        else:
+        elif total_memory_gb and total_memory_gb > 8:
             log.info(
-                "text-encoder group offloading disabled (%.1f GB VRAM >= 16 GB)",
+                "text-encoder group offloading disabled (%.1f GB VRAM)",
                 total_memory_gb,
             )
 
@@ -150,8 +150,6 @@ class NvidiaDiffusersRuntime(Runtime):
             raise RuntimeError("runtime not loaded — call .load() first")
 
         n = max(1, int(run.num_images_per_prompt))
-        prefer_cpu = (self.gpu_mode or "").strip().lower() in (
-            "cpu_offload", "sequential_offload")
 
         def _seed_for(idx: int) -> int:
             # One seed per image from the config's seeds array; wrap around if
@@ -183,12 +181,23 @@ class NvidiaDiffusersRuntime(Runtime):
         last_kwargs: dict[str, Any] = {}
 
         with torch.no_grad(), torch.cuda.stream(self.compute_stream):
+            graph_ctx = (
+                torch_tensorrt.runtime.runtime_config(
+                    [component.compiled
+                     for name in ("transformer", "vae", "text_encoder")
+                     if (component := getattr(self.pipe, name, None)) is not None
+                     and hasattr(component, "compiled")],
+                    cuda_graph_strategy="disabled",
+                )
+                if self.stream_transformer else nullcontext()
+            )
             stream_ctx = (
                 torch_tensorrt.runtime.weight_streaming(
                     self.pipe.transformer.compiled)
                 if self.stream_transformer else nullcontext()
             )
-            with stream_ctx as t_ctx:
+            # Restore the streaming budget before restoring graph settings.
+            with graph_ctx, stream_ctx as t_ctx:
                 if self.stream_transformer and t_ctx is not None:
                     # Set the device budget to the automatically determined
                     # weight-streaming budget (once, for the whole loop).
@@ -198,7 +207,7 @@ class NvidiaDiffusersRuntime(Runtime):
                 for idx in range(n):
                     seed_i = _seed_for(idx)
                     gen = (
-                        self.vendor.make_generator(seed_i, prefer_cpu=prefer_cpu)
+                        self.vendor.make_generator(seed_i)
                         if seed_i is not None and seed_i >= 0 else None
                     )
                     kwargs = diffusers_call_kwargs(

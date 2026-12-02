@@ -1,0 +1,68 @@
+{
+  "SystemConfig": {
+    "Comment": "ORT GenAI AMD GPU (HIP), GPU - Gemma 4 E4B IT",
+    "TempPath": "",
+    "EPDependenciesConfigPath": "",
+    "CacheLocalFiles": false
+  },
+  "Scenarios": [
+    {
+      "Name": "gemma4-e4b",
+      "Models": [
+        {
+          "ModelName": "gemma-4-e4b-it-amdgpu",
+          "ModelBaseName": "gemma_4_e4b_it",
+          "FilePath": "https://client.mlcommons-storage.org/deps/2.5/scenario_files/models/gemma4/e4b-it/OrtGenAI-AMDGPU/GPU/genai_config.json",
+          "DataFilePath": "https://client.mlcommons-storage.org/deps/2.5/scenario_files/models/gemma4/e4b-it/OrtGenAI-AMDGPU/GPU/model_files.zip",
+          "TokenizerPath": "https://client.mlcommons-storage.org/deps/2.5/scenario_files/models/gemma4/e4b-it/OrtGenAI-AMDGPU/GPU/tokenizer.zip"
+        }
+      ],
+      "InputFilePath": {
+        "base": [
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/agentic/prompts/gemma4/e4b-it/swe_agent/swe-agent-prompts.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/agentic/prompts/gemma4/e4b-it/data_agent/da-agent-scenario.json"
+        ],
+        "extended": [
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/agentic/prompts/gemma4/e4b-it/securitycam_dropoff/securitycam-dropoff.json"
+        ]
+      },
+      "AssetsPath": [
+        "https://client.mlcommons-storage.org/deps/2.5/scenario_files/agentic/prompts/gemma4/e4b-it/swe_agent/swe_warmup.md",
+        "https://client.mlcommons-storage.org/deps/2.5/scenario_files/agentic/prompts/gemma4/e4b-it/swe_agent/swe_system.md",
+        "https://client.mlcommons-storage.org/deps/2.5/scenario_files/agentic/prompts/gemma4/e4b-it/swe_agent/swe_user_0.md",
+        "https://client.mlcommons-storage.org/deps/2.5/scenario_files/agentic/prompts/gemma4/e4b-it/swe_agent/swe_user_1.md",
+        "https://client.mlcommons-storage.org/deps/2.5/scenario_files/agentic/prompts/gemma4/e4b-it/swe_agent/swe_user_2.md",
+        "https://client.mlcommons-storage.org/deps/2.5/scenario_files/agentic/prompts/gemma4/e4b-it/swe_agent/swe_agent_0.md",
+        "https://client.mlcommons-storage.org/deps/2.5/scenario_files/agentic/prompts/gemma4/e4b-it/swe_agent/swe_agent_1.md",
+        "https://client.mlcommons-storage.org/deps/2.5/scenario_files/agentic/prompts/gemma4/e4b-it/swe_agent/swe_agent_2.md",
+        "https://client.mlcommons-storage.org/deps/2.5/scenario_files/agentic/prompts/gemma4/e4b-it/data_agent/da_warmup.md",
+        "https://client.mlcommons-storage.org/deps/2.5/scenario_files/agentic/prompts/gemma4/e4b-it/data_agent/da_system.md",
+        "https://client.mlcommons-storage.org/deps/2.5/scenario_files/agentic/prompts/gemma4/e4b-it/data_agent/da_user_0.md",
+        "https://client.mlcommons-storage.org/deps/2.5/scenario_files/agentic/prompts/gemma4/e4b-it/data_agent/da_user_1.md",
+        "https://client.mlcommons-storage.org/deps/2.5/scenario_files/agentic/prompts/gemma4/e4b-it/data_agent/da_user_2.md",
+        "https://client.mlcommons-storage.org/deps/2.5/scenario_files/agentic/prompts/gemma4/e4b-it/data_agent/da_user_3.md",
+        "https://client.mlcommons-storage.org/deps/2.5/scenario_files/agentic/prompts/gemma4/e4b-it/data_agent/da_agent_0.md",
+        "https://client.mlcommons-storage.org/deps/2.5/scenario_files/agentic/prompts/gemma4/e4b-it/data_agent/da_agent_1.md",
+        "https://client.mlcommons-storage.org/deps/2.5/scenario_files/agentic/prompts/gemma4/e4b-it/data_agent/da_agent_2.md",
+        "https://client.mlcommons-storage.org/deps/2.5/scenario_files/agentic/prompts/gemma4/e4b-it/data_agent/da_agent_3.md",
+        "https://client.mlcommons-storage.org/deps/2.5/scenario_files/agentic/prompts/gemma4/e4b-it/securitycam_dropoff/frames.zip",
+        "https://client.mlcommons-storage.org/deps/2.5/scenario_files/agentic/tools_sandbox.zip"
+      ],
+      "ResultsVerificationFile": "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/generation-greedy-results.json",
+      "DataVerificationFile": "",
+      "Iterations": 3,
+      "Delay": 0,
+      "ExecutionProviders": [
+        {
+          "Name": "OrtGenAI-AMDGPU",
+          "Config": {
+            "device_type": "GPU",
+            "provider_library": "hipgpu.dll",
+            "profile": "hip"
+          }
+        }
+      ],
+      "IsAgentic": true
+    }
+  ]
+}

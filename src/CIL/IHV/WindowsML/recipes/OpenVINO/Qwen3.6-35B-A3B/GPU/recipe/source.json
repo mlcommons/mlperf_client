@@ -1,0 +1,113 @@
+{
+  "model_id": "OpenVINO/Qwen3.6-35B-A3B-int4-ov",
+  "revision": "33648de852df51faf681ec3930ba72b58fa0eae5",
+  "public_source_url": "https://huggingface.co/OpenVINO/Qwen3.6-35B-A3B-int4-ov/tree/33648de852df51faf681ec3930ba72b58fa0eae5",
+  "files": [
+    {
+      "path": "README.md",
+      "size": 7984,
+      "git_blob_sha1": "f7db05b3155b44c4f32f86d873727061b59f22f0"
+    },
+    {
+      "path": "chat_template.jinja",
+      "size": 7764,
+      "git_blob_sha1": "a8755d827c0a7b614c246c4060dfd58ab352a8ff"
+    },
+    {
+      "path": "config.json",
+      "size": 3187,
+      "git_blob_sha1": "ac32320064757f2ad8d0c545a72708c302929696"
+    },
+    {
+      "path": "generation_config.json",
+      "size": 213,
+      "git_blob_sha1": "a0d4001bad40ed354df8a2fd3a4fd30676635bce"
+    },
+    {
+      "path": "openvino_config.json",
+      "size": 2252,
+      "git_blob_sha1": "f2638f7d73079b63213c298111164e043f4afb61"
+    },
+    {
+      "path": "openvino_language_model.bin",
+      "size": 17989975530,
+      "sha256": "e6c2a0540a60e73709699d5ff7de61b9587b6f51ff71bee1164389fd7dbaabb8"
+    },
+    {
+      "path": "openvino_language_model.xml",
+      "size": 7980097,
+      "git_blob_sha1": "56538717aa4edc0f9f8d6e8d45a613e558a9becf"
+    },
+    {
+      "path": "openvino_text_embeddings_model.bin",
+      "size": 509056004,
+      "sha256": "b9957db96d6aca2a8cb0e193cf970f801dbbea183cfd01bf04e649405d9b8b51"
+    },
+    {
+      "path": "openvino_text_embeddings_model.xml",
+      "size": 5977,
+      "git_blob_sha1": "f1cbdcd5b59257f3281f38fedd79329bc9053d09"
+    },
+    {
+      "path": "openvino_vision_embeddings_merger_model.bin",
+      "size": 443361892,
+      "sha256": "a995b0d1c23a3247d580f74b491e82fc6fc023238d1248bf9fd1baa12d41b578"
+    },
+    {
+      "path": "openvino_vision_embeddings_merger_model.xml",
+      "size": 1330775,
+      "git_blob_sha1": "c6ecd711c1e7e31a1f0a5e6cd1fa02c9c968e312"
+    },
+    {
+      "path": "openvino_vision_embeddings_model.bin",
+      "size": 1776440,
+      "sha256": "22d5ef784a6235cb837763e77638e8ace72b2d6001dc6347a7300c8310bd0b48"
+    },
+    {
+      "path": "openvino_vision_embeddings_model.xml",
+      "size": 8671,
+      "git_blob_sha1": "2a4569b155169beab39fc207017da8a92f26e1bd"
+    },
+    {
+      "path": "openvino_vision_embeddings_pos_model.bin",
+      "size": 2658820,
+      "sha256": "261db08f77e8fe70b1624f2472433e90cfa04fd7e579abfca7febdfa8e236799"
+    },
+    {
+      "path": "openvino_vision_embeddings_pos_model.xml",
+      "size": 5947,
+      "git_blob_sha1": "f8be09df68113f41ee6a012bf7892d8f03cfb9cc"
+    },
+    {
+      "path": "preprocessor_config.json",
+      "size": 482,
+      "git_blob_sha1": "be0d97d66db8dcf3e2af39c4eea4fb204b79efa5"
+    },
+    {
+      "path": "processor_config.json",
+      "size": 1300,
+      "git_blob_sha1": "7ad6acdf4203f22b7b990e36ccc3a1fe38563d5e"
+    },
+    {
+      "path": "tokenizer.json",
+      "size": 19989343,
+      "sha256": "87a7830d63fcf43bf241c3c5242e96e62dd3fdc29224ca26fed8ea333db72de4"
+    },
+    {
+      "path": "tokenizer_config.json",
+      "size": 1139,
+      "git_blob_sha1": "a068e2468cff426a9b105006e74e044030a6faf4"
+    }
+  ],
+  "license": {
+    "spdx": "Apache-2.0",
+    "url": "https://huggingface.co/Qwen/Qwen3.6-35B-A3B/resolve/995ad96eacd98c81ed38be0c5b274b04031597b0/LICENSE",
+    "sha256": "50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32"
+  },
+  "public_client": {
+    "repository": "https://github.com/mlcommons/mlperf_client_dev",
+    "requires_patch": false,
+    "auxiliary_provider_name": "OpenVINOExecutionProvider",
+    "ihv_sha256": "3e0422c1e76fccf205d60f628f53567eb6061493bae25c047bb3e645743ec8b3"
+  }
+}

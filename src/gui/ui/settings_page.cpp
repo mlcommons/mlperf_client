@@ -39,7 +39,7 @@ void SettingsPage::SetupUi() {
       "or browse to a custom Python directory.");
 
 #if defined(Q_OS_IOS)
-  // iOS can't run external processes, so there is no interpreter to choose.
+  // iOS can't run Python, so there is no interpreter to choose.
   ui_.python_wgt_->setVisible(false);
 #endif
 

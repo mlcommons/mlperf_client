@@ -14,6 +14,7 @@ Pillow==12.3.0
 numpy==2.5.2
 pyinstaller==6.22.2
 nvidia-modelopt==0.46.0
+cuda-tile[tileiras]
 
 --extra-index-url https://pypi.nvidia.com
 --extra-index-url https://pypi.ngc.nvidia.com

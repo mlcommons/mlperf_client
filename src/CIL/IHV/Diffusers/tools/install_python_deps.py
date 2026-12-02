@@ -16,10 +16,10 @@ Usage:
 The install order is carefully sequenced to keep a consistent CUDA build:
   1. torch + torchvision + torch-tensorrt-rtx + tensorrt-rtx (NVIDIA ARM64:
      an exact public OOT Torch 2.14 and ABI-matched public Torch-TensorRT 2.14
-     wheel; other NVIDIA targets: matching CUDA nightlies; Apple: stable wheels)
+     wheel; NVIDIA x64: stable CUDA 13.2 wheels; Apple: stable wheels)
   2. bitsandbytes (nvidia only)
   3. General requirements (--upgrade-strategy only-if-needed)
-  4. Verify torch survived the full chain
+  4. Verify torch survived the full chain and the NVIDIA cuTile compiler is bundled
 
 Bytecode-freezing the installed env is a separate step -- see
 compile_env.py, invoked by the build/packaging pipeline.
@@ -34,44 +34,45 @@ from pathlib import Path
 
 ASSETS_DIR = Path(__file__).resolve().parent.parent / "src" / "assets"
 
-# Apple stays on stable torch/torchvision (default macOS MPS wheel).
+# Apple and AMD stay on stable torch/torchvision (default macOS MPS wheel /
+# CPU wheel). Apple is pinned to the torch line the NVIDIA ARM64 env uses.
 TORCH_VERSION_SPEC = "torch>=2.12,<2.13"
 TORCHVISION_VERSION_SPEC = "torchvision>=0.27,<0.28"
+APPLE_TORCH_VERSION_SPEC = "torch==2.14.0"
+APPLE_TORCHVISION_VERSION_SPEC = "torchvision==0.29.0"
 
-# NVIDIA uses torch nightly + torch-tensorrt-rtx. They are resolved together
-# so torch-tensorrt-rtx pins the matching torch nightly (the newest torch
-# nightly is usually ahead of the newest torch-tensorrt-rtx). Edit these to
-# pin versions; leaving torch unpinned lets the resolver align it.
-TORCH_NIGHTLY_INDEX = "https://download.pytorch.org/whl/nightly/cu130"
-TORCH_NIGHTLY_SPEC = "torch==2.14.0.dev20260623+cu130"
-TORCHVISION_NIGHTLY_SPEC = "torchvision==0.29.0.dev20260623+cu130"
-TORCH_TENSORRT_RTX_SPEC = "torch-tensorrt-rtx==2.14.0.dev20260623+cu130"
-
-# The checkpoint Windows x64 nightlies have rotated out of the cu130 index
-# listing, but their version-specific CDN objects remain public. Use direct
-# URLs with published SHA-256 values so CI installs the original benchmark
-# stack instead of floating to a newer nightly. A local wheelhouse still uses
-# the exact version specs above.
+# Windows x64 uses the stable CUDA 13.2 stack. Direct URLs retain the
+# published wheel hashes; a local wheelhouse uses the same exact versions.
+WINDOWS_X64_TORCH_INDEX = "https://download.pytorch.org/whl/cu132"
+WINDOWS_X64_TORCH_SPEC = "torch==2.14.1+cu132"
+WINDOWS_X64_TORCHVISION_SPEC = "torchvision==0.29.1+cu132"
+WINDOWS_X64_TORCH_TENSORRT_RTX_SPEC = "torch-tensorrt-rtx==2.14.0+cu132"
 WINDOWS_X64_TORCH_URL = (
-    "https://download.pytorch.org/whl/nightly/cu130/"
-    "torch-2.14.0.dev20260623%2Bcu130-cp313-cp313-win_amd64.whl"
-    "#sha256=00eb1852fdba8b8bbf35f61030d80d7f11f8b19b6cf9edc34b7680ba370b1391"
+    "https://download-r2.pytorch.org/whl/cu132/torch-2.14.1%2Bcu132-cp313-cp313-win_amd64.whl"
+    "#sha256=4d682f3fc2911a6d6538a340a23e2372ae539acae1b6b50f3299214021386860"
 )
 WINDOWS_X64_TORCHVISION_URL = (
-    "https://download.pytorch.org/whl/nightly/cu130/"
-    "torchvision-0.29.0.dev20260623%2Bcu130-cp313-cp313-win_amd64.whl"
-    "#sha256=5c358a3e18348308cdb5c82afff7633c35d9a985269e2855c54d1b50fb76179b"
+    "https://download-r2.pytorch.org/whl/cu132/torchvision-0.29.1%2Bcu132-cp313-cp313-win_amd64.whl"
+    "#sha256=a55b10a7a0af8bebc8d3dc9a8c3b87b24486bec87ad3f41698e5de0a774fa8a8"
 )
 WINDOWS_X64_TORCH_TENSORRT_RTX_URL = (
-    "https://download.pytorch.org/whl/nightly/cu130/"
-    "torch_tensorrt_rtx-2.14.0.dev20260623%2Bcu130-cp313-cp313-win_amd64.whl"
-    "#sha256=df46d598722600dcd77876c587ee53213fc40177f76f91a56625d6305939e3ad"
+    "https://download.pytorch.org/whl/cu132/torch_tensorrt_rtx-2.14.0%2Bcu132-cp313-cp313-win_amd64.whl"
+    "#sha256=910efb0327791f91d2e08ee312e1e265e2c1a043c5b94abadc6135f550f9f35d"
 )
-WINDOWS_X64_TENSORRT_RTX_SPEC = "tensorrt-rtx==1.5.0.114"
+WINDOWS_X64_TENSORRT_RTX_SPEC = "tensorrt-rtx==1.6.1.120"
 WINDOWS_X64_BITSANDBYTES_SPEC = "bitsandbytes==0.50.0"
 
+# Linux ARM64 uses the same stable CUDA 13.2 stack as Windows x64. PyTorch and
+# Torch-TensorRT publish CPython 3.13 manylinux_2_28 AArch64 wheels for it.
+LINUX_ARM64_TORCH_INDEX = "https://download.pytorch.org/whl/cu132"
+LINUX_ARM64_TORCH_SPEC = "torch==2.14.1+cu132"
+LINUX_ARM64_TORCHVISION_SPEC = "torchvision==0.29.1+cu132"
+LINUX_ARM64_TORCH_TENSORRT_RTX_SPEC = "torch-tensorrt-rtx==2.14.0+cu132"
+LINUX_ARM64_TENSORRT_RTX_SPEC = "tensorrt-rtx==1.6.1.120"
+LINUX_ARM64_BITSANDBYTES_SPEC = "bitsandbytes==0.50.0"
+
 # Validated Windows ARM64 CUDA 13.4 stack. Keep separate from the established
-# Windows x64 CUDA 13.0 environment above.
+# Windows x64 CUDA 13.2 environment above.
 ARM64_TORCH_NIGHTLY_INDEX = "https://pypi.nvidia.com/nvtorch_oot/torch/"
 ARM64_TORCH_NIGHTLY_SPEC = "torch==2.14.0+cu134"
 ARM64_TORCH_TENSORRT_RTX_SPEC = "torch-tensorrt-rtx==2.14.0+cu134"
@@ -129,20 +130,24 @@ def main(argv=None):
                         machine in ("arm64", "aarch64"))
     is_windows_x64 = (sys.platform == "win32" and
                       machine in ("amd64", "x86_64"))
+    is_linux_arm64 = (sys.platform.startswith("linux") and
+                      machine in ("arm64", "aarch64"))
     if is_nvidia:
-        # The NVIDIA Diffusers EP is Windows-only; each arch has its own
-        # locked environment.
+        # Each supported NVIDIA host has its own validated environment.
         if is_windows_arm64:
             arch = "win-arm64"
         elif is_windows_x64:
             arch = "win-x64"
+        elif is_linux_arm64:
+            arch = "linux-arm64"
         else:
             print("NVIDIA Diffusers dependencies are only defined for "
-                  "Windows x64/ARM64 (got "
+                  "Windows x64/ARM64 and Linux ARM64 (got "
                   f"{sys.platform}/{machine}).", file=sys.stderr)
             sys.exit(1)
         req_file = ASSETS_DIR / f"requirements-nvidia-{arch}.txt"
-        constraints = ASSETS_DIR / f"constraints-nvidia-{arch}.txt"
+        constraints_path = ASSETS_DIR / f"constraints-nvidia-{arch}.txt"
+        constraints = constraints_path if constraints_path.exists() else None
     else:
         req_file = ASSETS_DIR / f"requirements-{vendor}.txt"
         constraints = None
@@ -165,9 +170,17 @@ def main(argv=None):
         # Install the exact mutually compatible stack in one resolve.
         # --index-url replaces PyPI, so add pypi.org/simple back for
         # tensorrt-rtx and its cu13 runtime libs. Direct, hash-qualified URLs
-        # keep the online Windows ARM64 build reproducible even after nightly
-        # index listings rotate; an optional wheelhouse supports offline use.
-        if is_windows_arm64:
+        # keep both Windows architectures reproducible; an optional wheelhouse
+        # supports offline use.
+        if is_linux_arm64:
+            torch_specs = [
+                LINUX_ARM64_TORCH_SPEC,
+                LINUX_ARM64_TORCHVISION_SPEC,
+                LINUX_ARM64_TORCH_TENSORRT_RTX_SPEC,
+                LINUX_ARM64_TENSORRT_RTX_SPEC,
+            ]
+            torch_index = LINUX_ARM64_TORCH_INDEX
+        elif is_windows_arm64:
             if wheelhouse:
                 torch_specs = [
                     ARM64_TORCH_NIGHTLY_SPEC,
@@ -184,9 +197,9 @@ def main(argv=None):
         else:
             if wheelhouse:
                 torch_specs = [
-                    TORCH_NIGHTLY_SPEC,
-                    TORCHVISION_NIGHTLY_SPEC,
-                    TORCH_TENSORRT_RTX_SPEC,
+                    WINDOWS_X64_TORCH_SPEC,
+                    WINDOWS_X64_TORCHVISION_SPEC,
+                    WINDOWS_X64_TORCH_TENSORRT_RTX_SPEC,
                     WINDOWS_X64_TENSORRT_RTX_SPEC,
                 ]
             else:
@@ -196,20 +209,24 @@ def main(argv=None):
                     WINDOWS_X64_TORCH_TENSORRT_RTX_URL,
                     WINDOWS_X64_TENSORRT_RTX_SPEC,
                 ]
-            torch_index = TORCH_NIGHTLY_INDEX
+            torch_index = WINDOWS_X64_TORCH_INDEX
         torch_args = pip + [
-            "--pre", *torch_specs,
+            *torch_specs,
             "--index-url", torch_index,
             "--extra-index-url", PYPI_INDEX,
             "--extra-index-url", NVIDIA_INDEX,
         ]
+    elif is_apple:
+        torch_args = pip + [APPLE_TORCH_VERSION_SPEC, APPLE_TORCHVISION_VERSION_SPEC]
     else:
         torch_args = pip + [TORCH_VERSION_SPEC, TORCHVISION_VERSION_SPEC]
     _run(torch_args)
 
     if is_nvidia:
         print("\n[2/4] Installing bitsandbytes...")
-        if is_windows_arm64:
+        if is_linux_arm64:
+            bitsandbytes_spec = LINUX_ARM64_BITSANDBYTES_SPEC
+        elif is_windows_arm64:
             bitsandbytes_spec = ARM64_BITSANDBYTES_SPEC
         else:
             bitsandbytes_spec = WINDOWS_X64_BITSANDBYTES_SPEC
@@ -223,24 +240,37 @@ def main(argv=None):
         req_args += ["--extra-index-url", torch_index]
     _run(req_args)
 
-    print("\n[4/4] Verifying torch...")
+    print("\n[4/4] Verifying runtime dependencies...")
     if is_nvidia:
         _run([py, "-I", "-c",
               "import torch; assert torch.version.cuda is not None, "
               "'torch is CPU-only -- CUDA wheel did not survive install'; "
               "print(f'torch {torch.__version__} "
               "CUDA {torch.version.cuda} OK')"])
+        # Compiler discovery does not initialize CUDA or require a GPU. Fail
+        # installation here instead of silently dequantizing the FP8 encoder
+        # when cuda.tile or its pip-provided compiler is absent at runtime.
+        _run([py, "-I", "-c",
+              "from importlib.metadata import version; "
+              "from pathlib import Path; "
+              "import cuda.tile; "
+              "from cuda.tile._compile import _find_pip_tileiras; "
+              "compiler = _find_pip_tileiras(); "
+              "assert compiler and Path(compiler).is_file(), "
+              "'cuTile pip compiler not found -- install cuda-tile[tileiras]'; "
+              "print('cuda-tile', version('cuda-tile'), "
+              "'tileiras', compiler, 'OK')"])
         # torch-tensorrt-rtx imports as torch_tensorrt; verify so a mismatched
         # build surfaces here, not silently at inference time.
         _run([py, "-I", "-c",
               "import torch_tensorrt; "
               "print(f'torch_tensorrt {torch_tensorrt.__version__} OK')"],
-             fatal=is_windows_arm64)
+             fatal=(is_windows_arm64 or is_linux_arm64))
         # modelopt powers the nvfp4_mto load path.
         _run([py, "-I", "-c",
               "import modelopt; "
               "print(f'modelopt {modelopt.__version__} OK')"],
-             fatal=is_windows_arm64)
+             fatal=(is_windows_arm64 or is_linux_arm64))
     elif is_apple:
         _run([py, "-I", "-c",
               "import torch; assert torch.backends.mps.is_built(), "

@@ -19,7 +19,7 @@ cmake --build build --config Release
 ### 1.1.2 For different backends and build options
 
 - Check out [Here](https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md)
-- The CUDA backend is built in CI with **CUDA Toolkit 13.3.1**.
+- The CUDA backend is built in CI with **CUDA Toolkit 13.4.1**.
 
 ## 1.2 Prepare GGUF model
 
@@ -47,7 +47,7 @@ python -m pip install -r requirements.txt
   - `--remote`: Read safetensors file remotely without downloading to disk. Config and tokenizer files will still be downloaded. To use this feature, you need to specify Hugging Face model repo name instead of a local directory. For example: 'HuggingFaceTB/SmolLM2-1.7B-Instruct'. Note: To access gated repo, set HF_TOKEN environment variable to your Hugging Face token.
 - Example:
 ```
-python convert_hf_to_gguf.py --outfile "./models/Llama-2-7b-F16.gguf" --outtype "f16" --remote "meta-llama/Llama-2-7b-hf"
+python convert_hf_to_gguf.py --outfile "./models/Qwen3-8B-F16.gguf" --outtype "f16" --remote "Qwen/Qwen3-8B"
 ```
 
 ## 1.3 Model Quantization
@@ -95,7 +95,7 @@ python convert_hf_to_gguf.py --outfile "./models/Llama-2-7b-F16.gguf" --outtype 
 
 - Example:
 ```
-build/bin/llama-quantize "./models/Llama-2-7b-F16.gguf" Q4_0
+build/bin/llama-quantize "./models/Qwen3-8B-F16.gguf" Q4_0
 ```
 
 # 2. Example config json
@@ -104,25 +104,25 @@ build/bin/llama-quantize "./models/Llama-2-7b-F16.gguf" Q4_0
 ```
 {
   "SystemConfig": {
-    "Comment": "Default Llama2 GGML Metal GPU config",
+    "Comment": "Default Qwen3 GGML Metal GPU config",
     "TempPath": "",
     "EPDependenciesConfigPath": ""
   },
   "Scenarios": [
     {
-      "Name": "Llama2",
+      "Name": "qwen3",
       "Models": [
         {
-          "ModelName": "Llama2 gguf-Q4_0",
-          "FilePath": "https://client.mlcommons-storage.org/deps/1.0/scenario_files/llm/llama2/models/GGML/Llama-2-7b-chat-hf_q4.gguf",
-          "TokenizerPath": "https://client.mlcommons-storage.org/deps/1.0/scenario_files/llm/llama2/models/GGML/tokenizer.zip"
+          "ModelName": "Qwen3-8B-Q4_0",
+          "FilePath": "https://client.mlcommons-storage.org/deps/2.5/scenario_files/models/qwen3/8b/GGML/Qwen_Qwen3-8B-Q4_0.gguf",
+          "TokenizerPath": "https://client.mlcommons-storage.org/deps/2.5/scenario_files/models/qwen3/8b/GGML/tokenizer.zip"
         }
       ],
       "InputFilePath": [
-        "https://client.mlcommons-storage.org/deps/1.0/scenario_files/llm/llama2/data/content_generation/greedy-prompt_cot.39329.json"
+        "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/qwen3/8b/content_generation/greedy-prompt_cot.39329.json"
       ],
       "AssetsPath": [],
-      "ResultsVerificationFile": "https://client.mlcommons-storage.org/deps/1.0/scenario_files/llm/generation-greedy-results.json",
+      "ResultsVerificationFile": "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/generation-greedy-results.json",
       "DataVerificationFile": "",
       "Iterations": 1,
       "WarmUp": 1,
@@ -146,7 +146,8 @@ Both the native-host and the x64-to-ARM64 cross-compiled Windows ARM64 CUDA
 paths are supported; the top-level configure examples are in
 `README_BUILD.md` (Windows ARM64 Build).
 
-Pinned inputs: llama.cpp `b10751` (GIT_TAG in this CMakeLists); Ninja
+Pinned inputs: llama.cpp `b11756` (commit
+`d80619397c2ba5cf1366c29f7d43699ca3a159b9`, GIT_TAG in this CMakeLists); Ninja
 bootstrap `1.12.1` for native ARM64 (SHA-256
 `79C96A50E0DEAFEC212CFA85AA57C6B74003F52D9D1673DDCD1EAB1C958C5900`), `1.11.1`
 fallback on other hosts.
@@ -208,3 +209,70 @@ CUDA library paths; the native nested build uses native ARM64 Ninja/clang and
 native ARM64 MSVC for nvcc's host pass. Consequently, their host CPU code and
 OpenMP runtime need not be bit-for-bit identical even though both produce
 Release ARM64 binaries with the same explicit settings above.
+
+## 3.4 CUDA Toolkit install
+
+CUDA Toolkit 13.4 is the only separately installed NVIDIA SDK, but the
+installer differs by build host.
+
+**Native ARM64 host.** Install the **Windows ARM64 CUDA Toolkit 13.4** package on this builder. Do not
+install or point CMake at the x64-host CUDA Toolkit for a native build. The
+native toolkit supplies the ARM64 CUDA compiler tools and ARM64 target
+libraries used directly by the ARM64 build processes.
+
+**x64 host (cross-build).** Install the **Windows x86-64 CUDA Toolkit 13.4** package on the x64 builder.
+That toolkit includes both x64 host tools and ARM64 target files. The
+cross-build specifically uses:
+
+```text
+CUDA/v13.4/bin/nvcc.exe       x64-host CUDA compiler driver
+CUDA/v13.4/lib/arm64          ARM64 import/static libraries
+CUDA/v13.4/bin/arm64          ARM64 target runtime files
+```
+
+Do not install the native ARM64-host CUDA Toolkit on the x64 builder: its host
+executables cannot run there. `CUDAToolkit_ROOT` still points at the common
+`CUDA/v13.4` root; the build selects its ARM64 target subdirectories.
+
+# 4. Linux ARM64 CUDA build
+
+On Linux aarch64, `MLPERF_IHV_GGML_CUDA` defaults to ON, as on Windows, and
+CUDA is skipped with only a warning if CMake cannot find CUDA Toolkit 13.x;
+set `CUDAToolkit_ROOT` / `CUDACXX` to pin it. CI (`build-ubuntu-arm64.yml`)
+installs the `linux_sbsa` toolkit 13.4.1 and packages the `*llamacpp-CUDA*`
+configs.
+NVIDIA validated LLM and agentic workloads on GB10 (DGX Spark).
+
+# 5. Qwen3.6 integrated MTP presets
+
+`NVIDIA_llamacpp-CUDA_GPU-MTP.json` under `llm/experimental/qwen3.6-35b-a3b`
+and `agentic/experimental/qwen3.6-35b-a3b` use `spec_type: "draft-mtp"` with
+`spec_draft_n_max: 2`. The hosted Q4_0 GGUF already contains the MTP head; no
+draft model is needed. Use the matching `NVIDIA_llamacpp-CUDA_GPU.json` as the
+speculation-off baseline. See [`../docs/SPECULATIVE_DECODING.md`](../docs/SPECULATIVE_DECODING.md).
+
+# 6. Qwen3.8 DFlash presets
+
+`NVIDIA_llamacpp-CUDA_GPU-DFLASH.json` and `macOS_llamacpp-Metal_GPU-DFLASH.json`
+under `llm/experimental/qwen3.8-27b` and `agentic/experimental/qwen3.8-27b` keep
+the Qwen3.8-27B Q4_0 target and add a DFlash2 Q4_K_M draft with
+`spec_type: "draft-dflash"` and `spec_draft_n_max: 7`. The draft is downloaded
+from `Models[].DraftModelPath` beside the target; `spec_draft_model` holds only
+its filename. Use the matching non-DFLASH config as the speculation-off
+baseline. Target sampling must stay greedy. See
+[`../docs/SPECULATIVE_DECODING.md`](../docs/SPECULATIVE_DECODING.md) for validation and limitations.
+
+Hosted draft provenance:
+
+| Field | Value |
+| --- | --- |
+| Repository | [incoai/Qwen3.8-27B-DFlash2-GGUF](https://huggingface.co/incoai/Qwen3.8-27B-DFlash2-GGUF) |
+| Revision | `51962825493a48b846b40126d35c799ac4093ad0` |
+| File | `Qwen3.8-27B-DFlash2-Q4_K_M.gguf` |
+| Size | 1,143,006,816 bytes |
+| SHA-256 | `1a25c56858e1ebe93f2718ac1d49d1151f9323325c1bbfd6209370f4db131ebd` |
+| License | Apache-2.0 (model card) |
+
+```sh
+hf download incoai/Qwen3.8-27B-DFlash2-GGUF Qwen3.8-27B-DFlash2-Q4_K_M.gguf --revision 51962825493a48b846b40126d35c799ac4093ad0 --local-dir models
+```

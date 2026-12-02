@@ -22,7 +22,7 @@ extern "C" {
  * should not exit the process on failure, but should return an error code to
  * the benchmarking tool.
  *
- * The API is C-compatible. It defines 5 functions that need to be implemented
+ * The API is C-compatible. It defines functions that need to be implemented
  * by the IHV, mostly doing:
  * - Check API version, ensure compatibility,
  * - Parsing configuration provided in Config.json for this specific EP,
@@ -52,7 +52,7 @@ extern "C" {
  *
  * @brief API version defined using Year, Month, Day format.
  */
-#define API_IHV_VERSION 260512
+#define API_IHV_VERSION 260929
 
 /**
  * @enum API_IHV_LogLevel
@@ -196,6 +196,17 @@ struct API_IHV_Struct_t {
    * to 0, signaling pre-260423 protocol.
    */
   unsigned api_version;
+
+  // --- Fields below were added in API version 260923 ---
+
+  /**
+   * @brief img2txt only: the API_IHV_Image_Format this IHV wants its images
+   * in. Left at 0 (RGB8) by IHVs that do not set it. PNG receives a PNG
+   * dataset file's bytes untouched. Any other conversion (decode to RGB8,
+   * re-encode of a non-PNG file to PNG) runs in the harness inside the timed
+   * window, so it is part of TTFT.
+   */
+  unsigned image_format;
 };
 
 /**
@@ -233,7 +244,7 @@ struct API_IHV_Setup_t {
 
   /**
    * @brief Canonical scenario name (e.g. "txt2txt") or one of its aliases
-   * (e.g. "llama3", "phi4mini", "phi4reason"). Read-only.
+   * (e.g. "llama3", "phi4mini", "qwen3"). Read-only.
    *
    * This slot was named `model_name` in the pre-260423 ABI: old IHVs at that
    * offset see the value as a "model name" and dispatch against their family
@@ -264,7 +275,7 @@ struct API_IHV_Setup_t {
 
   /**
    * @brief Unique, machine-readable model identifier
-   * (e.g. "phi_4_reasoning_14b"). Read-only.
+   * (e.g. "qwen_3_8b"). Read-only.
    *
    * IHVs that need a coarser-grained "model family" string for internal
    * dispatch must derive it from this field themselves; the harness no
@@ -350,6 +361,70 @@ struct API_IHV_Callback_t {
 };
 
 /**
+ * @enum API_IHV_Image_Format
+ * @brief How the harness hands images to the IHV. Declared once at setup via
+ *        API_IHV_Struct_t::image_format. Added in API version 260923.
+ */
+enum API_IHV_Image_Format {
+  /** Raw RGB8, row-major, no row padding. The default. */
+  API_IHV_IMAGE_FORMAT_RGB8 = 0,
+  /** PNG-encoded bytes. */
+  API_IHV_IMAGE_FORMAT_PNG = 1,
+};
+
+/**
+ * @struct API_IHV_Image_t
+ * @brief One image (or video frame) and the span of placeholder tokens in
+ *        API_IHV_IO_Data_t::input that its embeddings replace.
+ *        Added in API version 260923. img2txt only.
+ */
+struct API_IHV_Image_t {
+  /**
+   * @brief Pixel width.
+   */
+  uint32_t width;
+  /**
+   * @brief Pixel height.
+   */
+  uint32_t height;
+  /**
+   * @brief Always 3.
+   */
+  uint32_t channels;
+  /**
+   * @brief Image bytes in the format the IHV asked for; harness-owned, valid
+   * during API_IHV_Infer.
+   */
+  const uint8_t *data;
+  /**
+   * @brief Bytes in data: width * height * channels for RGB8, the encoded size
+   * for PNG.
+   */
+  uint32_t data_size;
+  /**
+   * @brief Index into input[] of the first placeholder token.
+   */
+  uint32_t token_offset;
+  /**
+   * @brief Consecutive placeholder tokens; the EP must produce exactly this
+   * many embeddings.
+   */
+  uint32_t token_count;
+  /**
+   * @brief Ordinal of the clip within the prompt; 0 for still images.
+   */
+  uint32_t clip_index;
+  /**
+   * @brief Ordinal within the clip; 0 for still images.
+   */
+  uint32_t frame_index;
+  /**
+   * @brief Frame time within the clip; 0 for still images.
+   */
+  double timestamp_sec;
+};
+
+/**
  * @struct API_IHV_IO_Data_t
  *
  * @brief Structure for inferencing IO data.
@@ -362,6 +437,8 @@ struct API_IHV_IO_Data_t {
    * @brief Input data, read-only.
    *         - txt2txt: array of uint32_t tokens
    *         - txt2img: JSON string ({"prompt":"...", ...})
+   *         - img2txt: array of uint32_t tokens, image placeholders already
+   *                    expanded; see `images`
    */
   const void *const input;
 
@@ -369,6 +446,8 @@ struct API_IHV_IO_Data_t {
    * @brief Size of input data.
    *         - txt2txt: number of input (uint32_t) tokens
    *         - txt2img: JSON string length in bytes
+   *         - img2txt: number of input (uint32_t) tokens, including the
+   *                    expanded image placeholders
    */
   const unsigned input_size;
 
@@ -389,6 +468,25 @@ struct API_IHV_IO_Data_t {
    * @brief Callback info.
    */
   struct API_IHV_Callback_t callback;
+
+  // --- Fields below were added in API version 260923 ---
+
+  /**
+   * @brief img2txt only: decoded images whose embeddings replace the
+   * placeholder spans in `input`. NULL / 0 for every other scenario.
+   */
+  const struct API_IHV_Image_t *images;
+  unsigned image_count;
+
+  // --- Fields below were added in API version 261002 ---
+
+  /**
+   * img2txt only: chat-template-rendered prompt before image-token expansion.
+   * Harness-owned and valid for the duration of API_IHV_Infer.
+   */
+  const char *prompt;
+  /** Number of bytes in prompt; zero for other scenarios. */
+  unsigned prompt_size;
 };
 
 /**
@@ -537,6 +635,80 @@ struct API_IHV_DeviceEnumeration_t {
   const struct API_IHV_DeviceList_t *device_list;
 };
 
+#define API_IHV_MAX_SUPPORT_REASON_LENGTH 256
+#define API_IHV_MAX_SUPPORT_DETAILS_LENGTH 1024
+
+/**
+ * @struct API_IHV_DeviceSupport_t
+ *
+ * @brief One device's answer to API_IHV_QueryDeviceSupport (API 260929).
+ *
+ * @details The harness fills `device_id` and `device_name` from
+ * EnumerateDevices, pre-sets `supported` to 1 and `details_json` to "{}", and
+ * zeroes `reason`. The IHV fills the rest.
+ *
+ * Frozen layout: `results` is an array, so this struct never gains fields
+ * (that would change the stride older IHVs index with). Anything new goes into
+ * `details_json`.
+ */
+struct API_IHV_DeviceSupport_t {
+  /**
+   * @brief Device ID reported by EnumerateDevices. Read-only.
+   */
+  API_IHV_DeviceID_t device_id;
+
+  /**
+   * @brief Device name reported by EnumerateDevices. Read-only.
+   */
+  char device_name[API_IHV_MAX_DEVICE_NAME_LENGTH];
+
+  /**
+   * @brief 1 if this configuration can run on the device, 0 otherwise.
+   */
+  int supported;
+
+  /**
+   * @brief Human-readable reason when unsupported, e.g.
+   * "requires X2 Elite, found X1E-80-100". NUL-terminated.
+   */
+  char reason[API_IHV_MAX_SUPPORT_REASON_LENGTH];
+
+  /**
+   * @brief JSON object with IHV-defined details. "preferred" (bool) and
+   * "priority" (int, higher wins) are reserved for ranking configurations
+   * when several are supported. NUL-terminated.
+   */
+  char details_json[API_IHV_MAX_SUPPORT_DETAILS_LENGTH];
+};
+
+/**
+ * @struct API_IHV_DeviceSupportQuery_t
+ *
+ * @brief Argument of API_IHV_QueryDeviceSupport.
+ */
+struct API_IHV_DeviceSupportQuery_t {
+  /**
+   * @brief Context for the logger function. Read-only.
+   */
+  void *context;
+  /**
+   * @brief Function pointer to the logger function. Read-only.
+   */
+  API_IHV_Logger_func logger;
+  /**
+   * @brief Pointer to IHV configuration set up earlier.
+   */
+  const struct API_IHV_Struct_t *const ihv_struct;
+  /**
+   * @brief Number of entries in `results`. Read-only.
+   */
+  size_t count;
+  /**
+   * @brief One entry per enumerated device; see API_IHV_DeviceSupport_t.
+   */
+  struct API_IHV_DeviceSupport_t *results;
+};
+
 /**
  * @def API_IHV_RETURN_SUCCESS
  *
@@ -557,15 +729,23 @@ struct API_IHV_DeviceEnumeration_t {
  * library.
  *
  * The benchmarking tool will call the functions in the following order:
- * 1. API_IHV_Setup()
- * 2. API_IHV_EnumerateDevices()
- * 3. API_IHV_Init()
- * 4. loop:
- *   4.1 API_IHV_Prepare()
- *   4.2 API_IHV_Infer()
- *   4.3 API_IHV_Reset()
- * 5. API_IHV_Deinit()
- * 6. API_IHV_Release()
+ * 1. API_IHV_GetAPIVersion()
+ * 2. API_IHV_Setup()
+ * 3. API_IHV_EnumerateDevices()
+ * 4. API_IHV_QueryDeviceSupport()   (optional export, API 260929)
+ * 5. API_IHV_Init()
+ * 6. loop:
+ *   6.1 API_IHV_Prepare()
+ *   6.2 API_IHV_Infer()
+ *   6.3 API_IHV_Reset()
+ * 7. API_IHV_Deinit()
+ * 8. API_IHV_Release()
+ *
+ * Versioning: structs are append-only; fields added in a later version are
+ * filled by the harness only for IHVs reporting that version, and read by an
+ * IHV only when API_IHV_Setup_t::api_version is at least that version. New
+ * functions are optional exports detected by symbol presence; when absent the
+ * harness keeps its previous behavior. See docs/IHV_API.md.
  */
 /**
  * @typedef API_IHV_GetAPIVersion_func
@@ -617,6 +797,25 @@ typedef const struct API_IHV_Struct_t *(*API_IHV_Setup_func)(
  */
 typedef int (*API_IHV_EnumerateDevices_func)(
     struct API_IHV_DeviceEnumeration_t *api);
+
+/**
+ * @typedef API_IHV_QueryDeviceSupport_func
+ *
+ * @brief Optional. Reports whether the configured model can run on each
+ * enumerated device. Expected exported function name is
+ * API_IHV_QueryDeviceSupport (API 260929).
+ *
+ * @details Detected by symbol presence and called in a short session during
+ * preparation (Setup, EnumerateDevices, QueryDeviceSupport, Release), before
+ * the benchmark's own Setup() and Init(). The IHV compares its own configuration
+ * with the real hardware. If the export is missing, or the call does not return
+ * API_IHV_RETURN_SUCCESS, every device is treated as supported.
+ *
+ * Unsupported devices are not run: the CLI skips them and logs `reason`; the
+ * GUI greys out or hides the configuration and shows `reason`.
+ */
+typedef int (*API_IHV_QueryDeviceSupport_func)(
+    struct API_IHV_DeviceSupportQuery_t *api);
 
 /**
  * @typedef API_IHV_Init_func
@@ -715,3 +914,8 @@ typedef void (*API_IHV_Release_func)(const struct API_IHV_Release_t *api);
   EXPORT_API int API_IHV_Reset(const struct API_IHV_Simple_t *api);   \
   EXPORT_API int API_IHV_Deinit(const struct API_IHV_Deinit_t *api);  \
   EXPORT_API void API_IHV_Release(const struct API_IHV_Release_t *api);
+
+// Optional export; see API_IHV_QueryDeviceSupport_func.
+#define EXPORT_API_IHV_QUERY_DEVICE_SUPPORT \
+  EXPORT_API int API_IHV_QueryDeviceSupport(  \
+      struct API_IHV_DeviceSupportQuery_t *api);

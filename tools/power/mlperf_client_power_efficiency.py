@@ -19,10 +19,10 @@ logger.setLevel(level=logging.INFO)
 def executor_log_name_from_config(config_path: str) -> str | None:
     """Derive the executor log filename from the config's scenario Name.
 
-    Mirrors the C++ ExecutorLogger naming: the log file is
-    "<name>_executor.log" where <name> is the scenario Name lowercased with
-    '.' replaced by '_'. Works for any model (phi4mini, phi4reason, qwen3,
-    flux2klein, ...) without a hardcoded map.
+    Mirrors the C++ ExecutorLogger naming: an alias scenario (qwen3, phi4mini,
+    llama3, flux2klein, ...) logs to "<alias>_executor.log", where <alias> is
+    the scenario Name lowercased with '.' replaced by '_'; a canonical scenario
+    (txt2txt, txt2img) logs to "<canonical>/<ModelBaseName>.log".
     """
     try:
         with open(config_path, "r", encoding="utf-8") as f:
@@ -35,6 +35,10 @@ def executor_log_name_from_config(config_path: str) -> str | None:
     name = scenarios[0].get("Name", "")
     if not name:
         return None
+    if name in ("txt2txt", "txt2img"):
+        models = scenarios[0].get("Models", [])
+        base_name = models[0].get("ModelBaseName", "") if models else ""
+        return f"{name}/{base_name}.log" if base_name else None
     alias = name.replace(".", "_").lower()
     return f"{alias}_executor.log"
 
@@ -177,7 +181,7 @@ def main():
     results_file = results_folder / "run_1/results.json"
     debug_log = results_folder / "run_1/debug.log"
     power_log = results_folder / "run_1/spl.txt"
-    executor_log = results_folder / "run_1" / loadgen_log_file
+    executor_log = results_folder / "run_1" / Path(loadgen_log_file).name
 
     if not os.path.exists(results_file):
         logger.error(f" ** Error ** something went wrong: {results_file} does not exists !")

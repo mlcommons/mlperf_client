@@ -1,0 +1,478 @@
+{
+  "config": {
+    "input": "tools_sandbox\\data_analyst2_scenario\\reports",
+    "patterns": [
+      "*.pdf"
+    ],
+    "recursive": false,
+    "chunk_size": 800,
+    "chunk_overlap": 100,
+    "embedding_dim": 256,
+    "method": "sklearn_hashing_vectorizer",
+    "encoding": "utf-8",
+    "generated_at": "2026-10-10T23:52:56.988440+00:00",
+    "files_matched": 2,
+    "files_skipped": []
+  },
+  "chunks": [
+    {
+      "id": 0,
+      "source": "analysis_reports.pdf",
+      "chunk_index": 0,
+      "start_char": 0,
+      "end_char": 800,
+      "char_count": 800,
+      "text": "```\nREPORT: 03_profile_csv_report.txt\n=================================\n=== Schema summary ===\ninput:     tools_sandbox\\data_analyst2_scenario\\datasets\\Warehouse_and_Retail_Sales_Extended.csv\ndelimiter: ’,’\nencoding:  utf-8-sig\nperiod:    ALL\nproduct-only: False\ntop_n_skus: 10\noutput:    tools_sandbox\\temp\\03_profile_csv_report.txt\ncolumns:   YEAR, MONTH, SUPPLIER, ITEM CODE, ITEM DESCRIPTION, ITEM TYPE, RETAIL SALES, RETAIL TRANSFERS,\n WAREHOUSE SALES\n=== Row counts ===\nrows_scanned (after filters): 1088057\ndistinct_suppliers: 1180\ndistinct_item_codes: 57716\ndistinct_item_types: 9\nyear_range: 2012 .. 2026\nmonth_range: 1 .. 12\nzero_activity_rows: 4455\nsingle_channel_rows: 804047\nparse_or_negative_flags: 3769\n=== Total units by ITEM TYPE ===\n  LIQUOR                   39894604.68\n  BEER    "
+    },
+    {
+      "id": 1,
+      "source": "analysis_reports.pdf",
+      "chunk_index": 1,
+      "start_char": 700,
+      "end_char": 1500,
+      "char_count": 800,
+      "text": "ative_flags: 3769\n=== Total units by ITEM TYPE ===\n  LIQUOR                   39894604.68\n  BEER                     16184637.68\n  WINE                      5496815.02\n  KEGS                       248199.00\n  NON-ALCOHOL                202226.54\n  STR_SUPPLIES                28973.31\n  (blank)                         2.00\n  REF                        -38940.90\n  DUNNAGE                   -254293.00\n=== Top 10 SKUs by total_units ===\n  IA-11788      1298947.27  BLACK VELVET\n  23445          743541.34  CORONA EXTRA LOOSE NR - 12OZ\n  IA-36308       668083.70  HAWKEYE VODKA\n  IA-64858       570732.00  FIREBALL CINNAMON WHISKEY MINI DISPENSER\n  96750          557303.33  CORONA EXTRA 2/12 NR - 12OZ\n  IA-38178       544024.44  TITOS HANDMADE VODKA\n  23886          429918.88  HEINEKEN LOOSE NR - 1"
+    },
+    {
+      "id": 2,
+      "source": "analysis_reports.pdf",
+      "chunk_index": 2,
+      "start_char": 1400,
+      "end_char": 2200,
+      "char_count": 800,
+      "text": "Z\n  IA-38178       544024.44  TITOS HANDMADE VODKA\n  23886          429918.88  HEINEKEN LOOSE NR - 12OZ\n  96970          351949.05  HEINEKEN 2/12 NR - 12OZ\n  IA-38177       347312.73  TITOS HANDMADE VODKA\n  90590          340531.67  MILLER LITE 30PK CAN - 12OZ\n=== Measure distribution (exact) ===\n  measure             min         p25      median         p75         p95         max        mean\n         std\n  retail            -6.49        0.00        0.00        0.66       19.04     2923.00        4.17\n24.37\n  transfers        -38.49        0.00        0.00        0.00       20.00     1990.83        4.13\n23.52\n  warehouse      -7800.00        1.00        4.00       21.00      183.22    21228.17       48.47\n275.12\n  total_units    -7800.00        1.58        7.00       30.63      216.70    2"
+    },
+    {
+      "id": 3,
+      "source": "analysis_reports.pdf",
+      "chunk_index": 3,
+      "start_char": 2100,
+      "end_char": 2900,
+      "char_count": 800,
+      "text": "17       48.47\n275.12\n  total_units    -7800.00        1.58        7.00       30.63      216.70    21228.17       56.76\n294.00\n```\n\n```\n=== IQR outliers on total_units by ITEM TYPE (k=1.5) ===\noutlier_rows: 142579\n```\n\n```\n  LIQUOR=70609, WINE=55902, BEER=12731, KEGS=2738, NON-ALCOHOL=453, STR_SUPPLIES=64, REF=44, DUNNAGE=38\n```\n\n```\n=== Description consistency (per ITEM CODE) ===\n```\n\n```\ncodes_with_multiple_descriptions: raw=4261 normalized=4080\nmax_variants: 7 (ITEM CODE IA-22219)\n```\n\n```\nREPORT: 04_channel_mix_report.txt\n```\n\n```\n=================================\n=== Schema summary ===\ninput: tools_sandbox\\data_analyst2_scenario\\datasets\\Warehouse_and_Retail_Sales_Extended.csv\nperiod: ALL\nthresholds: persona_dominance=0.6, transfer_heavy=0.5\noutput: tools_sandbox\\temp\\04_channel_mix_r"
+    },
+    {
+      "id": 4,
+      "source": "analysis_reports.pdf",
+      "chunk_index": 4,
+      "start_char": 2800,
+      "end_char": 3600,
+      "char_count": 800,
+      "text": "LL\nthresholds: persona_dominance=0.6, transfer_heavy=0.5\noutput: tools_sandbox\\temp\\04_channel_mix_report.txt\n```\n\n```\nrows_scanned: 1088057\n```\n\n|`=== Channel totals by ITEM TYPE ===`||\n|---|---|\n|`ITEM TYPE                  retail`|`transfers    warehouse        total      %R      %T      %W`|\n|`(blank)                      0.00`|`0.00         2.00         2.00   0.00%   0.00% 100.00%`|\n|`BEER                   1194501.92`|`1185964.41  13804171.35  16184637.68   7.38%   7.33%  85.29%`|\n|`DUNNAGE                      0.00`|`0.00   -254293.00   -254293.00   0.00%   0.00%   0.00%`|\n|`KEGS                         0.00`|`-2.00    248201.00    248199.00   0.00%  -0.00% 100.00%`|\n|`LIQUOR                 1707617.81`|`1697042.10  36489944.77  39894604.68   4.28%   4.25%  91.47%`|\n|`NON-ALCOHOL  "
+    },
+    {
+      "id": 5,
+      "source": "analysis_reports.pdf",
+      "chunk_index": 5,
+      "start_char": 3500,
+      "end_char": 4300,
+      "char_count": 800,
+      "text": "         1707617.81`|`1697042.10  36489944.77  39894604.68   4.28%   4.25%  91.47%`|\n|`NON-ALCOHOL              81794.24`|`59594.08     60838.22    202226.54  40.45%  29.47%  30.08%`|\n|`REF                       1327.26`|`777.84    -41046.00    -38940.90   0.00%   0.00%   0.00%`|\n|`STR_SUPPLIES              5815.15`|`23158.16         0.00     28973.31  20.07%  79.93%   0.00%`|\n|`WINE                   1540866.97`|`1523085.65   2432862.40   5496815.02  28.03%  27.71%  44.26%`|\n\n\n\n```\n=== Persona counts by ITEM TYPE ===\n```\n\n```\n  (blank): warehouse_led=2\n```\n\n```\n  BEER: balanced=8718, inactive=475, retail_led=4804, transfer_heavy=1186, warehouse_led=74681\n  DUNNAGE: inactive=202\n```\n\n```\n  KEGS: inactive=502, warehouse_led=20695\n```\n\n```\n  LIQUOR: balanced=32672, inactive=563, retail_led=6"
+    },
+    {
+      "id": 6,
+      "source": "analysis_reports.pdf",
+      "chunk_index": 6,
+      "start_char": 4200,
+      "end_char": 5000,
+      "char_count": 800,
+      "text": "EGS: inactive=502, warehouse_led=20695\n```\n\n```\n  LIQUOR: balanced=32672, inactive=563, retail_led=61148, transfer_heavy=40414, warehouse_led=443839\n  NON-ALCOHOL: balanced=1603, inactive=35, retail_led=875, transfer_heavy=890, warehouse_led=1113\n  REF: balanced=10, inactive=103, retail_led=126, transfer_heavy=18, warehouse_led=2\n  STR_SUPPLIES: balanced=72, inactive=1, retail_led=334, transfer_heavy=469\n```\n\n```\n  WINE: balanced=81884, inactive=2574, retail_led=62508, transfer_heavy=25468, warehouse_led=220071\n```\n\n```\n=== Persona threshold sensitivity (% rows relabeled vs current thresholds) ===\n```\n\n|`dominance \\ transfer_heavy     0.40    0.45    0.50    0.55    0.60`|\n|---|\n|`0.50                          7.10%   5.78%   4.65%   6.56%   7.66%`|\n|`0.55                          5.79%   "
+    },
+    {
+      "id": 7,
+      "source": "analysis_reports.pdf",
+      "chunk_index": 7,
+      "start_char": 4900,
+      "end_char": 5700,
+      "char_count": 800,
+      "text": "                    7.10%   5.78%   4.65%   6.56%   7.66%`|\n|`0.55                          5.79%   4.26%   1.77%   3.76%   4.86%`|\n|`0.60                          4.74%   2.49%   0.00%   1.98%   3.09%`|\n|`0.65                          6.17%   3.92%   1.43%   3.41%   4.52%`|\n|`0.70                          7.37%   5.12%   2.63%   4.61%   5.72%`|\n\n\n\n```\n=== Persona transitions between observed months (per SUPPLIER + ITEM CODE) ===\nskus_tracked (>=2 months): 51982  month_steps: 713668\npersona_changes: 81740 (11.45% of steps)  skus_with_change: 14920\ntop_transitions: transfer_heavy->retail_led=12289, retail_led->transfer_heavy=11029,\ntransfer_heavy->balanced=10590\n```\n\n```\nREPORT: 05_supplier_concentration_report.txt\n```\n\n```\n============================================\n=== Schema summary ==="
+    },
+    {
+      "id": 8,
+      "source": "analysis_reports.pdf",
+      "chunk_index": 8,
+      "start_char": 5600,
+      "end_char": 6400,
+      "char_count": 800,
+      "text": "oncentration_report.txt\n```\n\n```\n============================================\n=== Schema summary ===\ninput: tools_sandbox\\data_analyst2_scenario\\datasets\\Warehouse_and_Retail_Sales_Extended.csv\nproduct-only: False\ntop_n: 10\noutput: tools_sandbox\\temp\\05_supplier_concentration_report.txt\nrows_scanned: 1088057\ntotal_units: 61762224.33\n```\n\n```\nconcentration:\n  share_top1: 8.52%\n```\n\n```\n  share_top5: 33.91%\n```\n\n```\n=== Top 10 suppliers by total_units ===\nSUPPLIER                                                    units   share%\nDIAGEO AMERICAS                                        5261501.38    8.52%\nSAZERAC COMPANY  INC                                   5145639.22    8.33%\nCROWN IMPORTS                                          3925944.24    6.36%\nMILLER BREWING COMPANY                    "
+    },
+    {
+      "id": 9,
+      "source": "analysis_reports.pdf",
+      "chunk_index": 9,
+      "start_char": 6300,
+      "end_char": 7100,
+      "char_count": 800,
+      "text": "                                      3925944.24    6.36%\nMILLER BREWING COMPANY                                 3343921.31    5.41%\nANHEUSER BUSCH INC                                     3263779.17    5.28%\nJIM BEAM BRANDS                                        2466161.62    3.99%\nHEAVEN HILL BRANDS                                     2140141.03    3.47%\nHEINEKEN USA                                           1964561.01    3.18%\nLUXCO INC                                              1947873.67    3.15%\nE & J GALLO WINERY                                     1750147.41    2.83%\n```\n\n```\n=== ITEM TYPE mix for top 5 suppliers ===\n```\n\n```\n--- DIAGEO AMERICAS (total 5261501.38) ---\n  LIQUOR                 5261501.38  (100.0%)\n--- SAZERAC COMPANY  INC (total 5145639.22) ---\n  LIQUOR            "
+    },
+    {
+      "id": 10,
+      "source": "analysis_reports.pdf",
+      "chunk_index": 10,
+      "start_char": 7000,
+      "end_char": 7800,
+      "char_count": 800,
+      "text": "           5261501.38  (100.0%)\n--- SAZERAC COMPANY  INC (total 5145639.22) ---\n  LIQUOR                 5145639.22  (100.0%)\n--- CROWN IMPORTS (total 3925944.24) ---\n  BEER                   3915795.87  (99.7%)\n  KEGS                      9123.00  (0.2%)\n  NON-ALCOHOL               1025.37  (0.0%)\n--- MILLER BREWING COMPANY (total 3343921.31) ---\n  BEER                   3295096.24  (98.5%)\n  KEGS                     45608.00  (1.4%)\n  NON-ALCOHOL               3217.07  (0.1%)\n--- ANHEUSER BUSCH INC (total 3263779.17) ---\n  BEER                   3260692.75  (99.9%)\n  KEGS                     68736.00  (2.1%)\n  NON-ALCOHOL              53310.03  (1.6%)\n  LIQUOR                   17542.83  (0.5%)\n  WINE                      1850.56  (0.1%)\n  DUNNAGE                -138353.00  (-4.2%)\n```\n\n"
+    },
+    {
+      "id": 11,
+      "source": "analysis_reports.pdf",
+      "chunk_index": 11,
+      "start_char": 7700,
+      "end_char": 8500,
+      "char_count": 800,
+      "text": "0.5%)\n  WINE                      1850.56  (0.1%)\n  DUNNAGE                -138353.00  (-4.2%)\n```\n\n```\n=== Supplier name consolidation (weighted token >= 0.65, trigram >= 0.6) ===\nsuppliers_raw: 1180  suppliers_consolidated: 1049  merged_groups: 119\nconsolidated share_top1: 10.09% (DIAGEO AMERICAS, 2 name variants)  share_top5: 36.95%\n```\n\n```\n=== Concentration by YEAR (consolidated suppliers) ===\n  top5_share: min 35.17% (2018)  max 60.31% (2025)  first 51.51% (2012) -> last 46.18% (2026)\n  hhi: min 414 (2020)  max 1171 (2025)  first 756 (2012) -> last 649 (2026)\n```\n\n```\n=== Supplier rank stability (consecutive years) ===\n  year_pairs: 14  mean_spearman: 0.917  mean_kendall_tau_b: 0.790  min_spearman: 0.844 (2016->2017)\n```\n\n```\nREPORT: 06_anomalies_report.txt\n=========================="
+    },
+    {
+      "id": 12,
+      "source": "analysis_reports.pdf",
+      "chunk_index": 12,
+      "start_char": 8400,
+      "end_char": 9200,
+      "char_count": 800,
+      "text": "min_spearman: 0.844 (2016->2017)\n```\n\n```\nREPORT: 06_anomalies_report.txt\n===============================\n=== Schema summary ===\ninput: tools_sandbox\\data_analyst2_scenario\\datasets\\Warehouse_and_Retail_Sales_Extended.csv\nwarehouse_spike_min: 50.0\nlow_other_max: 5.0\noutput: tools_sandbox\\temp\\06_anomalies_report.txt\nrows_in_scope: 1088057\nduplicate_keys: 307645\nanomaly_rows: 739085\n```\n\n```\n=== Reason counts (row may have multiple) ===\n  duplicate_key: 615290\n  warehouse_spike: 129794\n  retail_only: 110770\n  inactive: 4455\n  negative_qty: 3769\n```\n\n```\n=== Per-SKU time-series outliers (rolling median/MAD, window=6, |z|>3.5) ===\n  skus_with_history: 27290  points_evaluated: 503670  flat_windows_skipped: 17055\n  outlier_points: 52465 (10.42%)  up=37643 down=14822  skus_flagged: 15300\n```\n\n|`"
+    },
+    {
+      "id": 13,
+      "source": "analysis_reports.pdf",
+      "chunk_index": 13,
+      "start_char": 9100,
+      "end_char": 9900,
+      "char_count": 800,
+      "text": "ws_skipped: 17055\n  outlier_points: 52465 (10.42%)  up=37643 down=14822  skus_flagged: 15300\n```\n\n|`=== warehouse_spike sensitivity (%`|`rows changing flag vs current thresholds) ===`|\n|---|---|\n|`spike_min \\ low_other_max      0.0`|`2.5     5.0    10.0    20.0`|\n|`25.0                         7.08%`|`7.08%   7.08%   7.37%   7.85%`|\n|`37.5                         2.85%`|`2.78%   2.72%   2.91%   3.21%`|\n|`50.0                         0.19%`|`0.09%   0.00%   0.14%   0.36%`|\n|`75.0                         3.25%`|`3.17%   3.11%   3.21%   3.35%`|\n|`100.0                        5.04%`|`4.98%   4.93%   5.00%   5.10%`|\n\n\n\n```\n=== Benford first-digit test (non-zero values, MAD vs expected) ===\n  WAREHOUSE SALES: n=884524  mad=0.0211 (nonconformity)  most_over-represented_digit=1 (38.4% vs 30.1%)\n  "
+    },
+    {
+      "id": 14,
+      "source": "analysis_reports.pdf",
+      "chunk_index": 14,
+      "start_char": 9800,
+      "end_char": 10600,
+      "char_count": 800,
+      "text": "HOUSE SALES: n=884524  mad=0.0211 (nonconformity)  most_over-represented_digit=1 (38.4% vs 30.1%)\n  RETAIL SALES: n=389561  mad=0.0128 (marginal)  most_over-represented_digit=8 (10.4% vs 5.1%)\n```\n\n```\nREPORT: 07_trend_by_month_report.txt\n====================================\n=== Schema summary ===\n```\n\n```\ninput: tools_sandbox\\data_analyst2_scenario\\datasets\\Warehouse_and_Retail_Sales_Extended.csv\nyear_filter: 2026\nproduct-only: False\n```\n\n```\noutput: tools_sandbox\\temp\\07_trend_by_month_report.txt\n```\n\n```\nperiods: 8 (from (2026, 1) to (2026, 8))\n```\n\n|`=== to`|`tal_units by`|`period and ITEM`|`TYPE ===`||\n|---|---|---|---|---|\n|`YEAR`|`MONTH  BEER`|`DUNNAGE`|`KEGS`|`LIQUOR     NON-ALCOHOL REF        STR_SUPPLIES WINE`|\n|`TOTAL`|||||\n|`2026`|`1      0.00`|`0.00`|`0.00`|`196305.20  0.00   "
+    },
+    {
+      "id": 15,
+      "source": "analysis_reports.pdf",
+      "chunk_index": 15,
+      "start_char": 10500,
+      "end_char": 11300,
+      "char_count": 800,
+      "text": "REF        STR_SUPPLIES WINE`|\n|`TOTAL`|||||\n|`2026`|`1      0.00`|`0.00`|`0.00`|`196305.20  0.00        0.00       0.00         0.00`|\n|`196305`|`.20`||||\n|`2026`|`2      0.00`|`0.00`|`0.00`|`202156.46  0.00        0.00       0.00         0.00`|\n|`202156`|`.46`||||\n|`2026`|`3      0.00`|`0.00`|`0.00`|`222768.75  0.00        0.00       0.00         0.00`|\n|`222768`|`.75`||||\n|`2026`|`4      0.00`|`0.00`|`0.00`|`227268.52  0.00        0.00       0.00         0.00`|\n|`227268`|`.52`||||\n|`2026`|`5      0.00`|`0.00`|`0.00`|`243485.34  0.00        0.00       0.00         0.00`|\n|`243485`|`.34`||||\n|`2026`|`6      31290`|`8.22  -4103.00`|`4168.00`|`330650.80  10062.32    -36.00     638.60       78290.98`|\n|`732579`|`.92`||||\n|`2026`|`7      28824`|`4.70  -3804.00`|`3882.00`|`329252.74  9715.14  "
+    },
+    {
+      "id": 16,
+      "source": "analysis_reports.pdf",
+      "chunk_index": 16,
+      "start_char": 11200,
+      "end_char": 12000,
+      "char_count": 800,
+      "text": "290.98`|\n|`732579`|`.92`||||\n|`2026`|`7      28824`|`4.70  -3804.00`|`3882.00`|`329252.74  9715.14     -11.00     556.19       74424.07`|\n|`702259`|`.84`||||\n|`2026`|`8      24714`|`2.68  -3478.00`|`3289.00`|`308791.37  8648.52     -1.00      603.60       67896.89`|\n|`632893`|`.06`||||\n|`=== tr`|`end_by_month`|`(TSV) ===`|||\n|`YEAR`|`MONTH   BEE`|`R    DUNNAGE KEG`|`S    LIQUOR`|`NON-ALCOHOL REF STR_SUPPLIES    WINE    TOTAL`|\n|`2026`|`1   0.0000`|`0.0000  0.0000`|`196305.2000`|`0.0000  0.0000  0.0000  0.0000  196305.2000`|\n|`2026`|`2   0.0000`|`0.0000  0.0000`|`202156.4600`|`0.0000  0.0000  0.0000  0.0000  202156.4600`|\n|`2026`|`3   0.0000`|`0.0000  0.0000`|`222768.7500`|`0.0000  0.0000  0.0000  0.0000  222768.7500`|\n|`2026`|`4   0.0000`|`0.0000  0.0000`|`227268.5200`|`0.0000  0.0000  0.0"
+    },
+    {
+      "id": 17,
+      "source": "analysis_reports.pdf",
+      "chunk_index": 17,
+      "start_char": 11900,
+      "end_char": 12513,
+      "char_count": 613,
+      "text": "0000  0.0000  222768.7500`|\n|`2026`|`4   0.0000`|`0.0000  0.0000`|`227268.5200`|`0.0000  0.0000  0.0000  0.0000  227268.5200`|\n|`2026`|`5   0.0000`|`0.0000  0.0000`|`243485.3400`|`0.0000  0.0000  0.0000  0.0000  243485.3400`|\n|`2026`|`6   312908.`|`2200 -4103.0000`|`4168.0000`|`330650.8000 10062.3200  -36.0000    638.6000`|\n|`78290.`|`9800  732579.`|`9200`|||\n|`2026`|`7   288244.`|`7000 -3804.0000`|`3882.0000`|`329252.7400 9715.1400   -11.0000    556.1900`|\n\n\n\n```\n74424.0700  702259.8400\n2026    8   247142.6800 -3478.0000  3289.0000   308791.3700 8648.5200   -1.0000 603.6000    67896.8900\n632893.0600\n```\n\n"
+    },
+    {
+      "id": 18,
+      "source": "previous_report.pdf",
+      "chunk_index": 0,
+      "start_char": 0,
+      "end_char": 800,
+      "char_count": 800,
+      "text": "# **RETAIL AND WAREHOUSE SALES ANALYTICS** \n\nExtended Technical Report with Expanded Tables, Derived Metrics, and Governance Frameworks \n\nDataset basis: Warehouse_and_Retail_Sales.csv | 307,645 analyzed rows | 2017-2020 observed year values Prepared: 8 October 2026 \n\n**This extended edition preserves the prior report's observed metrics. New calculations are explicitly identified as derived, indexed, scenario-based, or proposed governance content.** \n\n1 \n\n**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** \n\n## **Document Guide** \n\nThis edition expands the original analysis into a longer, table-centered report. It adds channel ratios, concentration ladders, KPI definitions, control matrices, dashboard specifications, exception workflows, and implementation templates without treating modeled"
+    },
+    {
+      "id": 19,
+      "source": "previous_report.pdf",
+      "chunk_index": 1,
+      "start_char": 700,
+      "end_char": 1500,
+      "char_count": 800,
+      "text": "dashboard specifications, exception workflows, and implementation templates without treating modeled extensions as newly observed source data. \n\n|Section<br>1|Content<br>Executive overview and source boundaries|Page range<br>3-4|\n|---|---|---|\n|2|Dataset profile and channel structure|5-8|\n|3|Item-type and supplier analysis|9-14|\n|4|SKU, time, and exception analysis|15-19|\n|5|Governance and reporting design|20-25|\n|6|Implementation roadmap and appendices|26-30|\n\n\n\n### **Reading conventions** \n\n|Label<br>Observed|Meaning<br>Directly carried forward from the supplied report|\n|---|---|\n|Derived|Calculated from observed values in this document|\n|Indexed|Normalized comparison, not an additional source measure|\n|Scenario|Illustrative sensitivity case, not a forecast|\n|Proposed|Recommended control"
+    },
+    {
+      "id": 20,
+      "source": "previous_report.pdf",
+      "chunk_index": 2,
+      "start_char": 1400,
+      "end_char": 2200,
+      "char_count": 800,
+      "text": "urce measure|\n|Scenario|Illustrative sensitivity case, not a forecast|\n|Proposed|Recommended control, KPI, or workflow|\n\n\n\n2 \n\n**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** \n\n## **1. Executive Overview** \n\nThe supplied report describes 12.08 million units of recorded activity across retail, transfer, and warehouse channels. Warehouse activity is the dominant channel, while category leadership changes with the metric: beer leads total units and liquor leads retail units. Supplier concentration is material, with the top five representing 53.29% of total units. \n\n|Executive metric<br>Rows analyzed|Reported result<br>307,645|Decision significance<br>Large enough for operational segmentation|\n|---|---|---|\n|Total recorded activity|12.08 million units|Use as net recorded movement, not reve"
+    },
+    {
+      "id": 21,
+      "source": "previous_report.pdf",
+      "chunk_index": 3,
+      "start_char": 2100,
+      "end_char": 2900,
+      "char_count": 800,
+      "text": "n|\n|---|---|---|\n|Total recorded activity|12.08 million units|Use as net recorded movement, not revenue|\n|Warehouse channel|7.78 million units|Primary throughput channel|\n|Top-five supplier concentration|53.29%|Monitor continuity and dependency|\n|Rows with anomaly reasons|61,425|Requires auditable exception handling|\n|Observed month records|24|Incomplete series constrains YoY analysis|\n\n\n\n\n\n3 \n\n**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** \n\n## **1.1 Decision Summary** \n\n|Finding<br>Warehouse-led portfolio|Observed evidence<br>Approximately 64.4% of gross channel<br>activity|Recommended decision<br>Separate logistics throughput from retail<br>sell-through|\n|---|---|---|\n|Category behavior<br>differs|Beer warehouse-led; liquor retail-led|Set category-specific channel targets|\n|Supplie"
+    },
+    {
+      "id": 22,
+      "source": "previous_report.pdf",
+      "chunk_index": 4,
+      "start_char": 2800,
+      "end_char": 3600,
+      "char_count": 800,
+      "text": "ior<br>differs|Beer warehouse-led; liquor retail-led|Set category-specific channel targets|\n|Supplier concentration|Top five = 53.29%|Track top-one, top-five, and top-ten shares|\n|Adjustment complexity|Negative DUNNAGE and REF reduce totals|Publish gross, adjustment, and net measures|\n|Incomplete calendar|24 periods across 2017-2020|Block YoY publication until coverage checks pass|\n\n\n\n### **Priority sequence** \n\n|Priority<br>P0|Action<br>Reconcile source filename and lineage|Expected control outcome<br>Traceable dataset identity|\n|---|---|---|\n|P0|Define negative-quantity taxonomy|Clear adjustment semantics|\n|P1|Publish channel-specific KPIs|Reduced metric ambiguity|\n|P1|Create period-completeness gate|Prevents biased YoY claims|\n|P2|Operationalize supplier and SKU concentration views|Impr"
+    },
+    {
+      "id": 23,
+      "source": "previous_report.pdf",
+      "chunk_index": 5,
+      "start_char": 3500,
+      "end_char": 4300,
+      "char_count": 800,
+      "text": "teness gate|Prevents biased YoY claims|\n|P2|Operationalize supplier and SKU concentration views|Improved portfolio monitoring|\n\n\n\n4 \n\n**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** \n\n## **2. Dataset Profile** \n\n|Profile metric<br>Rows|Observed value<br>307,645|Derived note<br>Analytical grain is row-level movement|\n|---|---|---|\n|Suppliers|397|Average 775 rows per supplier if evenly distributed|\n|Item codes|34,056|Average 9.0 rows per item code if evenly distributed|\n|Item types|9|Five principal positive-volume types are detailed|\n|Zero-activity rows|2,154|0.70% of analyzed rows|\n|Single-channel rows|172,215|55.98% of analyzed rows|\n|Negative or parse flags|1,839|0.60% of analyzed rows|\n|Duplicate keys|0|Favorable result under the tested key|\n\n\n\nAverages and percentages on this page a"
+    },
+    {
+      "id": 24,
+      "source": "previous_report.pdf",
+      "chunk_index": 6,
+      "start_char": 4200,
+      "end_char": 5000,
+      "char_count": 800,
+      "text": "\n|Duplicate keys|0|Favorable result under the tested key|\n\n\n\nAverages and percentages on this page are derived from the reported counts and should not be interpreted as distributional evidence. \n\n5 \n\n**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** \n\n## **2.1 Data Dictionary** \n\n|Field<br>YEAR|Role<br>Calendar attribute|Recommended validation<br>Allowed year set and completeness check|\n|---|---|---|\n|MONTH|Calendar attribute|Integer 1-12; pair with full date spine|\n|SUPPLIER|Supplier dimension key|Trim, standardize, and map aliases|\n|ITEM CODE|Product key|Preserve leading zeros and text type|\n|ITEM DESCRIPTION|Product label|Check revisions and duplicate descriptions|\n|ITEM TYPE|Category attribute|Govern allowed values and adjustment categories|\n|RETAIL SALES|Retail-channel measure|Numer"
+    },
+    {
+      "id": 25,
+      "source": "previous_report.pdf",
+      "chunk_index": 7,
+      "start_char": 4900,
+      "end_char": 5700,
+      "char_count": 800,
+      "text": "ttribute|Govern allowed values and adjustment categories|\n|RETAIL SALES|Retail-channel measure|Numeric, signed, and null policy|\n|RETAIL TRANSFERS|Transfer-channel measure|Numeric, signed, and process definition|\n|WAREHOUSE SALES|Warehouse-channel measure|Numeric, signed, and spike controls|\n\n\n\n6 \n\n**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** \n\n## **2.2 Channel Structure** \n\n\n\n\n\n<!-- Start of picture text -->\nShare of displayed channel<br>Channel Approx. units Interpretive role<br>total<br>Retail 2,160,000.00 17.90% Sell-through oriented<br>Transfers 2,130,000.00 17.65% Internal movement<br>Warehouse 7,780,000.00 64.46% Throughput / fulfillment<br><!-- End of picture text -->\n\nDisplayed channel totals are rounded values from the prior summary, so their sum may not exactly equal the "
+    },
+    {
+      "id": 26,
+      "source": "previous_report.pdf",
+      "chunk_index": 8,
+      "start_char": 5600,
+      "end_char": 6400,
+      "char_count": 800,
+      "text": "ed channel totals are rounded values from the prior summary, so their sum may not exactly equal the more precise dataset total. \n\n7 \n\n**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** \n\n## **2.3 Channel KPI Catalog** \n\n|KPI<br>Net total units|Definition<br>Retail + transfers + warehouse|Use<br>Portfolio throughput|Guardrail<br>Negative adjustments reduce total|\n|---|---|---|---|\n|Retail share|Retail / net total|Retail exposure|Avoid when denominator is near<br>zero|\n|Warehouse share|Warehouse / net total|Warehouse dependence|Separate adjustments first|\n|Transfer-to-retail ratio|Transfers / retail|Movement intensity|Undefined when retail is zero|\n|Warehouse-to-retail<br>ratio|Warehouse / retail|Loading versus<br>sell-through signal|Review category context|\n|Gross positive units|Sum of pos"
+    },
+    {
+      "id": 27,
+      "source": "previous_report.pdf",
+      "chunk_index": 9,
+      "start_char": 6300,
+      "end_char": 7100,
+      "char_count": 800,
+      "text": "tail|Loading versus<br>sell-through signal|Review category context|\n|Gross positive units|Sum of positive movement|Operational activity|Not available in supplied<br>aggregate|\n|Negative adjustments|Absolute sum of negative<br>movement|Returns/correction<br>visibility|Requires adjustment taxonomy|\n\n\n\n8 \n\n**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** \n\n## **3. Item-Type Performance** \n\n\n\n|Item type<br>BEER|Retail<br>574,220.53|Transfers<br>566,714.00|Warehouse<br>6,527,236.51|Total<br>7,668,171.04|\n|---|---|---|---|---|\n|WINE|746,498.59|734,618.04|1,156,984.91|2,638,101.54|\n|LIQUOR|802,691.43|794,735.71|94,906.27|1,692,333.41|\n|NON-ALCOHOL|34,084.31|26,666.38|26,149.59|86,900.28|\n|STR_SUPPLIES|2,740.88|10,846.58|0.00|13,587.46|\n\n\n\n9 \n\n**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED**"
+    },
+    {
+      "id": 28,
+      "source": "previous_report.pdf",
+      "chunk_index": 10,
+      "start_char": 7000,
+      "end_char": 7800,
+      "char_count": 800,
+      "text": "PPLIES|2,740.88|10,846.58|0.00|13,587.46|\n\n\n\n9 \n\n**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** \n\n## **3.1 Item-Type Channel Mix** \n\n\n\n|Item type<br>BEER|Retail %<br>7.49%|Transfer %<br>7.39%|Warehouse %<br>85.12%|Dominant channel<br>Warehouse|\n|---|---|---|---|---|\n|WINE|28.30%|27.85%|43.86%|Warehouse|\n|LIQUOR|47.43%|46.96%|5.61%|Retail|\n|NON-ALCOHOL|39.22%|30.69%|30.09%|Retail|\n|STR_SUPPLIES|20.17%|79.83%|0.00%|Transfers|\n\n\n\n10 \n\n**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** \n\n## **3.2 Category Channel Intensity** \n\n\n\n|Item type<br>BEER|Transfer / retail<br>0.99x|<br>Warehouse / retai<br>11.37x|l<br>Interpretation<br>Warehouse-led|\n|---|---|---|---|\n|WINE|0.98x|1.55x|Balanced movement|\n|LIQUOR|0.99x|0.12x|Retail/transfer-led|\n|NON-ALCOHOL|0.78x|0.77x|Balanced movement|\n|STR_SU"
+    },
+    {
+      "id": 29,
+      "source": "previous_report.pdf",
+      "chunk_index": 11,
+      "start_char": 7700,
+      "end_char": 8500,
+      "char_count": 800,
+      "text": "vement|\n|LIQUOR|0.99x|0.12x|Retail/transfer-led|\n|NON-ALCOHOL|0.78x|0.77x|Balanced movement|\n|STR_SUPPLIES|3.96x|0.00x|Retail/transfer-led|\n\n\n\n11 \n\n**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** \n\n## **3.3 Portfolio Share** \n\n\n\n|Item type<br>BEER|Total units<br>7,668,171.04|Share of dataset tot<br>63.50%|al<br>Index vs average of five<br>316.9|\n|---|---|---|---|\n|WINE|2,638,101.54|21.84%|109.0|\n|LIQUOR|1,692,333.41|14.01%|69.9|\n|NON-ALCOHOL|86,900.28|0.72%|3.6|\n|STR_SUPPLIES|13,587.46|0.11%|0.6|\n\n\n\nThe index uses the average total of the five listed principal item types as 100. It is a normalized comparison, not a newly observed measure. \n\n12 \n\n**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** \n\n## **4. Supplier Concentration** \n\n\n\n|Rank<br>1|Supplier<br>CROWN IMPORTS|Units<br>1,819"
+    },
+    {
+      "id": 30,
+      "source": "previous_report.pdf",
+      "chunk_index": 12,
+      "start_char": 8400,
+      "end_char": 9200,
+      "char_count": 800,
+      "text": "XTENDED** \n\n## **4. Supplier Concentration** \n\n\n\n|Rank<br>1|Supplier<br>CROWN IMPORTS|Units<br>1,819,141.93|Share<br>15.06%|\n|---|---|---|---|\n|2|MILLER BREWING COMPANY|1,597,808.94|13.23%|\n|3|ANHEUSER BUSCH INC|1,549,362.68|12.83%|\n|4|HEINEKEN USA|940,796.79|7.79%|\n|5|E & J GALLO WINERY|528,656.13|4.38%|\n|6|DIAGEO NORTH AMERICA INC|459,921.54|3.81%|\n|7|CONSTELLATION BRANDS|380,826.10|3.15%|\n|8|BOSTON BEER CORPORATION|271,825.23|2.25%|\n|9|THE WINE GROUP|200,316.64|1.66%|\n|10|JIM BEAM BRANDS CO|199,336.22|1.65%|\n\n\n\n13 \n\n**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** \n\n## **4.1 Concentration Ladder** \n\n\n\n|Top N<br>Top 1|Cumulative share<br>15.06%|Incremental share at<br>15.06%|rank<br>Control interpretation<br>High priority monitoring|\n|---|---|---|---|\n|Top 3|41.12%|12.83%|High priorit"
+    },
+    {
+      "id": 31,
+      "source": "previous_report.pdf",
+      "chunk_index": 13,
+      "start_char": 9100,
+      "end_char": 9900,
+      "char_count": 800,
+      "text": "trol interpretation<br>High priority monitoring|\n|---|---|---|---|\n|Top 3|41.12%|12.83%|High priority monitoring|\n|Top 5|53.29%|4.38%|High priority monitoring|\n|Top 10|65.81%|1.65%|Broader concentration view|\n\n\n\nThe top-ten cumulative share is derived from the rounded supplier shares shown in the prior report. \n\n14 \n\n**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** \n\n## **5. SKU Performance** \n\n\n\n|Rank<br>1|Item code<br>23445|Description<br>CORONA EXTRA LOOSE NR - 12OZ|Units<br>352,574.83|Share<br>2.92%|\n|---|---|---|---|---|\n|2|96750|CORONA EXTRA 2/12 NR - 12OZ|266,992.08|2.21%|\n|3|23886|HEINEKEN LOOSE NR - 12OZ|206,675.17|1.71%|\n|4|96970|HEINEKEN 2/12 NR - 12OZ|169,564.90|1.40%|\n|5|90590|MILLER LITE 30PK CAN - 12OZ|162,971.40|1.35%|\n|6|96741|CORONA EXTRA 4/6 NR - 12OZ|140,151.32|1.16%"
+    },
+    {
+      "id": 32,
+      "source": "previous_report.pdf",
+      "chunk_index": 14,
+      "start_char": 9800,
+      "end_char": 10600,
+      "char_count": 800,
+      "text": "0|MILLER LITE 30PK CAN - 12OZ|162,971.40|1.35%|\n|6|96741|CORONA EXTRA 4/6 NR - 12OZ|140,151.32|1.16%|\n|7|25883|MODELO ESPECIAL 24 LOOSE NR - 12OZ|126,634.80|1.05%|\n|8|90468|BUD LIGHT 30PK CAN|120,735.97|1.00%|\n|9|96083|HEINEKEN 4/6 NR - 12OZ|110,962.92|0.92%|\n|10|23314|CORONA EXTRA 18PK NR - 12OZ|100,913.44|0.84%|\n\n\n\n15 \n\n**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** \n\n## **5.1 SKU Concentration and Brand Signals** \n\n|Metric<br>Top SKU share|Derived result<br>2.92%|Interpretation<br>Largest single listed SKU contribution|\n|---|---|---|\n|Top 3 SKU share|6.84%|Leading tier concentration|\n|Top 5 SKU share|9.60%|Mid-tier concentration|\n|Top 10 SKU share|14.56%|Approximately 14.5%, consistent with prior narrative|\n|Corona / Modelo listed units|987,266.47|Brand-family clustering signal|\n|H"
+    },
+    {
+      "id": 33,
+      "source": "previous_report.pdf",
+      "chunk_index": 15,
+      "start_char": 10500,
+      "end_char": 11300,
+      "char_count": 800,
+      "text": "nt with prior narrative|\n|Corona / Modelo listed units|987,266.47|Brand-family clustering signal|\n|Heineken listed units|487,202.99|Multiple package variants in top ten|\n\n\n\n16 \n\n**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** \n\n## **6. Exception Profile** \n\n\n\n|Exception class<br>Retail-only|Reported rows<br>53,026.00|Share of analyzed<br>17.24%|rows<br>Suggested owner<br>Sales operations|\n|---|---|---|---|\n|Warehouse spikes|5,436.00|1.77%|Inventory operations|\n|Inactive rows|2,154.00|0.70%|Data stewardship|\n|Negative quantities|1,839.00|0.60%|Finance / operations control|\n\n\n\nException classes may overlap. Percentages are independently calculated and must not be added to estimate unique affected rows. \n\n17 \n\n**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** \n\n## **6.1 Exception Triage"
+    },
+    {
+      "id": 34,
+      "source": "previous_report.pdf",
+      "chunk_index": 16,
+      "start_char": 11200,
+      "end_char": 12000,
+      "char_count": 800,
+      "text": "ffected rows. \n\n17 \n\n**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** \n\n## **6.1 Exception Triage Matrix** \n\n|Rule<br>Retail-only|Trigger basis<br>Only retail channel active|First review<br>Validate process<br>mapping|Disposition examples<br>Valid direct retail; mapping<br>issue|Escalation target<br>Sales operations|\n|---|---|---|---|---|\n|Warehouse spike|Warehouse >= 50 and<br>other channels <= 5|Check bulk movement<br>context|Valid bulk load; overstock<br>signal|Inventory planning|\n|Inactive row|All three channels zero|Check source purpose|Retain audit; exclude analytics|Data stewardship|\n|Negative quantity|Any negative channel<br>value|Classify adjustment<br>type|Return; reversal; dunnage;<br>correction|Finance controls|\n\n\n\n### **Recommended audit fields** \n\n|Field<br>Exception ID|Pu"
+    },
+    {
+      "id": 35,
+      "source": "previous_report.pdf",
+      "chunk_index": 17,
+      "start_char": 11900,
+      "end_char": 12700,
+      "char_count": 800,
+      "text": "age;<br>correction|Finance controls|\n\n\n\n### **Recommended audit fields** \n\n|Field<br>Exception ID|Purpose<br>Stable traceability|\n|---|---|\n|Detected timestamp|Control chronology|\n|Rule version|Reproducibility|\n|Owner|Accountability|\n|Disposition|Outcome standardization|\n|Evidence link|Audit support|\n|Closed timestamp|Cycle-time measurement|\n\n\n\n18 \n\n**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** \n\n## **7. Time Coverage** \n\n\n\n|Coverage element<br>Observed month records|Reported detail<br>24|Implication<br>Not a complete four-year monthly series|\n|---|---|---|\n|2017 coverage|June-December|Partial year|\n|2018 coverage|January-February|Partial year|\n|2019 coverage|January-November|Nearly complete but missing December|\n|2020 coverage|January, March, July, September|Sparse year|\n|Maximum re"
+    },
+    {
+      "id": 36,
+      "source": "previous_report.pdf",
+      "chunk_index": 18,
+      "start_char": 12600,
+      "end_char": 13400,
+      "char_count": 800,
+      "text": "mplete but missing December|\n|2020 coverage|January, March, July, September|Sparse year|\n|Maximum reported month|July 2020: 595,339.95|Highest available point|\n|Minimum reported month|February 2019: 401,117.20|Lowest available point|\n\n\n\n19 \n\n**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** \n\n## **7.1 Time-Intelligence Readiness** \n\n|Control<br>Complete date spine|Pass condition<br>Every expected month represented|Current status<br>Not met|Publication rule<br>Do not publish full YoY|\n|---|---|---|---|\n|Missing vs zero<br>distinction|Missing periods explicitly tagged|Not evidenced|Treat absence as unknown|\n|Comparable period set|Same months across compared<br>years|Not met globally|Use matched-period analysis only|\n|Late-arrival policy|Defined refresh and cutoff|Not specified|Add governan"
+    },
+    {
+      "id": 37,
+      "source": "previous_report.pdf",
+      "chunk_index": 19,
+      "start_char": 13300,
+      "end_char": 14100,
+      "char_count": 800,
+      "text": "hed-period analysis only|\n|Late-arrival policy|Defined refresh and cutoff|Not specified|Add governance metadata|\n|Period close indicator|Closed / provisional status|Not specified|Label provisional periods|\n|Calendar mapping|Fiscal and calendar attributes|Not specified|Add governed date dimension|\n\n\n\n20 \n\n**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** \n\n## **8. Proposed Reporting Model** \n\n|Table<br>FactSalesMovement|Type<br>Fact|Key fields<br>Date key, product key, supplier key|Purpose<br>Signed channel measures at<br>source grain|\n|---|---|---|---|\n|DimDate|Dimension|Date key, year, month, fiscal attributes|Complete time intelligence|\n|DimProduct|Dimension|Item code, description, item type|SKU and category analysis|\n|DimSupplier|Dimension|Supplier key, standardized name|Concentration"
+    },
+    {
+      "id": 38,
+      "source": "previous_report.pdf",
+      "chunk_index": 20,
+      "start_char": 14000,
+      "end_char": 14800,
+      "char_count": 800,
+      "text": "type|SKU and category analysis|\n|DimSupplier|Dimension|Supplier key, standardized name|Concentration and dependency|\n|DimAdjustment|Dimension|Adjustment type and reason|Separate negative movement<br>semantics|\n|FactException|Fact|Rule, row key, owner, disposition|Auditable control workflow|\n\n\n\n### **Modeling principle** \n\n**Keep source movement signed in the fact table, then expose separate gross-positive, negative-adjustment, and net measures. This prevents operational corrections from disappearing inside a single total.** \n\n21 \n\n**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** \n\n## **8.1 Measure Specification** \n\n|Measure<br>Retail Units|Pseudo-definition<br>SUM(RETAIL SALES)|Format<br>Units|Validation<br>Reconcile to source total|\n|---|---|---|---|\n|Transfer Units|SUM(RETAIL TRANSFER"
+    },
+    {
+      "id": 39,
+      "source": "previous_report.pdf",
+      "chunk_index": 21,
+      "start_char": 14700,
+      "end_char": 15500,
+      "char_count": 800,
+      "text": "Units|Validation<br>Reconcile to source total|\n|---|---|---|---|\n|Transfer Units|SUM(RETAIL TRANSFERS)|Units|Reconcile to source total|\n|Warehouse Units|SUM(WAREHOUSE SALES)|Units|Reconcile to source total|\n|Net Units|Retail + Transfer + Warehouse|Units|Tie to 12,076,624.28|\n|Supplier Share|Supplier net units / all supplier net units|Percent|Top five = 53.29%|\n|Active SKU Count|Distinct item code where net activity != 0|Count|Define signed activity rule|\n|Exception Row Count|Distinct row key satisfying rule|Count|Prevent reason<br>double-counting|\n|Period Completeness|Observed periods / expected periods|Percent|Gate time metrics|\n\n\n\n22 \n\n**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** \n\n## **8.2 Dashboard Page Blueprint** \n\n|Page<br>Executive overview|Primary visuals<br>KPI cards, chan"
+    },
+    {
+      "id": 40,
+      "source": "previous_report.pdf",
+      "chunk_index": 22,
+      "start_char": 15400,
+      "end_char": 16200,
+      "char_count": 800,
+      "text": "## **8.2 Dashboard Page Blueprint** \n\n|Page<br>Executive overview|Primary visuals<br>KPI cards, channel mix, trend, quality<br>status|Decisions supported<br>Portfolio health and escalation|Required controls<br>Period completeness<br>badge|\n|---|---|---|---|\n|Supplier<br>concentration|Top-N bars, cumulative curve, category<br>mix|Dependency and continuity<br>planning|Standardized supplier<br>names|\n|Product and<br>inventory|SKU ranking, channel persona, ratio<br>scatter|Assortment and stock positioning|Adjustment exclusions|\n|Time intelligence|Monthly trend, coverage matrix, matched<br>periods|Seasonality and change analysis|Complete date spine|\n|Data quality|Exception counts, aging, disposition table|Control ownership and closure|Stable exception IDs|\n\n\n\n23 \n\n**RETAIL AND WAREHOUSE SALES A"
+    },
+    {
+      "id": 41,
+      "source": "previous_report.pdf",
+      "chunk_index": 23,
+      "start_char": 16100,
+      "end_char": 16900,
+      "char_count": 800,
+      "text": "ion table|Control ownership and closure|Stable exception IDs|\n\n\n\n23 \n\n**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** \n\n## **9. Scenario Sensitivity Framework** \n\nThe following scenarios are illustrative arithmetic sensitivities applied to observed totals. They are not forecasts and do not assert likely future performance. \n\n|Scenario<br>Warehouse<br>normalization|Assumption<br>Warehouse activity -5%|Calculated effect<br>389,000.00 unit reduction|Use<br>Stress-test throughput<br>dependency|\n|---|---|---|---|\n|Retail uplift|Retail activity +3%|64,800.00 unit increase|Scale retail opportunity<br>discussion|\n|Top-five disruption|10% reduction applied to top-five<br>units|643,563.31 unit exposure|Continuity planning<br>illustration|\n|Exception cleanup|Remove inactive rows from<br>analytic "
+    },
+    {
+      "id": 42,
+      "source": "previous_report.pdf",
+      "chunk_index": 24,
+      "start_char": 16800,
+      "end_char": 17600,
+      "char_count": 800,
+      "text": "osure|Continuity planning<br>illustration|\n|Exception cleanup|Remove inactive rows from<br>analytic model|2,154 fewer rows|Model efficiency and clarity|\n|Calendar repair|Represent every month<br>2017-2020|48 expected month slots|Coverage-control design|\n\n\n\n24 \n\n**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** \n\n## **9.1 Category Strategy Matrix** \n\n|Category<br>Beer|Observed channel pattern<br>Strongly warehouse-led|Primary question<br>Is loading converting into<br>downstream movement?|Suggested KPI emphasis<br>Warehouse-to-retail ratio<br>and aged stock|\n|---|---|---|---|\n|Wine|Balanced three-channel profile|Which suppliers and SKUs sustain<br>balanced demand?|Channel mix stability and<br>SKU velocity|\n|Liquor|Retail and transfers dominate|Are transfers supporting retail<br>availabilit"
+    },
+    {
+      "id": 43,
+      "source": "previous_report.pdf",
+      "chunk_index": 25,
+      "start_char": 17500,
+      "end_char": 18300,
+      "char_count": 800,
+      "text": "r>SKU velocity|\n|Liquor|Retail and transfers dominate|Are transfers supporting retail<br>availability?|Transfer-to-retail ratio and<br>retail growth|\n|Non-alcohol|Small, more balanced base|Is assortment breadth justified?|Active SKU count and units<br>per SKU|\n|Store supplies|Transfer-led; no warehouse units<br>shown|Is this operational rather than<br>sellable inventory?|Separate operational<br>consumption|\n\n\n\n25 \n\n**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** \n\n## **10. Implementation Roadmap** \n\n|Phase<br>1. Definition|Focus<br>Metric and lineage<br>alignment|Key deliverables<br>Data contract, signed-measure definitions,<br>source hash|Exit criteria<br>Owners approve semantics|\n|---|---|---|---|\n|2. Modeling|Star schema and date<br>spine|Dimensions, facts, validated measures|Totals"
+    },
+    {
+      "id": 44,
+      "source": "previous_report.pdf",
+      "chunk_index": 26,
+      "start_char": 18200,
+      "end_char": 19000,
+      "char_count": 800,
+      "text": "---|---|---|\n|2. Modeling|Star schema and date<br>spine|Dimensions, facts, validated measures|Totals reconcile|\n|3. Controls|Exception and<br>completeness gates|Rule catalog, queue, period badge|Controls produce auditable<br>status|\n|4. Reporting|Dashboard<br>publication|Five-page report suite and drill-through|User acceptance completed|\n|5. Optimization|Forecasting and<br>segmentation|Velocity bands, supplier risk, inventory models|Only after coverage quality<br>passes|\n\n\n\n26 \n\n**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** \n\n## **10.1 Control Ownership Matrix** \n\n|Control<br>Source lineage reconciliation|Accountable role<br>Data owner|Operating cadence<br>Each refresh|Evidence<br>File hash, extraction date, script<br>version|\n|---|---|---|---|\n|Negative adjustment<br>classification|"
+    },
+    {
+      "id": 45,
+      "source": "previous_report.pdf",
+      "chunk_index": 27,
+      "start_char": 18900,
+      "end_char": 19700,
+      "char_count": 800,
+      "text": " hash, extraction date, script<br>version|\n|---|---|---|---|\n|Negative adjustment<br>classification|Finance / operations|Weekly or close cycle|Mapped reason and approval|\n|Period completeness|BI product owner|Each refresh|Coverage matrix and blocked metrics|\n|Supplier name<br>standardization|Master data steward|Monthly|Alias map and exception log|\n|Warehouse spike review|Inventory operations|Weekly|Disposition and supporting<br>transaction|\n|KPI publication approval|Analytics governance|Release cycle|Certified measure list|\n\n\n\n27 \n\n**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** \n\n## **Appendix A. Reconciliation Checklist** \n\n|#<br>1|Check<br>Input filename matches approved source|Expected result<br>Extended/base name<br>difference resolved|Evidence field<br>Approved source ID|\n|---|--"
+    },
+    {
+      "id": 46,
+      "source": "previous_report.pdf",
+      "chunk_index": 28,
+      "start_char": 19600,
+      "end_char": 20400,
+      "char_count": 800,
+      "text": "ed result<br>Extended/base name<br>difference resolved|Evidence field<br>Approved source ID|\n|---|---|---|---|\n|2|Row count after filters|307,645|Pipeline run log|\n|3|Supplier count|397|Distinct-count<br>validation|\n|4|Item-code count|34,056|Distinct-count<br>validation|\n|5|Net total units|12,076,624.28|Measure<br>reconciliation|\n|6|Top-five supplier share|53.29%|Concentration control|\n|7|Duplicate-key test|0|Key-quality report|\n|8|Month coverage|24 observed records|Completeness matrix|\n|9|Exception rows|61,425|Rule execution log|\n|10|Reason occurrences|62,455|Multi-reason<br>reconciliation|\n\n\n\n28 \n\n**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** \n\n## **Appendix B. Analytical Limitations** \n\n|Limitation<br>Report built from supplied analytical<br>outputs|Effect<br>No direct row-level r"
+    },
+    {
+      "id": 47,
+      "source": "previous_report.pdf",
+      "chunk_index": 29,
+      "start_char": 20300,
+      "end_char": 21100,
+      "char_count": 800,
+      "text": "** \n\n|Limitation<br>Report built from supplied analytical<br>outputs|Effect<br>No direct row-level re-execution in this<br>edition|Required mitigation<br>Re-run against governed CSV and<br>archive results|\n|---|---|---|\n|No revenue or currency fields|Cannot infer monetary sales or margin|Join governed price/revenue<br>source if available|\n|Signed measures are additive in<br>source logic|Operational adjustments affect net totals|Publish gross, adjustment, and net<br>views|\n|Incomplete monthly coverage|Full YoY and seasonality are not<br>validated|Repair date spine and distinguish<br>missing from zero|\n|Persona counts are row classifications|Not equivalent to unique SKU or supplier<br>counts|Label grain on every visual|\n|Rounded summary channel totals|Small reconciliation differences may<br>"
+    },
+    {
+      "id": 48,
+      "source": "previous_report.pdf",
+      "chunk_index": 30,
+      "start_char": 21000,
+      "end_char": 21800,
+      "char_count": 800,
+      "text": "abel grain on every visual|\n|Rounded summary channel totals|Small reconciliation differences may<br>occur|Use precise governed measures in<br>production|\n\n\n\n29 \n\n**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** \n\n## **Appendix C. Final Action Register** \n\n|ID<br>A1|Action<br>Resolve source filename and capture file hash|Priority<br>P0|Owner role<br>Data owner|Success measure<br>Single approved lineage<br>record|\n|---|---|---|---|---|\n|A2|Approve adjustment taxonomy|P0|Finance / operations|100% of negative rows<br>classified|\n|A3|Create complete date spine|P0|BI engineer|Coverage status visible<br>for every month|\n|A4|Certify channel-specific KPIs|P1|Analytics governance|Published measure<br>catalog|\n|A5|Deploy exception queue|P1|Data stewardship|Owner and disposition on<br>every case|\n|"
+    },
+    {
+      "id": 49,
+      "source": "previous_report.pdf",
+      "chunk_index": 31,
+      "start_char": 21700,
+      "end_char": 22500,
+      "char_count": 800,
+      "text": "br>catalog|\n|A5|Deploy exception queue|P1|Data stewardship|Owner and disposition on<br>every case|\n|A6|Track supplier concentration over time|P1|Procurement<br>analytics|Top-1/5/10 trend<br>available|\n|A7|Segment SKUs by velocity and channel dominance|P2|Inventory planning|Actionable SKU tiers|\n|A8|Add matched-period analysis only after validation|P2|BI product owner|No unsupported YoY<br>claims|\n\n\n\n### **Closing statement** \n\n**The expanded analysis reinforces the original conclusion: the portfolio is warehouse-led, concentrated among major suppliers and brands, and analytically constrained by adjustment semantics and incomplete time coverage. The most valuable next step is not another headline metric. It is a governed reporting foundation that makes channel, adjustment, lineage, and peri"
+    },
+    {
+      "id": 50,
+      "source": "previous_report.pdf",
+      "chunk_index": 32,
+      "start_char": 22400,
+      "end_char": 22535,
+      "char_count": 135,
+      "text": "line metric. It is a governed reporting foundation that makes channel, adjustment, lineage, and period completeness explicit.** \n\n30 \n\n"
+    }
+  ]
+}

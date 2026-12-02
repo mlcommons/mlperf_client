@@ -55,8 +55,7 @@ void SettingsPageController::SetView(views::SettingsPage* view) {
 
   // The stored value is canonical (empty = default, "system", or a path);
   // the combo box shows "Default"/"System" for the keywords.
-  QStringList python_paths = {kPythonDefaultItem, kPythonSystemItem};
-  view->SetPythonPaths(python_paths);
+  view->SetPythonPaths({kPythonDefaultItem, kPythonSystemItem});
   if (const QString python_path = settings.GetPythonPath();
       python_path == "system") {
     view->SetPythonCurrentPath(kPythonSystemItem);

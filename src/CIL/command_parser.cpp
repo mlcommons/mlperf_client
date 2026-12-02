@@ -214,8 +214,9 @@ void CommandParser::ShowHelp() const {
 
   std::cout
       << "    " << program_name_
-      << " -c Intel_ORTGenAI-DML_GPU.json"
-         "\n\n Runs the benchmark using Intel_ORTGenAI-DML_GPU.json as the "
+      << " -c Intel_WindowsML-OpenVINO_GPU.json"
+         "\n\n Runs the benchmark using Intel_WindowsML-OpenVINO_GPU.json as "
+         "the "
          "configuration "
          "file\n\n";
 }

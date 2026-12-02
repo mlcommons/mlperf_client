@@ -65,10 +65,10 @@ if(MSVC)
 endif()
 
 # Define the source files for the library
-file(GLOB_RECURSE SOURCES "*.cpp")
+file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS "*.cpp")
 
 # Define the header files for the library
-file(GLOB_RECURSE HEADERS "*.h")
+file(GLOB_RECURSE HEADERS CONFIGURE_DEPENDS "*.h")
 file(GLOB_RECURSE GENIE_HEADERS "${QNN_INSTALL_DIR}/include/*.h")
 
 set (QNN_INCLUDE_DIRECTORY "${QNN_INSTALL_DIR}/include")

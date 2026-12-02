@@ -21,7 +21,8 @@ class ChatTemplate {
 
   std::string Apply(const std::string& messages_json,
                     bool add_generation_prompt,
-                    std::optional<bool> enable_thinking = std::nullopt) const;
+                    std::optional<bool> enable_thinking = std::nullopt,
+                    std::optional<bool> preserve_thinking = std::nullopt) const;
 
   bool DetectInText(const std::string& text) const;
 

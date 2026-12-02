@@ -4,11 +4,12 @@
 # index URL needed -- the default macOS arm64 wheel ships MPS support).
 # torchao and bitsandbytes are intentionally omitted: both are CUDA-only
 # at the kernel level on the platforms we ship today.
-diffusers
-transformers
-accelerate
-safetensors
-optimum-quanto
+# Diffusers stack pinned to the versions the NVIDIA ARM64 env validates.
+diffusers==0.40.0
+transformers==5.16.1
+accelerate==1.14.0
+safetensors==0.8.0
+optimum-quanto==0.2.7
 sentencepiece
 protobuf
 huggingface_hub

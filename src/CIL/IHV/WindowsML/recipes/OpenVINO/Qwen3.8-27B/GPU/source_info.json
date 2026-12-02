@@ -1,0 +1,14 @@
+{
+  "model": "Qwen3.8-27B",
+  "execution_provider": "OpenVINO",
+  "device": "GPU",
+  "source": "OpenVINO/Qwen3.8-27B-int4-ov",
+  "source_revision": "7b20ea8c7df7223a85ff27bab5c473f0cb038943",
+  "requires_client_patch": false,
+  "entry_point": "decoder.onnx",
+  "canonical_metadata": "tokenizer.zip",
+  "native_mlperf_adapter": true,
+  "recipe": "recipe/README.md",
+  "genai_version": "0.17.0",
+  "prefill_chunk_size": 512
+}

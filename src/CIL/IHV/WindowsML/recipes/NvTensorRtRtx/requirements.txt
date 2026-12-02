@@ -1,0 +1,5 @@
+numpy==2.5.3
+onnx==1.21.0
+onnxruntime-gpu==1.30.0
+torch==2.14.0
+huggingface-hub==1.33.0

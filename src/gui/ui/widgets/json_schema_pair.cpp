@@ -1,5 +1,7 @@
 #include "json_schema_pair.h"
 
+#include <limits>
+
 JsonSchemaPair::JsonSchemaPair(const QString& key, const nlohmann::json& schema,
                                QWidget* parent)
     : key_(key), schema_(schema), parent_(parent) {
@@ -34,13 +36,13 @@ QLineEdit* JsonSchemaPair::CreateLineEdit(const nlohmann::json& schema) {
 
 QSpinBox* JsonSchemaPair::CreateSpinBox(const nlohmann::json& schema) {
   auto spin_box = new QSpinBox(parent_);
+  spin_box->setRange(std::numeric_limits<int>::min(),
+                     std::numeric_limits<int>::max());
   if (schema.contains("minimum")) {
     spin_box->setMinimum(schema["minimum"]);
   }
   if (schema.contains("maximum")) {
     spin_box->setMaximum(schema["maximum"]);
-  } else {
-    spin_box->setMaximum(999);
   }
   if (schema.contains("default")) {
     spin_box->setValue(schema["default"]);

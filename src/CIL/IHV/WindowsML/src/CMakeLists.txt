@@ -55,37 +55,49 @@ source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} PREFIX "Header files" FILES ${HEAD
 
 add_library(${PROJECT_NAME} SHARED ${SOURCES} ${HEADERS})
 
-# MIGraphX EP (AMD GPU rail 2.x EP) is currently non-functional in the
-# Microsoft Store-distributed package but is still surfaced by the WinML
-# catalog on AMD systems. Enumerating/registering it triggers spurious
-# initialization that the benchmark cannot use. Leave this OFF until the EP
-# becomes functional in the certified WinML rail; then flip ON.
-option(MLPERF_WINDOWSML_ENABLE_MIGRAPHX
-       "Enable enumeration/registration of the MIGraphX WinML EP" OFF)
-if(MLPERF_WINDOWSML_ENABLE_MIGRAPHX)
-  target_compile_definitions(${PROJECT_NAME} PRIVATE
-      MLPERF_WINDOWSML_ENABLE_MIGRAPHX=1)
-  message(STATUS "WindowsML: MIGraphX EP enumeration ENABLED")
-else()
-  target_compile_definitions(${PROJECT_NAME} PRIVATE
-      MLPERF_WINDOWSML_ENABLE_MIGRAPHX=0)
-  message(STATUS "WindowsML: MIGraphX EP enumeration DISABLED (default)")
-endif()
-
 add_subdirectory(../../../../../deps/JSON JSON)
 add_subdirectory(../../../../../deps/JSONSchema JSONSchema)
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../../common" common_cil)
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../../common/directml" common_directml_cil)
 
 # Centralized version pins. Bump here, then nuke build/IHV/WindowsML to force re-install.
+set(_windowsml_is_arm64 OFF)
 if(CMAKE_GENERATOR_PLATFORM MATCHES "ARM64" OR
    CMAKE_SYSTEM_PROCESSOR MATCHES "ARM64|arm64|aarch64")
-  set(MML_OGA_VERSION "0.15.2")
-else()
-  set(MML_OGA_VERSION "0.14.1")
+  set(_windowsml_is_arm64 ON)
 endif()
-set(MML_WINML_VERSION  "2.4.66-preview")
-set(MML_OGA_URL   "https://www.nuget.org/api/v2/package/Microsoft.ML.OnnxRuntimeGenAI.WinML/${MML_OGA_VERSION}")
+set(MML_OGA_PACKAGE_ID "Microsoft.ML.OnnxRuntimeGenAI.WinML")
+set(MML_OGA_VERSION "0.17.0")
+set(MML_WINML_VERSION "2.6.74-rc")
+message(STATUS
+    "WindowsML packages: ${MML_OGA_PACKAGE_ID} ${MML_OGA_VERSION}, Microsoft.Windows.AI.MachineLearning ${MML_WINML_VERSION}")
+
+set(MLPERF_OGA_NUGET_PACKAGE "$ENV{MLPERF_OGA_NUGET_PACKAGE}" CACHE FILEPATH
+    "Optional local ${MML_OGA_PACKAGE_ID} .nupkg")
+set(MLPERF_OGA_CUDA_NUGET_PACKAGE "$ENV{MLPERF_OGA_CUDA_NUGET_PACKAGE}" CACHE FILEPATH
+    "Optional local Microsoft.ML.OnnxRuntimeGenAI.Cuda .nupkg")
+set(MLPERF_WINML_NUGET_PACKAGE "$ENV{MLPERF_WINML_NUGET_PACKAGE}" CACHE FILEPATH
+    "Optional local Microsoft.Windows.AI.MachineLearning .nupkg")
+
+if(MLPERF_OGA_NUGET_PACKAGE)
+  if(NOT EXISTS "${MLPERF_OGA_NUGET_PACKAGE}")
+    message(FATAL_ERROR "OGA NuGet package not found: ${MLPERF_OGA_NUGET_PACKAGE}")
+  endif()
+  set(MML_OGA_URL "${MLPERF_OGA_NUGET_PACKAGE}")
+else()
+  set(MML_OGA_URL
+      "https://www.nuget.org/api/v2/package/${MML_OGA_PACKAGE_ID}/${MML_OGA_VERSION}")
+endif()
+
+if(MLPERF_WINML_NUGET_PACKAGE)
+  if(NOT EXISTS "${MLPERF_WINML_NUGET_PACKAGE}")
+    message(FATAL_ERROR "WinML NuGet package not found: ${MLPERF_WINML_NUGET_PACKAGE}")
+  endif()
+  file(SHA256 "${MLPERF_WINML_NUGET_PACKAGE}" _waml_package_hash)
+  set(_waml_install_id "${MML_WINML_VERSION}:${_waml_package_hash}")
+else()
+  set(_waml_install_id "${MML_WINML_VERSION}")
+endif()
 
 # Ensure ML package is available during configure
 set(WAML_PACKAGE_ROOT   "${CMAKE_CURRENT_BINARY_DIR}/.nuget/packages/Microsoft.Windows.AI.MachineLearning")
@@ -95,25 +107,55 @@ set(WAML_VERSION_STAMP  "${WAML_PACKAGE_ROOT}/.installed-version")
 if(EXISTS "${WAML_VERSION_STAMP}")
   file(READ "${WAML_VERSION_STAMP}" _installed_version)
   string(STRIP "${_installed_version}" _installed_version)
-  if(NOT "${_installed_version}" STREQUAL "${MML_WINML_VERSION}")
-    message(STATUS "Microsoft.Windows.AI.MachineLearning version changed (${_installed_version} -> ${MML_WINML_VERSION}); refreshing cache...")
+  if(NOT "${_installed_version}" STREQUAL "${_waml_install_id}")
+    message(STATUS "Microsoft.Windows.AI.MachineLearning package changed; refreshing cache...")
     file(REMOVE_RECURSE "${WAML_PACKAGE_ROOT}")
   endif()
+elseif(EXISTS "${WAML_PACKAGE_ROOT}")
+  file(REMOVE_RECURSE "${WAML_PACKAGE_ROOT}")
 endif()
 
 if(NOT EXISTS "${WAML_PACKAGE_ROOT}")
-  message(STATUS "Microsoft.Windows.AI.MachineLearning not found at ${WAML_PACKAGE_ROOT}; installing ${MML_WINML_VERSION} into build tree...")
-  execute_process(
-    COMMAND powershell -NoProfile -ExecutionPolicy Bypass -File "${CMAKE_CURRENT_SOURCE_DIR}/scripts/install-winml.ps1" -Version ${MML_WINML_VERSION} -OutputDir "${CMAKE_CURRENT_BINARY_DIR}/.nuget/packages"
-    WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
-    RESULT_VARIABLE WINML_INSTALL_RES
-    OUTPUT_VARIABLE WINML_INSTALL_OUT
-    ERROR_VARIABLE WINML_INSTALL_ERR
-  )
-  if(NOT WINML_INSTALL_RES EQUAL 0)
-    message(FATAL_ERROR "Failed to install Microsoft.Windows.AI.MachineLearning (code ${WINML_INSTALL_RES}).\n${WINML_INSTALL_ERR}")
+  if(MLPERF_WINML_NUGET_PACKAGE)
+    message(STATUS "Extracting local Microsoft.Windows.AI.MachineLearning ${MML_WINML_VERSION} package...")
+    file(MAKE_DIRECTORY "${WAML_PACKAGE_ROOT}")
+    file(ARCHIVE_EXTRACT
+         INPUT "${MLPERF_WINML_NUGET_PACKAGE}"
+         DESTINATION "${WAML_PACKAGE_ROOT}")
+  else()
+    message(STATUS "Microsoft.Windows.AI.MachineLearning not found at ${WAML_PACKAGE_ROOT}; installing ${MML_WINML_VERSION} into build tree...")
+    execute_process(
+      COMMAND powershell -NoProfile -ExecutionPolicy Bypass -File "${CMAKE_CURRENT_SOURCE_DIR}/scripts/install-winml.ps1" -Version ${MML_WINML_VERSION} -OutputDir "${CMAKE_CURRENT_BINARY_DIR}/.nuget/packages"
+      WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
+      RESULT_VARIABLE WINML_INSTALL_RES
+      OUTPUT_VARIABLE WINML_INSTALL_OUT
+      ERROR_VARIABLE WINML_INSTALL_ERR
+    )
+    if(NOT WINML_INSTALL_RES EQUAL 0)
+      message(FATAL_ERROR "Failed to install Microsoft.Windows.AI.MachineLearning (code ${WINML_INSTALL_RES}).\n${WINML_INSTALL_ERR}")
+    endif()
   endif()
-  file(WRITE "${WAML_VERSION_STAMP}" "${MML_WINML_VERSION}\n")
+  file(WRITE "${WAML_VERSION_STAMP}" "${_waml_install_id}\n")
+endif()
+if(NOT EXISTS "${WAML_PACKAGE_ROOT}/metadata/Microsoft.Windows.AI.MachineLearning.winmd")
+  message(FATAL_ERROR "Microsoft.Windows.AI.MachineLearning package has an unexpected layout")
+endif()
+if(MLPERF_WINML_NUGET_PACKAGE)
+  file(GLOB _waml_nuspecs "${WAML_PACKAGE_ROOT}/*.nuspec")
+  list(LENGTH _waml_nuspecs _waml_nuspec_count)
+  if(NOT _waml_nuspec_count EQUAL 1)
+    message(FATAL_ERROR "Microsoft.Windows.AI.MachineLearning package must contain exactly one .nuspec file")
+  endif()
+  list(GET _waml_nuspecs 0 _waml_nuspec)
+  file(READ "${_waml_nuspec}" _waml_nuspec_content)
+  string(FIND "${_waml_nuspec_content}"
+      "<id>Microsoft.Windows.AI.MachineLearning</id>" _waml_id_index)
+  string(FIND "${_waml_nuspec_content}"
+      "<version>${MML_WINML_VERSION}</version>" _waml_version_index)
+  if(_waml_id_index EQUAL -1 OR _waml_version_index EQUAL -1)
+    message(FATAL_ERROR
+        "The local WinML package must be Microsoft.Windows.AI.MachineLearning ${MML_WINML_VERSION}")
+  endif()
 endif()
 
 # Resolve Windows SDK Union Metadata (Windows.winmd) from installed Windows SDK
@@ -149,16 +191,90 @@ set(WAML_METADATA_DIR "${WAML_PACKAGE_ROOT}/metadata")
 
 include(FetchContent)
 
-FetchContent_Declare(
-  OGA
-  URL ${MML_OGA_URL}
-)
+if(MLPERF_OGA_NUGET_PACKAGE)
+  set(OGA_ROOT "${CMAKE_CURRENT_BINARY_DIR}/.nuget/packages/${MML_OGA_PACKAGE_ID}")
+  set(OGA_VERSION_STAMP "${OGA_ROOT}/.installed-package")
+  file(SHA256 "${MLPERF_OGA_NUGET_PACKAGE}" _oga_package_hash)
+  set(_oga_install_id "${MML_OGA_PACKAGE_ID}:${MML_OGA_VERSION}:${_oga_package_hash}")
+  if(EXISTS "${OGA_VERSION_STAMP}")
+    file(READ "${OGA_VERSION_STAMP}" _installed_oga)
+    string(STRIP "${_installed_oga}" _installed_oga)
+    if(NOT "${_installed_oga}" STREQUAL "${_oga_install_id}")
+      file(REMOVE_RECURSE "${OGA_ROOT}")
+    endif()
+  elseif(EXISTS "${OGA_ROOT}")
+    file(REMOVE_RECURSE "${OGA_ROOT}")
+  endif()
+  if(NOT EXISTS "${OGA_ROOT}")
+    message(STATUS "Extracting local ${MML_OGA_PACKAGE_ID} ${MML_OGA_VERSION} package...")
+    file(MAKE_DIRECTORY "${OGA_ROOT}")
+    file(ARCHIVE_EXTRACT
+         INPUT "${MLPERF_OGA_NUGET_PACKAGE}"
+         DESTINATION "${OGA_ROOT}")
+    file(WRITE "${OGA_VERSION_STAMP}" "${_oga_install_id}\n")
+  endif()
+  if(NOT EXISTS "${OGA_ROOT}/build/native/include/ort_genai.h")
+    message(FATAL_ERROR "${MML_OGA_PACKAGE_ID} package has an unexpected layout")
+  endif()
+  file(GLOB _oga_nuspecs "${OGA_ROOT}/*.nuspec")
+  list(LENGTH _oga_nuspecs _oga_nuspec_count)
+  if(NOT _oga_nuspec_count EQUAL 1)
+    message(FATAL_ERROR "${MML_OGA_PACKAGE_ID} package must contain exactly one .nuspec file")
+  endif()
+  list(GET _oga_nuspecs 0 _oga_nuspec)
+  file(READ "${_oga_nuspec}" _oga_nuspec_content)
+  string(FIND "${_oga_nuspec_content}" "<id>${MML_OGA_PACKAGE_ID}</id>" _oga_id_index)
+  string(FIND "${_oga_nuspec_content}" "<version>${MML_OGA_VERSION}</version>" _oga_version_index)
+  if(_oga_id_index EQUAL -1 OR _oga_version_index EQUAL -1)
+    message(FATAL_ERROR
+        "The local OGA package must be ${MML_OGA_PACKAGE_ID} ${MML_OGA_VERSION}")
+  endif()
+else()
+  FetchContent_Declare(
+    OGA
+    URL ${MML_OGA_URL}
+  )
+  FetchContent_MakeAvailable(OGA)
+  set(OGA_ROOT "${oga_SOURCE_DIR}")
+endif()
 
-FetchContent_MakeAvailable(
-  OGA
-)
+set(_oga_cuda_runtime_id "win-x64")
+if(_windowsml_is_arm64)
+  set(_oga_cuda_runtime_id "win-arm64")
+endif()
 
-set(OGA_ROOT "${oga_SOURCE_DIR}")
+set(OGA_CUDA_DLL
+    "${OGA_ROOT}/runtimes/${_oga_cuda_runtime_id}/native/onnxruntime-genai-cuda.dll")
+if(MLPERF_OGA_CUDA_NUGET_PACKAGE)
+  if(NOT EXISTS "${MLPERF_OGA_CUDA_NUGET_PACKAGE}")
+    message(FATAL_ERROR "OGA CUDA NuGet package not found: ${MLPERF_OGA_CUDA_NUGET_PACKAGE}")
+  endif()
+  set(OGA_CUDA_ROOT "${CMAKE_CURRENT_BINARY_DIR}/.nuget/packages/Microsoft.ML.OnnxRuntimeGenAI.Cuda")
+  set(OGA_CUDA_VERSION_STAMP "${OGA_CUDA_ROOT}/.installed-package")
+  file(SHA256 "${MLPERF_OGA_CUDA_NUGET_PACKAGE}" _oga_cuda_package_hash)
+  set(_oga_cuda_install_id "${MML_OGA_VERSION}:${_oga_cuda_package_hash}")
+  if(EXISTS "${OGA_CUDA_VERSION_STAMP}")
+    file(READ "${OGA_CUDA_VERSION_STAMP}" _installed_oga_cuda)
+    string(STRIP "${_installed_oga_cuda}" _installed_oga_cuda)
+  endif()
+  if(NOT "${_installed_oga_cuda}" STREQUAL "${_oga_cuda_install_id}")
+    file(REMOVE_RECURSE "${OGA_CUDA_ROOT}")
+  endif()
+  if(NOT EXISTS "${OGA_CUDA_ROOT}")
+    message(STATUS "Extracting local Microsoft.ML.OnnxRuntimeGenAI.Cuda ${MML_OGA_VERSION} package...")
+    file(MAKE_DIRECTORY "${OGA_CUDA_ROOT}")
+    file(ARCHIVE_EXTRACT
+         INPUT "${MLPERF_OGA_CUDA_NUGET_PACKAGE}"
+         DESTINATION "${OGA_CUDA_ROOT}")
+    file(WRITE "${OGA_CUDA_VERSION_STAMP}" "${_oga_cuda_install_id}\n")
+  endif()
+  set(OGA_CUDA_DLL
+      "${OGA_CUDA_ROOT}/runtimes/${_oga_cuda_runtime_id}/native/onnxruntime-genai-cuda.dll")
+endif()
+if(NOT EXISTS "${OGA_CUDA_DLL}")
+  message(FATAL_ERROR
+      "${MML_OGA_PACKAGE_ID} ${MML_OGA_VERSION} has no ${_oga_cuda_runtime_id} CUDA sidecar")
+endif()
 
 # Generate C++/WinRT projection headers before build
 find_program(CPPWINRT_EXECUTABLE NAMES cppwinrt)
@@ -178,7 +294,7 @@ add_custom_target(generate_winml_projection
 )
 add_dependencies(${PROJECT_NAME} generate_winml_projection)
 
-if(NOT (CMAKE_SYSTEM_PROCESSOR MATCHES "arm" OR CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64" OR CMAKE_GENERATOR_PLATFORM MATCHES "ARM64"))
+if(NOT _windowsml_is_arm64)
   set(OGA_LIB_DIR "${OGA_ROOT}/runtimes/win-x64/native")
   # 2.0.300 layout: .lib files live in lib/native/<arch>, .dll files in runtimes/win-<arch>/native
   set(WAML_LIB_DIR "${WAML_PACKAGE_ROOT}/lib/native/x64")
@@ -194,12 +310,24 @@ set(WAML_INCLUDE_DIR "${WAML_PACKAGE_ROOT}/include")
 
 file(GLOB OGA_LIBS "${OGA_LIB_DIR}/*.lib")
 file(GLOB OGA_DLLS "${OGA_LIB_DIR}/*.dll")
+list(FILTER OGA_LIBS EXCLUDE REGEX "onnxruntime-genai-cuda\\.lib$")
+list(FILTER OGA_DLLS EXCLUDE REGEX "onnxruntime-genai-cuda\\.dll$")
 file(GLOB WAML_LIBS "${WAML_LIB_DIR}/*.lib")
 file(GLOB WAML_DLLS "${WAML_DLL_DIR}/*.dll")
+
+if(NOT OGA_LIBS OR NOT OGA_DLLS)
+  message(FATAL_ERROR
+      "${MML_OGA_PACKAGE_ID} ${MML_OGA_VERSION} has no native libraries for this architecture")
+endif()
+if(NOT WAML_LIBS OR NOT WAML_DLLS)
+  message(FATAL_ERROR
+      "Microsoft.Windows.AI.MachineLearning ${MML_WINML_VERSION} has no native libraries for this architecture")
+endif()
 
 target_include_directories(${PROJECT_NAME}
     PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/../../../common"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../.."
     "${OGA_INCLUDE_DIR}"
     "${WAML_INCLUDE_DIR}"
     "${WAML_METADATA_DIR}"
@@ -215,29 +343,40 @@ target_link_libraries(${PROJECT_NAME}
     common_directml_cil
     ${OGA_LIBS}
     ${WAML_LIBS}
+    d3d12
+    dxgi
+    d3dcompiler
 )
 
 # `onnxruntime-genai-cuda.dll` goes into a `tensorrtrtx/` subfolder so the
 # loader can't find it unless the IHV explicitly adds that subfolder for
 # NvTensorRtRtx scenarios. See base_inference.cpp for the rationale.
+add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E rm -f
+      "$<TARGET_FILE_DIR:${PROJECT_NAME}>/onnxruntime-genai-cuda.dll"
+)
 foreach(_oga_dll IN LISTS OGA_DLLS)
-  get_filename_component(_oga_name "${_oga_dll}" NAME)
-  if(_oga_name STREQUAL "onnxruntime-genai-cuda.dll")
-    add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E make_directory
-            "$<TARGET_FILE_DIR:${PROJECT_NAME}>/tensorrtrtx"
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${_oga_dll}"
-            "$<TARGET_FILE_DIR:${PROJECT_NAME}>/tensorrtrtx/"
-    )
-  else()
-    add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${_oga_dll}"
-            "$<TARGET_FILE_DIR:${PROJECT_NAME}>"
-    )
-  endif()
+  add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+      COMMAND ${CMAKE_COMMAND} -E copy_if_different
+          "${_oga_dll}"
+          "$<TARGET_FILE_DIR:${PROJECT_NAME}>"
+  )
 endforeach()
+
+if(OGA_CUDA_DLL)
+  add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+      COMMAND ${CMAKE_COMMAND} -E make_directory
+        "$<TARGET_FILE_DIR:${PROJECT_NAME}>/tensorrtrtx"
+      COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${OGA_CUDA_DLL}"
+        "$<TARGET_FILE_DIR:${PROJECT_NAME}>/tensorrtrtx/"
+  )
+else()
+  add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+      COMMAND ${CMAKE_COMMAND} -E rm -f
+        "$<TARGET_FILE_DIR:${PROJECT_NAME}>/tensorrtrtx/onnxruntime-genai-cuda.dll"
+  )
+endif()
 
 if(WAML_DLLS)
   add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
@@ -247,92 +386,14 @@ if(WAML_DLLS)
   )
 endif()
 
-
-# OGA 0.14.x ships onnxruntime-genai-cuda.dll built against CUDA 12 (it imports
-# cudart64_12.dll). OGA probes the CUDA backend during OgaCreateModel even when
-# the model uses NvTensorRtRtx, so cudart64_12.dll must be loadable next to the
-# IHV.
-#
-# We deliberately do NOT use the system CUDA toolkit here: CI/CD machines build
-# with CUDA 13 (required for llama-cpp), which ships only `cudart64_13.dll` —
-# ABI-incompatible with OGA's CUDA 12 imports. Forcing CI to install a second
-# CUDA 12 toolkit would be fragile and brittle.
-#
-# Instead, fetch the redistributable archive directly from NVIDIA's official
-# CUDA redist server (https://developer.download.nvidia.com/compute/cuda/redist/)
-# at configure time. This is the path NVIDIA documents for static linking /
-# redistribution; the archives are versioned, EULA-compliant for redistribution
-# (see https://docs.nvidia.com/cuda/eula/index.html), and bandwidth is cheap
-# (~600 KB).
-#
-# To bump: visit the URL above, look under cuda_cudart/windows-x86_64/, copy
-# the latest 12.x archive name, and update MLPERF_WINDOWSML_CUDART_VERSION
-# below. Users can override with -DMLPERF_WINDOWSML_CUDART_DLL_PATH=<absolute
-# path> to skip the download and use a local copy.
-if(NOT (CMAKE_SYSTEM_PROCESSOR MATCHES "arm" OR CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64" OR CMAKE_GENERATOR_PLATFORM MATCHES "ARM64"))
-  if(NOT MLPERF_WINDOWSML_CUDART_DLL_PATH)
-    set(MLPERF_WINDOWSML_CUDART_VERSION "12.6.77")
-    set(_cudart_archive_name
-        "cuda_cudart-windows-x86_64-${MLPERF_WINDOWSML_CUDART_VERSION}-archive")
-    set(_cudart_url
-        "https://developer.download.nvidia.com/compute/cuda/redist/cuda_cudart/windows-x86_64/${_cudart_archive_name}.zip")
-    set(_cudart_cache_zip
-        "${CMAKE_CURRENT_BINARY_DIR}/.nuget/${_cudart_archive_name}.zip")
-    set(_cudart_extract_dir
-        "${CMAKE_CURRENT_BINARY_DIR}/.nuget/cudart-${MLPERF_WINDOWSML_CUDART_VERSION}")
-    set(_cudart_extracted_dll
-        "${_cudart_extract_dir}/${_cudart_archive_name}/bin/cudart64_12.dll")
-
-    if(NOT EXISTS "${_cudart_extracted_dll}")
-      if(NOT EXISTS "${_cudart_cache_zip}")
-        message(STATUS "Downloading CUDA 12 redistributable: ${_cudart_url}")
-        file(DOWNLOAD "${_cudart_url}" "${_cudart_cache_zip}"
-             STATUS _cudart_dl_status
-             TLS_VERIFY ON
-             SHOW_PROGRESS)
-        list(GET _cudart_dl_status 0 _cudart_dl_rc)
-        list(GET _cudart_dl_status 1 _cudart_dl_msg)
-        if(NOT _cudart_dl_rc EQUAL 0)
-          file(REMOVE "${_cudart_cache_zip}")
-          message(WARNING
-              "Failed to download cuda_cudart from ${_cudart_url} "
-              "(rc=${_cudart_dl_rc}: ${_cudart_dl_msg}). "
-              "onnxruntime-genai-cuda.dll will fail to load. "
-              "Pass -DMLPERF_WINDOWSML_CUDART_DLL_PATH=<absolute path to "
-              "cudart64_12.dll> to use a local copy.")
-        endif()
-      endif()
-      if(EXISTS "${_cudart_cache_zip}")
-        file(ARCHIVE_EXTRACT INPUT "${_cudart_cache_zip}"
-             DESTINATION "${_cudart_extract_dir}")
-      endif()
-    endif()
-
-    if(EXISTS "${_cudart_extracted_dll}")
-      set(MLPERF_WINDOWSML_CUDART_DLL_PATH "${_cudart_extracted_dll}")
-    endif()
-  endif()
-
-  if(MLPERF_WINDOWSML_CUDART_DLL_PATH AND EXISTS "${MLPERF_WINDOWSML_CUDART_DLL_PATH}")
-    message(STATUS "Staging CUDA 12 runtime DLL into tensorrtrtx/: ${MLPERF_WINDOWSML_CUDART_DLL_PATH}")
-    add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E make_directory
-            "$<TARGET_FILE_DIR:${PROJECT_NAME}>/tensorrtrtx"
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${MLPERF_WINDOWSML_CUDART_DLL_PATH}"
-            "$<TARGET_FILE_DIR:${PROJECT_NAME}>/tensorrtrtx/"
-    )
-  else()
-    message(WARNING
-        "cudart64_12.dll not available. NV-flavored WindowsML scenarios will "
-        "fail at OGA model load. Either let CMake download it from NVIDIA's "
-        "redist server (requires internet at configure time) or pass "
-        "-DMLPERF_WINDOWSML_CUDART_DLL_PATH=<absolute path>.")
-  endif()
-endif()
-
 # Link necessary WinRT libraries
 target_link_libraries(${PROJECT_NAME} PRIVATE
     windowsapp
     runtimeobject
 )
+
+option(MLPERF_WINDOWSML_BUILD_TESTS "Build WindowsML image pipeline tests" OFF)
+if(MLPERF_WINDOWSML_BUILD_TESTS)
+  enable_testing()
+  add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../../../../tests/WindowsML" image_tests)
+endif()

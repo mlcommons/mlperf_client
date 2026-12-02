@@ -140,6 +140,11 @@ const API_IHV_Struct_t* Diffusers_Dispatcher::Setup(
     release_ =
         library_->get_function<std::remove_pointer_t<API_IHV_Release_func>>(
             "API_IHV_Release");
+    if (library_->has_symbol("API_IHV_QueryDeviceSupport")) {
+      query_device_support_ = library_->get_function<
+          std::remove_pointer_t<API_IHV_QueryDeviceSupport_func>>(
+          "API_IHV_QueryDeviceSupport");
+    }
   } catch (const std::exception& ex) {
     library_.reset();
     const std::string msg =
@@ -168,6 +173,15 @@ bool Diffusers_Dispatcher::EnumerateDevices(
   const bool ret = enumerate_(&overridden);
   api->device_list = overridden.device_list;
   return ret;
+}
+
+int Diffusers_Dispatcher::QueryDeviceSupport(
+    struct API_IHV_DeviceSupportQuery_t* api) {
+  if (!query_device_support_) return API_IHV_RETURN_SUCCESS;
+  API_IHV_DeviceSupportQuery_t overridden{api->context, api->logger,
+                                          ihv_struct_, api->count,
+                                          api->results};
+  return query_device_support_(&overridden);
 }
 
 int Diffusers_Dispatcher::Init(const API_IHV_Init_t* api) {
@@ -217,6 +231,11 @@ const API_IHV_Struct_t* API_IHV_Setup(const API_IHV_Setup_t* api) {
 int API_IHV_EnumerateDevices(struct API_IHV_DeviceEnumeration_t* api) {
   return static_cast<cil::IHV::Diffusers_Dispatcher*>(api->ihv_struct->ihv_data)
       ->EnumerateDevices(api);
+}
+
+int API_IHV_QueryDeviceSupport(struct API_IHV_DeviceSupportQuery_t* api) {
+  return static_cast<cil::IHV::Diffusers_Dispatcher*>(api->ihv_struct->ihv_data)
+      ->QueryDeviceSupport(api);
 }
 
 int API_IHV_Init(const API_IHV_Init_t* api) {

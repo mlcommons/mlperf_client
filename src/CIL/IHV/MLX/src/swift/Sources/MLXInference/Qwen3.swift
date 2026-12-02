@@ -167,10 +167,12 @@ private class Qwen3ModelInner: Module {
         let want = Set(layerIndices)
         var out: [Int: MLXArray] = [:]
         if want.contains(0) { out[0] = h }
+        let last = layerIndices.max() ?? layers.count
         for (i, layer) in layers.enumerated() {
             h = layer(h, mask: mask, cache: nil)
             let idx = i + 1
             if want.contains(idx) { eval(h); out[idx] = h }
+            if idx == last { break }
         }
         return out
     }

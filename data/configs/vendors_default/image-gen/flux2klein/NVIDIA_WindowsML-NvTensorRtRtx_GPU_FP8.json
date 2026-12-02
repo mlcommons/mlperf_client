@@ -1,0 +1,41 @@
+{
+  "SystemConfig": {
+    "Comment": "Windows ML TensorRT RTX, GPU - Flux 2 Klein 4B, FP8",
+    "TempPath": "",
+    "EPDependenciesConfigPath": ""
+  },
+  "Scenarios": [
+    {
+      "Name": "flux2klein",
+      "Models": [
+        {
+          "ModelName": "FLUX.2-klein-4B",
+          "ModelBaseName": "flux_2_klein_4b",
+          "FilePath": "https://client.mlcommons-storage.org/deps/2.5/scenario_files/models/flux2/klein_4b/WindowsML/GPU/NvTensorRtRtx/fp8/model_index.json",
+          "DataFilePath": "https://client.mlcommons-storage.org/deps/2.5/scenario_files/models/flux2/klein_4b/WindowsML/GPU/NvTensorRtRtx/fp8/data.zip"
+        }
+      ],
+      "InputFilePath": [
+        "https://client.mlcommons-storage.org/deps/2.5/scenario_files/image/prompts/flux2/klein_4b/multi_seed_prompts.json"
+      ],
+      "AssetsPath": [],
+      "ResultsVerificationFile": "",
+      "DataVerificationFile": "",
+      "Iterations": 4,
+      "WarmUp": 1,
+      "Delay": 0,
+      "ExecutionProviders": [
+        {
+          "Name": "WindowsML",
+          "Config": {
+            "device_type": "GPU",
+            "device_ep": "NvTensorRtRtx",
+            "device_vendor": "NVIDIA",
+            "device_io": true,
+            "dx_aux_compute": true
+          }
+        }
+      ]
+    }
+  ]
+}

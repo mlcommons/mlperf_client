@@ -26,13 +26,17 @@ class Tokenizer : public ITokenizer {
 
   std::string ApplyChatTemplate(
       const std::string& messages_json, bool add_generation_prompt,
-      std::optional<bool> enable_thinking = std::nullopt) const override;
+      std::optional<bool> enable_thinking = std::nullopt,
+      std::optional<bool> preserve_thinking = std::nullopt) const override;
 
   bool DetectChatTemplateInText(const std::string& text) const override;
+
+  std::string GetChatTemplateError() const override;
 
  private:
   struct Impl;
   std::unique_ptr<Impl> impl_;
+  std::string chat_error_;
   std::unique_ptr<ChatTemplate> chat_;
 
   Tokenizer(std::unique_ptr<Impl> impl, std::unique_ptr<ChatTemplate> chat);

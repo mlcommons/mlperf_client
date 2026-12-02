@@ -82,11 +82,18 @@ void RealtimePageController::InitExecutionWithEPs(
   auto execution_progress_widget = GetExecutionProgressWidget();
   execution_progress_widget->ClearEPs();
   execution_progress_widget->SetCancelingState(false);
-  for (const auto& ep : eps)
+  for (const auto& ep : eps) {
+    QStringList tasks;
+    for (const QString& group : ep.prompt_types_) {
+      if (ep.prompts_type_ != "both" && ep.prompts_type_ != group) continue;
+      for (const QString& task : ep.prompt_group_tasks_.value(group))
+        if (!tasks.contains(task)) tasks << task;
+    }
     execution_progress_widget->AddEP(
         ep.name_, ep.description_,
         QString::fromStdString(ep.config_["device_type"]), ep.long_name_,
-        ep.model_name_, ep.scenario_kind_ == "Agentic");
+        ep.model_name_, ep.scenario_kind_, tasks);
+  }
   GetView()->GetLogsWidget()->ClearLogs();
 
   progress_handler_->SetInterrupt(false);

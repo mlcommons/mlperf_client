@@ -117,15 +117,21 @@ BenchmarkStatusWidget::BenchmarkStatusWidget(const QString& action_type,
                              ? " Cancelled"
                              : (status.success_ ? " Succeeded" : " Failed")));
 
+  const bool show_error_message = !status.cancelled_ &&
+                                  !status.error_message_.isEmpty() &&
+                                  status.eps_benchmark_status_.isEmpty();
+
   QWidget* content_widget = nullptr;
-  if (show_cancelled_message) {
-    const QString message =
+  if (show_cancelled_message || show_error_message) {
+    QString message =
         action_type == "Download"
             ? "The download was cancelled before completion.\nNot all files "
               "were downloaded."
             : "The benchmark run was cancelled before completion.\nNo results "
               "were generated.";
+    if (show_error_message) message = status.error_message_;
     QLabel* message_label = new QLabel(message, this);
+    message_label->setWordWrap(true);
     message_label->setProperty("class", "medium_regular_label");
     message_label->setAlignment(Qt::AlignCenter);
     QVBoxLayout* message_layout = new QVBoxLayout;

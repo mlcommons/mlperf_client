@@ -65,7 +65,7 @@ if(MSVC)
 endif()
 
 # Define the source files for the library
-file(GLOB_RECURSE SOURCES "*.cpp")
+file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS "*.cpp")
 
 # Define the header files for the library
 file(GLOB_RECURSE HEADERS "*.h")
@@ -153,9 +153,9 @@ if(WIN32)
 else() # Linux
   list(APPEND TBB_EXTRA_DEPS "tbb")
   list(APPEND TBB_EXTRA_DEPS_RELEASE "libtbb.so.12")
-  list(APPEND OPENVINO_EXTRA_DEPS_RELEASE libopenvino.so.2640)
-  list(APPEND OPENVINO_EXTRA_DEPS_RELEASE libopenvino_genai.so.2640)
-  list(APPEND OPENVINO_EXTRA_DEPS_RELEASE libopenvino_ir_frontend.so.2640)
+  list(APPEND OPENVINO_EXTRA_DEPS_RELEASE libopenvino.so.2641)
+  list(APPEND OPENVINO_EXTRA_DEPS_RELEASE libopenvino_genai.so.2641)
+  list(APPEND OPENVINO_EXTRA_DEPS_RELEASE libopenvino_ir_frontend.so.2641)
 endif()
 list(APPEND TBB_EXTRA_DEPS "tbbmalloc")
 

@@ -6,6 +6,7 @@
 #include <QMap>
 #include <QPushButton>
 
+#include "core/gui_utils.h"
 #include "elided_label.h"
 #include "json_schema_pair.h"
 
@@ -29,9 +30,13 @@ void ContentWidget::SetupUi(const nlohmann::json &fields,
   main_layout_->setColumnStretch(1, 1);
   main_layout_->setColumnStretch(3, 1);
 
-  nlohmann::json fields_overriden = fields;
+  original_values_ = values;
+  // The schema describes possible settings, not backend defaults. In particular,
+  // omitted batch sizes must remain omitted so the backend can choose them.
+  nlohmann::json fields_overriden = nlohmann::json::object();
   for (const auto &[name, value] : values.items()) {
-    if (fields_overriden.contains(name)) {
+    if (fields.contains(name)) {
+      fields_overriden[name] = fields[name];
       fields_overriden[name]["default"] = value;
     } else {
       nlohmann::json new_schema;
@@ -67,6 +72,7 @@ void ContentWidget::SetupUi(const nlohmann::json &fields,
     auto json_schema_pair =
         new JsonSchemaPair(field_name_str, field_schema, this);
     m_json_schema_pairs.append(json_schema_pair);
+    initial_widget_values_[field_name] = json_schema_pair->GetValue();
 
     // Hide fields the config identity already pins (device, backend,
     // device_ep, quantization) and passthrough fields (nested object/array
@@ -100,9 +106,14 @@ void ContentWidget::SetupUi(const nlohmann::json &fields,
 }
 
 nlohmann::json ContentWidget::GetConfiguration() {
-  nlohmann::json output = nlohmann::json::object();
+  nlohmann::json output = original_values_;
   for (auto widget : m_json_schema_pairs) {
-    output[widget->GetKey().toStdString()] = widget->GetValue();
+    const auto key = widget->GetKey().toStdString();
+    const auto value = widget->GetValue();
+    // Preserve the original JSON unless the user changes the control. Device is
+    // a GUI-only selector consumed by AppController before running the config.
+    if (key == "Device" || value != initial_widget_values_.at(key))
+      output[key] = value;
   }
   return output;
 }
@@ -111,10 +122,10 @@ EPExpandableHeaderWidget::EPExpandableHeaderWidget(
     const QString &ep_name, const QString &short_description,
     const QString &help_text, const QString &category,
     const QString &scenario_kind, const QStringList &prompt_types,
-    QWidget *parent)
+    const QStringList &optimizations, QWidget *parent)
     : QWidget(parent) {
   SetupUi(ep_name, short_description, help_text, category, scenario_kind,
-          prompt_types);
+          prompt_types, optimizations);
   SetupConnections();
   SetSelected(false);
 }
@@ -135,7 +146,10 @@ void EPExpandableHeaderWidget::SetChecked(bool checked) const {
 }
 
 int EPExpandableHeaderWidget::GetEPNameWidthHint() const {
-  return m_ep_name->sizeHint().width();
+  m_ep_name->ensurePolished();
+  const QMargins margins = m_ep_name->contentsMargins();
+  return m_ep_name->fontMetrics().horizontalAdvance(m_ep_name->text()) +
+         margins.left() + margins.right() + 2;
 }
 
 int EPExpandableHeaderWidget::GetEPNameWidth() const {
@@ -151,7 +165,8 @@ void EPExpandableHeaderWidget::SetupUi(const QString &ep_name,
                                        const QString &help_text,
                                        const QString &category,
                                        const QString &scenario_kind,
-                                       const QStringList &prompt_types) {
+                                       const QStringList &prompt_types,
+                                       const QStringList &optimizations) {
   setFixedHeight(60);
 
   m_select_button = new QCheckBox(this);
@@ -161,14 +176,23 @@ void EPExpandableHeaderWidget::SetupUi(const QString &ep_name,
   m_ep_name->setObjectName("ep_name_label");
   m_ep_name->setProperty("class", "ep_name_label");
   m_ep_name->setMinimumWidth(200);
+  m_ep_name->setWordWrap(true);
 
-  QLabel *info_icon = new QLabel(this);
-  info_icon->setPixmap(
+  m_info_icon = new QLabel(this);
+  m_info_icon->setPixmap(
       QIcon(":/icons/resources/icons/ep_info_icon.png").pixmap(16, 16));
-  info_icon->setToolTip(help_text);
+  m_info_icon->setToolTip(help_text);
 
   ElidedLabel *description_label = new ElidedLabel(short_description, this);
   description_label->setObjectName("ep_short_description_label");
+  m_tasks_label = new ElidedLabel(this);
+  m_tasks_label->setObjectName("ep_tasks_label");
+  m_tasks_label->hide();
+  QVBoxLayout *description_layout = new QVBoxLayout;
+  description_layout->setContentsMargins(0, 0, 0, 0);
+  description_layout->setSpacing(0);
+  description_layout->addWidget(description_label);
+  description_layout->addWidget(m_tasks_label);
 
   static const QMap<QString, QString> kPromptTooltips = {
       {"base", "Run the benchmark on base prompts only."},
@@ -196,6 +220,13 @@ void EPExpandableHeaderWidget::SetupUi(const QString &ep_name,
                                "Run the benchmark on all prompt groups.",
                                Qt::ToolTipRole);
   }
+  m_prompts_box->setToolTip(
+      m_prompts_box->itemData(0, Qt::ToolTipRole).toString());
+  connect(m_prompts_box, &QComboBox::currentIndexChanged, this,
+          [this](int index) {
+            m_prompts_box->setToolTip(
+                m_prompts_box->itemData(index, Qt::ToolTipRole).toString());
+          });
 
   // m_prompts_box->setProperty("class", "secondary_checkbox");
   QLabel *ext_prompts_label = new QLabel("Prompts", this);
@@ -207,35 +238,19 @@ void EPExpandableHeaderWidget::SetupUi(const QString &ep_name,
   m_prompts_widget = new QWidget(this);
   m_prompts_widget->setLayout(ext_prompts_layout);
 
-  QLabel *category_icon = new QLabel(this);
-  category_icon->setPixmap(
-      QIcon(QString(":/icons/resources/icons/category_%1.png").arg(category))
-          .pixmap(16, 16));
+  QWidget *category_widget = gui::utils::CreateCategoryBadge(category, this);
 
-  QString category_text_upper = category;
-  if (!category_text_upper.isEmpty())
-    category_text_upper[0] = category_text_upper[0].toUpper();
-  QLabel *category_label = new QLabel(category_text_upper, this);
-  category_label->setProperty("class", "medium_normal_label");
+  QWidget *kind_widget =
+      gui::utils::CreateScenarioKindBadge(scenario_kind, this);
 
-  QHBoxLayout *category_layout = new QHBoxLayout;
-  category_layout->setContentsMargins(10, 0, 10, 0);
-  category_layout->addWidget(category_icon);
-  category_layout->addWidget(category_label);
-  QWidget *category_widget = new QWidget(this);
-  category_widget->setProperty("class", "category_widget");
-  category_widget->setProperty("category", category);
-  category_widget->setLayout(category_layout);
-
-  QLabel *kind_label = new QLabel(scenario_kind, this);
-  kind_label->setProperty("class", "medium_normal_label");
-  QHBoxLayout *kind_layout = new QHBoxLayout;
-  kind_layout->setContentsMargins(10, 0, 10, 0);
-  kind_layout->addWidget(kind_label);
-  QWidget *kind_widget = new QWidget(this);
-  kind_widget->setProperty("class", "scenario_kind_widget");
-  kind_widget->setProperty("scenario_kind", scenario_kind);
-  kind_widget->setLayout(kind_layout);
+  QLabel *optimizations_label = nullptr;
+  if (!optimizations.isEmpty()) {
+    optimizations_label =
+        new QLabel(gui::utils::OptimizationsDisplayText(optimizations), this);
+    optimizations_label->setProperty("class", "optimizations_label");
+    optimizations_label->setToolTip("Optimizations: " +
+                                    optimizations.join(", "));
+  }
 
   // Add and Delete buttons
   auto createBtnFn = [this](const QString &icon_normal,
@@ -262,8 +277,9 @@ void EPExpandableHeaderWidget::SetupUi(const QString &ep_name,
   main_layout->addWidget(m_select_button);
   main_layout->addWidget(m_ep_name);
   main_layout->addSpacing(5);
-  main_layout->addWidget(info_icon);
-  main_layout->addWidget(description_label, 1);
+  main_layout->addWidget(m_info_icon);
+  main_layout->addLayout(description_layout, 1);
+  if (optimizations_label) main_layout->addWidget(optimizations_label);
   main_layout->addWidget(kind_widget);
   main_layout->addWidget(category_widget);
   main_layout->addWidget(m_prompts_widget);
@@ -282,8 +298,38 @@ void EPExpandableHeaderWidget::SetupConnections() {
           &EPExpandableHeaderWidget::SetSelected);
 }
 
+void EPExpandableHeaderWidget::SetPromptGroupTasks(
+    const QMap<QString, QStringList> &group_tasks) {
+  if (group_tasks.isEmpty()) return;
+  QStringList all_tasks, group_lines, short_group_lines;
+  for (int i = 0; i < m_prompts_box->count(); ++i) {
+    const QString group = m_prompts_box->itemData(i).toString();
+    QStringList tasks = all_tasks;
+    if (group != QStringLiteral("both")) {
+      tasks = group_tasks.value(group);
+      all_tasks << tasks;
+      group_lines << m_prompts_box->itemText(i) + ": " + tasks.join(", ");
+      QStringList short_tasks;
+      for (const QString &task : tasks)
+        short_tasks << gui::utils::PromptTaskShortName(task);
+      short_group_lines << m_prompts_box->itemText(i) + ": " +
+                               short_tasks.join(", ");
+    }
+    m_prompts_box->setItemData(i, "Tasks: " + tasks.join(", "),
+                               Qt::ToolTipRole);
+  }
+  m_prompts_box->setToolTip(
+      m_prompts_box->itemData(m_prompts_box->currentIndex(), Qt::ToolTipRole)
+          .toString());
+  m_info_icon->setToolTip(m_info_icon->toolTip() + "\n\nTasks\n" +
+                          group_lines.join('\n'));
+  m_tasks_label->SetText(short_group_lines.join("  ·  "));
+  m_tasks_label->setToolTip(group_lines.join('\n'));
+  m_tasks_label->show();
+}
+
 void EPExpandableHeaderWidget::SetSelected(bool selected) {
-  m_prompts_widget->setVisible(selected);
+  m_prompts_widget->setVisible(selected && m_prompts_box->count() > 1);
   m_add_button->setVisible(selected);
   m_delete_button->setVisible(selected);
   emit SelectionChanged(selected);
@@ -293,12 +339,14 @@ EPExpandableWidget::EPExpandableWidget(
     const QString &ep_name, const QString &short_description,
     const QString &help_text, const QString &category,
     const QString &scenario_kind, const QStringList &prompt_types,
-    const QStringList &devices, const nlohmann::json &fields,
-    const nlohmann::json &values, QWidget *parent)
+    const QStringList &optimizations, const QStringList &devices,
+    const nlohmann::json &fields, const nlohmann::json &values,
+    const QString &unsupported_reason, QWidget *parent)
 
     : ExpandableWidget(parent) {
   SetupUi(ep_name, short_description, help_text, category, scenario_kind,
-          prompt_types, devices, fields, values);
+          prompt_types, optimizations, devices, fields, values,
+          unsupported_reason);
   SetupConnections();
 
   OnSelectionChanged(m_header_widget->IsSelected());
@@ -314,6 +362,11 @@ bool EPExpandableWidget::IsSelected() const {
 
 QString EPExpandableWidget::GetPromptsType() const {
   return m_header_widget->GetPromptsType();
+}
+
+void EPExpandableWidget::SetPromptGroupTasks(
+    const QMap<QString, QStringList> &group_tasks) {
+  m_header_widget->SetPromptGroupTasks(group_tasks);
 }
 
 int EPExpandableWidget::GetEPNameWidthHint() const {
@@ -332,13 +385,17 @@ void EPExpandableWidget::SetupUi(
     const QString &ep_name, const QString &short_description,
     const QString &help_text, const QString &category,
     const QString &scenario_kind, const QStringList &prompt_types,
-    const QStringList &devices, const nlohmann::json &fields,
-    const nlohmann::json &values) {
+    const QStringList &optimizations, const QStringList &devices,
+    const nlohmann::json &fields, const nlohmann::json &values,
+    const QString &unsupported_reason) {
   QString description = short_description;
-  if (devices.empty()) description += " (No Supported Device)";
-  m_header_widget =
-      new EPExpandableHeaderWidget(ep_name, description, help_text, category,
-                                   scenario_kind, prompt_types, this);
+  if (devices.empty())
+    description += unsupported_reason.isEmpty()
+                       ? QString(" (No Supported Device)")
+                       : " (Not supported: " + unsupported_reason + ")";
+  m_header_widget = new EPExpandableHeaderWidget(
+      ep_name, description, help_text, category, scenario_kind, prompt_types,
+      optimizations, this);
   m_content_widget = new ContentWidget(fields, values, devices, this);
 
   ExpandableWidget::SetupUi(m_header_widget, m_content_widget);

@@ -7,6 +7,7 @@ import json
 import os
 import shutil
 import subprocess
+import threading
 import zipfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -38,6 +39,15 @@ def resolve_file_uri(url, base_dir=None):
             local_path = os.path.abspath(local_path)
 
     return local_path
+
+
+def resolve_config_paths(config, config_path, keys):
+    """Resolve relative path values of `keys` in `config` against the directory of `config_path`."""
+    config_dir = os.path.dirname(os.path.abspath(config_path))
+    for key in keys:
+        value = config.get(key)
+        if isinstance(value, str) and value and not os.path.isabs(value):
+            config[key] = os.path.normpath(os.path.join(config_dir, value))
 
 
 def to_absolute_file_uri(url, base_dir=None):
@@ -351,9 +361,15 @@ def run_mlperf(
 
         process = subprocess.Popen(mlperf_args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 
+        # Drain stderr concurrently so a full stderr pipe cannot block the child.
+        stderr_lines = []
+        stderr_reader = threading.Thread(
+            target=lambda: stderr_lines.extend(iter(process.stderr.readline, "")), daemon=True)
+        stderr_reader.start()
         for stdout_line in iter(process.stdout.readline, ""):
             logger.debug(stdout_line.strip())
-        for stderr_line in iter(process.stderr.readline, ""):
+        stderr_reader.join()
+        for stderr_line in stderr_lines:
             logger.error(stderr_line.strip())
 
         process.stdout.close()
@@ -496,6 +512,7 @@ def format_chat_prompts(
     system_prompt: str | None = None,
     prompt_format: str = "auto",
     enable_thinking: bool | None = None,
+    preserve_thinking: bool | None = None,
 ) -> list[str]:
     """Apply the tokenizer's chat template to a list of prompts.
 
@@ -506,6 +523,8 @@ def format_chat_prompts(
     - enable_thinking: when not None and the chat template supports it (e.g. Qwen 3),
       forwarded to apply_chat_template to enable/disable reasoning mode. Ignored for
       templates that don't reference it, so non-thinking models are unaffected.
+    - preserve_thinking: same, for templates that can keep the reasoning of earlier
+      assistant turns (e.g. Qwen 3.6).
     """
     fmt = (prompt_format or "auto").strip().lower()
     if fmt == "raw":
@@ -529,6 +548,14 @@ def format_chat_prompts(
         else:
             logger.warning(
                 "enable_thinking requested but the chat template does not support it; ignoring"
+            )
+    if preserve_thinking is not None:
+        chat_template = getattr(tokenizer, "chat_template", "") or ""
+        if "preserve_thinking" in chat_template:
+            apply_kwargs["preserve_thinking"] = preserve_thinking
+        else:
+            logger.warning(
+                "preserve_thinking requested but the chat template does not support it; ignoring"
             )
 
     formatted = []

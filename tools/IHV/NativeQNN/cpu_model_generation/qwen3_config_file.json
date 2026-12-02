@@ -1,0 +1,75 @@
+{
+    "general.name": "qwen3-8b",
+    "general.architecture": "qwen",
+    "general.quantization_version": 1,
+    "general.alignment": 32,
+    "general.hf_hub_model_id": "Qwen/Qwen3-8B",
+    "size.vocabulary": 151936,
+    "size.context": 40960,
+    "size.embedding": 4096,
+    "size.embedding_per_head": 128,
+    "size.feedforward": 12288,
+    "architecture.num_decoders": 36,
+    "architecture.num_heads": 32,
+    "architecture.num_kv_heads": 8,
+    "architecture.connector": "sequential_pre_layer_normalization",
+    "architecture.gating": "gated",
+    "operation.normalization": "RMS-norm",
+    "operation.normalization_epsilon": 1e-06,
+    "operation.activation": "SiLU",
+    "operation.positional_embedding": "RoPE",
+    "operation.rope_complex_organization": "SoA",
+    "operation.rope_num_rotations": 128,
+    "operation.rope_scaling": 1000000.0,
+    "tensor.layer_name": "model.layers.(\\d+).",
+    "tensor.embedding_token_weight": {
+        "name": "model.embed_tokens.weight"
+    },
+    "tensor.attention_normalization_weight": {
+        "name": "input_layernorm.weight"
+    },
+    "tensor.attention_q_weight": {
+        "name": "self_attn.q_proj.weight",
+        "transposed": true
+    },
+    "tensor.attention_q_norm_weight": {
+        "name": "self_attn.q_norm.weight"
+    },
+    "tensor.attention_k_weight": {
+        "name": "self_attn.k_proj.weight",
+        "transposed": true
+    },
+    "tensor.attention_k_norm_weight": {
+        "name": "self_attn.k_norm.weight"
+    },
+    "tensor.attention_v_weight": {
+        "name": "self_attn.v_proj.weight",
+        "transposed": true
+    },
+    "tensor.attention_output_weight": {
+        "name": "self_attn.o_proj.weight",
+        "transposed": true
+    },
+    "tensor.feedforward_normalization_weight": {
+        "name": "post_attention_layernorm.weight"
+    },
+    "tensor.feedforward_gate_weight": {
+        "name": "mlp.gate_proj.weight",
+        "transposed": true
+    },
+    "tensor.feedforward_up_weight": {
+        "name": "mlp.up_proj.weight",
+        "transposed": true
+    },
+    "tensor.feedforward_output_weight": {
+        "name": "mlp.down_proj.weight",
+        "transposed": true
+    },
+    "tensor.output_normalization_weight": {
+        "name": "model.norm.weight"
+    },
+    "tensor.output_weight": {
+        "name": "lm_head.weight",
+        "transposed": true
+    }
+}

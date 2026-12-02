@@ -16,12 +16,14 @@ public class SuScaledRotaryEmbedding: Module {
     let originalMaxPositionEmbeddings: Int
     let scale: Float
     let _freqs: MLXArray
+    let _shortFreqs: MLXArray?
 
     public init(
         dimensions: Int,
         base: Float = 10000.0,
         maxPositionEmbeddings: Int = 131072,
         originalMaxPositionEmbeddings: Int = 4096,
+        shortFactor: [Float]? = nil,
         longFactor: [Float] = [1.0],
         // shortMScale: Float? = nil,
         longMScale: Float? = nil
@@ -36,6 +38,7 @@ public class SuScaledRotaryEmbedding: Module {
             MLXArray(stride(from: 0, to: dimensions, by: 2)).asType(.float32) / Float(dimensions)
         let freqs = MLX.pow(MLXArray(base), exponent)
         self._freqs = MLXArray(longFactor).asType(.float32) * freqs
+        self._shortFreqs = shortFactor.map { MLXArray($0).asType(.float32) * freqs }
 
         self.scale =
             longMScale
@@ -58,7 +61,8 @@ public class SuScaledRotaryEmbedding: Module {
             base: nil,
             scale: 1.0,
             offset: offset,
-            freqs: self._freqs
+            freqs: offset + x.dim(-2) <= originalMaxPositionEmbeddings
+                ? (_shortFreqs ?? _freqs) : _freqs
         )
     }
 }
@@ -125,7 +129,7 @@ private class Attention: Module {
                     dimensions: ropeDim, base: args.ropeTheta,
                     maxPositionEmbeddings: args.maxPositionEmbeddings,
                     originalMaxPositionEmbeddings: args.originalMaxPositionEmbeddings,
-                    longFactor: longFactor))
+                    shortFactor: shortFactor, longFactor: longFactor))
 
         } else {
             self.rope = .rope(

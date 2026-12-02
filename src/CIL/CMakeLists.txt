@@ -126,6 +126,7 @@ endfunction()
 
 set(_TOKENIZER_EXTRA_ARGS
     -DFETCHCONTENT_SOURCE_DIR_JSON=${CMAKE_SOURCE_DIR}/deps/JSON
+    -DMINJA_PATCH_DIR=${CMAKE_SOURCE_DIR}/deps/minja
 )
 if(GIT_EXECUTABLE)
     list(APPEND _TOKENIZER_EXTRA_ARGS -DGIT_EXECUTABLE=${GIT_EXECUTABLE})
@@ -162,6 +163,9 @@ elseif(UNIX AND NOT APPLE)  # Linux and other Unix-like systems
     if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64")
 	set(DEPS_PACKER_GENERATOR_PLATFORM_COMMAND "-DCMAKE_TOOLCHAIN_FILE=${DEPS_PACKER_TOOLCHAIN_FILE}")
         set(DEPS_PACKER_GENERATOR_PLATFORM x86_64)
+    elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64")
+	set(DEPS_PACKER_GENERATOR_PLATFORM_COMMAND "-DCMAKE_TOOLCHAIN_FILE=${DEPS_PACKER_TOOLCHAIN_FILE}")
+        set(DEPS_PACKER_GENERATOR_PLATFORM aarch64)
     else()
         message(FATAL_ERROR "Unsupported system processor: ${CMAKE_SYSTEM_PROCESSOR}")
     endif()
@@ -203,6 +207,9 @@ endif()
 
 # Define the source files for the library
 file(GLOB_RECURSE SOURCES "*.cpp")
+if(NOT MLPERF_ETW_TRACE)
+    list(FILTER SOURCES EXCLUDE REGEX "/mlperf_trace\\.cpp$")
+endif()
 
 # Define the header files for the library
 file(GLOB_RECURSE HEADERS "*.h")
@@ -289,14 +296,6 @@ foreach(SOURCE_FILE ${SOURCES})
     endif()
 endforeach()
 
-# tools/agentic/ are standalone executables (own ExternalProject) — keep in the
-# IDE tree but never compile them into CIL (they each define their own main()).
-foreach(SOURCE_FILE ${SOURCES})
-    if(SOURCE_FILE MATCHES "tools/agentic/")
-        set_source_files_properties(${SOURCE_FILE} PROPERTIES HEADER_FILE_ONLY TRUE)
-    endif()
-endforeach()
-
 # Temporary to be able to see NativeOpenVINO in main project, 
 # On long term, this will be excluded everytime
 if(NOT MLPERF_IHV_NATIVE_OPENVINO)
@@ -309,17 +308,6 @@ foreach(SOURCE_FILE ${SOURCES})
     endif()
 endforeach()
 endif()
-if(NOT (MLPERF_IHV_ORT_GENAI))
-list(FILTER SOURCES EXCLUDE REGEX "IHV/OrtGenAI")
-list(FILTER HEADERS EXCLUDE REGEX "IHV/OrtGenAI")
-else()
-# Exclude files in the TMP directory from being compiled
-foreach(SOURCE_FILE ${SOURCES})
-    if(SOURCE_FILE MATCHES "IHV/OrtGenAI")
-        set_source_files_properties(${SOURCE_FILE} PROPERTIES HEADER_FILE_ONLY TRUE)
-    endif()
-endforeach()
-endif()
 if(NOT MLPERF_IHV_ORT_GENAI_RYZENAI)
 list(FILTER SOURCES EXCLUDE REGEX "IHV/OrtGenAI-RyzenAI")
 list(FILTER HEADERS EXCLUDE REGEX "IHV/OrtGenAI-RyzenAI")
@@ -327,6 +315,16 @@ else()
 # Exclude files in the TMP directory from being compiled
 foreach(SOURCE_FILE ${SOURCES})
     if(SOURCE_FILE MATCHES "IHV/OrtGenAI-RyzenAI")
+        set_source_files_properties(${SOURCE_FILE} PROPERTIES HEADER_FILE_ONLY TRUE)
+    endif()
+endforeach()
+endif()
+if(NOT MLPERF_IHV_ORT_GENAI_AMDGPU)
+list(FILTER SOURCES EXCLUDE REGEX "IHV/OrtGenAI-AMDGPU")
+list(FILTER HEADERS EXCLUDE REGEX "IHV/OrtGenAI-AMDGPU")
+else()
+foreach(SOURCE_FILE ${SOURCES})
+    if(SOURCE_FILE MATCHES "IHV/OrtGenAI-AMDGPU")
         set_source_files_properties(${SOURCE_FILE} PROPERTIES HEADER_FILE_ONLY TRUE)
     endif()
 endforeach()
@@ -390,6 +388,7 @@ set(LOG4CXXCONFIG_XML "${CMAKE_SOURCE_DIR}/data/Log4CxxConfig.xml")
 set(CONFIGSCHEMA_JSON "${CMAKE_SOURCE_DIR}/data/ConfigSchema.json")
 set(LLM_INPUT_SCHEMA_JSON "${CMAKE_SOURCE_DIR}/data/LLMInputSchema.json")
 set(IMAGE_INPUT_SCHEMA_JSON "${CMAKE_SOURCE_DIR}/data/ImageInputSchema.json")
+set(IMG2TXT_INPUT_SCHEMA_JSON "${CMAKE_SOURCE_DIR}/data/Img2TxtInputSchema.json")
 set(OUTPUT_RESULTS_SCHEMA_JSON "${CMAKE_SOURCE_DIR}/data/OutputResultsSchema.json")
 set(DATA_VERIFICATION_JSON "${CMAKE_SOURCE_DIR}/data/data_verification.json")
 set(DATA_VERIFICATION_SCHEMA_JSON "${CMAKE_SOURCE_DIR}/data/DataVerificationSchema.json")
@@ -411,8 +410,8 @@ if(MLPERF_USE_LOCAL_IHV_LIBRARIES)
             -DENABLE_WINDOWSML=${MLPERF_IHV_WINDOWSML}
             -DENABLE_DIFFUSERS=${MLPERF_IHV_DIFFUSERS}
             -DENABLE_NATIVE_QNN=${MLPERF_IHV_NATIVE_QNN}
-            -DENABLE_ORT_GENAI=${MLPERF_IHV_ORT_GENAI}
             -DENABLE_ORT_GENAI_RYZENAI=${MLPERF_IHV_ORT_GENAI_RYZENAI}
+            -DENABLE_ORT_GENAI_AMDGPU=${MLPERF_IHV_ORT_GENAI_AMDGPU}
             -P "${CMAKE_CURRENT_SOURCE_DIR}/prepare_local_vendors_default.cmake"
         RESULT_VARIABLE PREPARE_LOCAL_CONFIGS_RESULT)
     if(NOT PREPARE_LOCAL_CONFIGS_RESULT EQUAL 0)
@@ -493,6 +492,8 @@ elseif(APPLE)  # APPLE but not IOS
 elseif(UNIX AND NOT APPLE)
     if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64")
         set(_ep_template_name "ep_dependencies_config_linux_x64")
+    elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64")
+        set(_ep_template_name "ep_dependencies_config_linux_ARM")
     else()
         message(FATAL_ERROR "Unsupported system processor: ${CMAKE_SYSTEM_PROCESSOR}")
     endif()
@@ -512,86 +513,82 @@ if(WIN32)
     # with -DMLPERF_WINML_PREFIX=file://IHV/WindowsML so the dep manager uses
     # the IHV's own POST_BUILD staging dir instead.
     if(NOT DEFINED MLPERF_WINML_PREFIX)
-        if(_arch_dir STREQUAL "ARM")
-            set(MLPERF_WINML_PREFIX
-                "https://client.mlcommons-storage.org/deps/2.0.1/binaries/WindowsML/ARM")
-        else()
-            set(MLPERF_WINML_PREFIX
-                "https://client.mlcommons-storage.org/deps/2.0/binaries/WindowsML/${_arch_dir}")
-        endif()
+        set(MLPERF_WINML_PREFIX
+            "https://client.mlcommons-storage.org/deps/2.5/binaries/WindowsML/${_arch_dir}")
     endif()
     if(NOT DEFINED MLPERF_NATIVE_OPENVINO_PREFIX)
         set(MLPERF_NATIVE_OPENVINO_PREFIX
-            "https://client.mlcommons-storage.org/deps/2.0.1/binaries/NativeOpenVINO/Windows")
-    endif()
-    if(NOT DEFINED MLPERF_ORTGENAI_PREFIX)
-        set(MLPERF_ORTGENAI_PREFIX
-            "https://client.mlcommons-storage.org/deps/2.0/binaries/OrtGenAI/${_arch_dir}")
+            "https://client.mlcommons-storage.org/deps/2.5/binaries/NativeOpenVINO/Windows")
     endif()
     if(NOT DEFINED MLPERF_ORTGENAI_RYZENAI_PREFIX)
         set(MLPERF_ORTGENAI_RYZENAI_PREFIX
-            "https://client.mlcommons-storage.org/deps/2.0/binaries/OGA-RyzenAI/${_arch_dir}")
+            "https://client.mlcommons-storage.org/deps/2.5/binaries/OGA-RyzenAI/${_arch_dir}")
+    endif()
+    if(NOT DEFINED MLPERF_ORTGENAI_AMDGPU_PREFIX)
+        set(MLPERF_ORTGENAI_AMDGPU_PREFIX
+            "https://client.mlcommons-storage.org/deps/2.5/binaries/OrtGenAI-AMDGPU/${_arch_dir}")
     endif()
     if(NOT DEFINED MLPERF_VULKAN_PREFIX)
         set(MLPERF_VULKAN_PREFIX
-            "https://client.mlcommons-storage.org/deps/2.0/binaries/GGML/Vulkan/Windows/${_arch_dir}")
+            "https://client.mlcommons-storage.org/deps/2.5/binaries/GGML/Vulkan/Windows/${_arch_dir}")
     endif()
     if(NOT DEFINED MLPERF_CUDA_PREFIX)
         set(MLPERF_CUDA_PREFIX
-            "https://client.mlcommons-storage.org/deps/2.0.1/binaries/GGML/CUDA/Windows/${_arch_dir}")
+            "https://client.mlcommons-storage.org/deps/2.5/binaries/GGML/CUDA/Windows/${_arch_dir}")
     endif()
     if(NOT DEFINED MLPERF_ROCM_PREFIX)
         set(MLPERF_ROCM_PREFIX
-            "https://client.mlcommons-storage.org/deps/2.0/binaries/GGML/ROCm")
+            "https://client.mlcommons-storage.org/deps/2.5/binaries/GGML/ROCm")
     endif()
     if(NOT DEFINED MLPERF_NATIVE_QNN_PREFIX)
         set(MLPERF_NATIVE_QNN_PREFIX
-            "https://client.mlcommons-storage.org/deps/2.0/binaries/NativeQNN/${_arch_dir}")
+            "https://client.mlcommons-storage.org/deps/2.5/binaries/NativeQNN/${_arch_dir}")
     endif()
     if(NOT DEFINED MLPERF_DIFFUSERS_PREFIX)
-        if(_arch_dir STREQUAL "ARM")
-            set(MLPERF_DIFFUSERS_PREFIX
-                "https://client.mlcommons-storage.org/deps/2.0.1/binaries/Diffusers/Windows/ARM")
-        else()
-            set(MLPERF_DIFFUSERS_PREFIX
-                "https://client.mlcommons-storage.org/deps/2.0/binaries/Diffusers/Windows/${_arch_dir}")
-        endif()
+        set(MLPERF_DIFFUSERS_PREFIX
+            "https://client.mlcommons-storage.org/deps/2.5/binaries/Diffusers/Windows/${_arch_dir}")
     endif()
 elseif(APPLE AND NOT IOS)
     if(NOT DEFINED MLPERF_MLX_PREFIX)
         set(MLPERF_MLX_PREFIX
-            "https://client.mlcommons-storage.org/deps/2.0/binaries/MLX")
+            "https://client.mlcommons-storage.org/deps/2.5/binaries/MLX")
     endif()
     if(NOT DEFINED MLPERF_VULKAN_PREFIX)
         set(MLPERF_VULKAN_PREFIX
-            "https://client.mlcommons-storage.org/deps/2.0/binaries/GGML/Vulkan/MacOS")
+            "https://client.mlcommons-storage.org/deps/2.5/binaries/GGML/Vulkan/MacOS")
     endif()
     if(NOT DEFINED MLPERF_DIFFUSERS_PREFIX)
         set(MLPERF_DIFFUSERS_PREFIX
-            "https://client.mlcommons-storage.org/deps/2.0/binaries/Diffusers/macOS")
+            "https://client.mlcommons-storage.org/deps/2.5/binaries/Diffusers/macOS")
     endif()
 elseif(UNIX AND NOT APPLE)
     if(NOT DEFINED MLPERF_NATIVE_OPENVINO_PREFIX)
         set(MLPERF_NATIVE_OPENVINO_PREFIX
-            "https://client.mlcommons-storage.org/deps/2.0.1/binaries/NativeOpenVINO/Linux")
-    endif()
-    # Default to the in-repo build deps. Override with -DMLPERF_ONNXRT_PREFIX=...
-    # and -DMLPERF_ORTGENAI_PREFIX=... to point elsewhere.
-    if(NOT DEFINED MLPERF_ONNXRT_PREFIX)
-        set(MLPERF_ONNXRT_PREFIX
-            "file://${CMAKE_SOURCE_DIR}/deps/ONNXRuntime/Linux/x64/lib")
-    endif()
-    if(NOT DEFINED MLPERF_ORTGENAI_PREFIX)
-        set(MLPERF_ORTGENAI_PREFIX
-            "file://${CMAKE_SOURCE_DIR}/deps/ONNXRuntimeGenAi/Linux/x64/lib")
+            "https://client.mlcommons-storage.org/deps/2.5/binaries/NativeOpenVINO/Linux")
     endif()
     if(NOT DEFINED MLPERF_VULKAN_PREFIX)
+        if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64")
+            set(_vulkan_arch_dir "ARM")
+        else()
+            set(_vulkan_arch_dir "x64")
+        endif()
         set(MLPERF_VULKAN_PREFIX
-            "https://client.mlcommons-storage.org/deps/2.0/binaries/GGML/Vulkan/Linux/x64")
+            "https://client.mlcommons-storage.org/deps/2.5/binaries/GGML/Vulkan/Linux/${_vulkan_arch_dir}")
     endif()
     if(NOT DEFINED MLPERF_CUDA_PREFIX)
+        if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64")
+            set(_cuda_arch_dir "ARM")
+        else()
+            set(_cuda_arch_dir "x64")
+        endif()
         set(MLPERF_CUDA_PREFIX
-            "https://client.mlcommons-storage.org/deps/2.0/binaries/GGML/CUDA/linux/x64")
+            "https://client.mlcommons-storage.org/deps/2.5/binaries/GGML/CUDA/linux/${_cuda_arch_dir}")
+    endif()
+    if(MLPERF_IHV_DIFFUSERS_NVIDIA AND
+       CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$" AND
+       NOT DEFINED MLPERF_DIFFUSERS_PREFIX)
+        set(MLPERF_DIFFUSERS_PREFIX
+            "https://client.mlcommons-storage.org/deps/2.5/binaries/Diffusers/Linux/ARM")
     endif()
 endif()
 # --- Diffusers EP: per-vendor Files JSON for the EP-deps template ---
@@ -645,7 +642,7 @@ elseif(_diffusers_enabled_for_deps_count EQUAL 1)
     set(MLPERF_DIFFUSERS_FILES_JSON
         "{ \"Name\": \"python_env.zip\", \"Path\": \"${MLPERF_DIFFUSERS_PREFIX}/${_only_vendor_lc}/python_env.zip\" }")
 else()
-    # No Diffusers vendor on this platform (e.g. Linux).
+    # No Diffusers vendor enabled on this platform.
     set(MLPERF_DIFFUSERS_FILES_JSON "")
 endif()
 
@@ -660,15 +657,14 @@ if(EXISTS "${_ep_template}")
     foreach(_v IN ITEMS
             MLPERF_WINML_PREFIX
             MLPERF_NATIVE_OPENVINO_PREFIX
-            MLPERF_ORTGENAI_PREFIX
             MLPERF_ORTGENAI_RYZENAI_PREFIX
+            MLPERF_ORTGENAI_AMDGPU_PREFIX
             MLPERF_VULKAN_PREFIX
             MLPERF_CUDA_PREFIX
             MLPERF_ROCM_PREFIX
             MLPERF_NATIVE_QNN_PREFIX
             MLPERF_MLX_PREFIX
-            MLPERF_DIFFUSERS_PREFIX
-            MLPERF_ONNXRT_PREFIX)
+            MLPERF_DIFFUSERS_PREFIX)
         if(DEFINED ${_v})
             message(STATUS "  ${_v} = ${${_v}}")
         endif()
@@ -690,8 +686,8 @@ else() # Linux
 	set(EP_IHVS_NATIVE_OPENVINO_LIB "${CMAKE_BINARY_DIR}/IHV/NativeOpenVINO/Build/libIHV_NativeOpenVINO.so")
 endif()
 
-set(EP_IHVS_ORT_GENAI_LIB "${CMAKE_BINARY_DIR}/IHV/OrtGenAI/bin/$<CONFIG>/IHV_OrtGenAI.dll")
 set(EP_IHVS_ORT_GENAI_RYZENAI_LIB "${CMAKE_BINARY_DIR}/IHV/OrtGenAI-RyzenAI/bin/$<CONFIG>/IHV_OrtGenAI_RyzenAI.dll")
+set(EP_IHVS_ORT_GENAI_AMDGPU_LIB "${CMAKE_BINARY_DIR}/IHV/OrtGenAI-AMDGPU/bin/$<CONFIG>/IHV_OrtGenAI_amdgpu.dll")
 set(EP_IHVS_WIN_ML_LIB "${CMAKE_BINARY_DIR}/IHV/WindowsML/bin/$<CONFIG>/IHV_WindowsML.dll")
 if (IOS)
     set(EP_IHVS_GGML_LIB "${CMAKE_BINARY_DIR}/IHV/GGML/bin/$<CONFIG>/IHV_GGML_EPs.framework")
@@ -739,6 +735,7 @@ set(ASSETS_LIST
 	${CONFIGSCHEMA_JSON}
 	${LLM_INPUT_SCHEMA_JSON}
 	${IMAGE_INPUT_SCHEMA_JSON}
+	${IMG2TXT_INPUT_SCHEMA_JSON}
 	${OUTPUT_RESULTS_SCHEMA_JSON}
 	${DATA_VERIFICATION_JSON}
 	${DATA_VERIFICATION_SCHEMA_JSON}
@@ -756,7 +753,7 @@ include(minizip.cmake)
 
 # Build minizip-ng (and its fetched deps) before the long IHV builds so
 # fetch failures surface early instead of hours into the build.
-foreach(IHV_TARGET IN ITEMS ihv_native_openvino ihv_native_qnn ihv_ort_genai
+foreach(IHV_TARGET IN ITEMS ihv_native_openvino ihv_native_qnn
         ihv_ort_genai_ryzenai ihv_ggml ihv_mlx_source ihv_win_ml ihv_diffusers)
     if(TARGET ${IHV_TARGET})
         add_dependencies(${IHV_TARGET} minizip-ng)
@@ -786,12 +783,12 @@ if(MLPERF_IHV_NATIVE_OPENVINO)
 	list(APPEND ASSETS_LIST ${EP_IHVS_NATIVE_OPENVINO_LIB})
 endif()
 
-if(MLPERF_IHV_ORT_GENAI)
-	list(APPEND ASSETS_LIST ${EP_IHVS_ORT_GENAI_LIB})
-endif()
-
 if(MLPERF_IHV_ORT_GENAI_RYZENAI)
 	list(APPEND ASSETS_LIST ${EP_IHVS_ORT_GENAI_RYZENAI_LIB})
+endif()
+
+if(MLPERF_IHV_ORT_GENAI_AMDGPU)
+	list(APPEND ASSETS_LIST ${EP_IHVS_ORT_GENAI_AMDGPU_LIB})
 endif()
 
 if(MLPERF_IHV_WINDOWSML)
@@ -843,11 +840,11 @@ add_dependencies(assets imageio)
 if(MLPERF_IHV_NATIVE_OPENVINO)
 	add_dependencies(assets ihv_native_openvino)
 endif()
-if(MLPERF_IHV_ORT_GENAI)
-	add_dependencies(assets ihv_ort_genai)
-endif()
 if(MLPERF_IHV_ORT_GENAI_RYZENAI)
 	add_dependencies(assets ihv_ort_genai_ryzenai)
+endif()
+if(MLPERF_IHV_ORT_GENAI_AMDGPU)
+	add_dependencies(assets IHV_OrtGenAI_amdgpu)
 endif()
 if(MLPERF_IHV_WINDOWSML)
 	add_dependencies(assets ihv_win_ml)
@@ -867,6 +864,10 @@ endif()
 
 # Create a static library from the source files
 add_library(${PROJECT_NAME} STATIC ${SOURCES} ${HEADERS})
+target_compile_definitions(${PROJECT_NAME} PUBLIC "MLPERF_ETW_TRACE=$<BOOL:${MLPERF_ETW_TRACE}>")
+if(MLPERF_ETW_TRACE)
+    target_link_libraries(${PROJECT_NAME} advapi32)
+endif()
 add_dependencies(${PROJECT_NAME} tokenizer)
 add_dependencies(${PROJECT_NAME} imageio)
 
@@ -915,8 +916,8 @@ target_include_directories(${PROJECT_NAME} PRIVATE ${MINIZIP_INCLUDE_DIR})
 
 
 target_compile_definitions(${PROJECT_NAME} PUBLIC "WITH_IHV_NATIVE_OPENVINO=$<BOOL:${MLPERF_IHV_NATIVE_OPENVINO}>")
-target_compile_definitions(${PROJECT_NAME} PUBLIC "WITH_IHV_ORT_GENAI=$<BOOL:${MLPERF_IHV_ORT_GENAI}>")
 target_compile_definitions(${PROJECT_NAME} PUBLIC "WITH_IHV_ORT_GENAI_RYZENAI=$<BOOL:${MLPERF_IHV_ORT_GENAI_RYZENAI}>")
+target_compile_definitions(${PROJECT_NAME} PUBLIC "WITH_IHV_ORT_GENAI_AMDGPU=$<BOOL:${MLPERF_IHV_ORT_GENAI_AMDGPU}>")
 target_compile_definitions(${PROJECT_NAME} PUBLIC "WITH_IHV_WIN_ML=$<BOOL:${MLPERF_IHV_WINDOWSML}>")
 target_compile_definitions(${PROJECT_NAME} PUBLIC "WITH_IHV_GGML=$<BOOL:${MLPERF_IHV_GGML}>")
 target_compile_definitions(${PROJECT_NAME} PUBLIC "WITH_IHV_GGML_VULKAN=$<BOOL:${MLPERF_IHV_GGML_VULKAN}>")
@@ -957,7 +958,7 @@ option(MLPERF_SKIP_DOWNLOAD_FOR_UNSUPPORTED_EPS "Ignores model overrides and ep 
 target_compile_definitions(${PROJECT_NAME} PUBLIC "IGNORE_FILES_FROM_DISABLED_EPS=$<BOOL:${MLPERF_SKIP_DOWNLOAD_FOR_UNSUPPORTED_EPS}>")
 
 # URL of the bundled portable Python zip used by agentic scenarios.
-set(_portable_python_base_url "https://client.mlcommons-storage.org/deps/2.0/scenario_files/agentic/python")
+set(_portable_python_base_url "https://client.mlcommons-storage.org/deps/2.5/scenario_files/agentic/python")
 set(_portable_python_version "3.13.13")
 if(WIN32)
     if(CMAKE_GENERATOR_PLATFORM MATCHES "x64")
@@ -970,6 +971,8 @@ elseif(APPLE AND NOT IOS)
 elseif(UNIX AND NOT APPLE)
     if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64")
         set(_portable_python_url "${_portable_python_base_url}/python-${_portable_python_version}-linux-x64.zip")
+    elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64")
+        set(_portable_python_url "${_portable_python_base_url}/python-${_portable_python_version}-linux-arm64.zip")
     else()
         set(_portable_python_url "")
     endif()

@@ -1,0 +1,18 @@
+{
+  "graphs": [
+    "model.onnx"
+  ],
+  "weights": {
+    "model.onnx.data": {
+      "bytes": 5158043646
+    }
+  },
+  "metadata": [
+    "chat_template.jinja",
+    "genai_config.json",
+    "merges.txt",
+    "tokenizer.json",
+    "tokenizer_config.json",
+    "vocab.json"
+  ]
+}

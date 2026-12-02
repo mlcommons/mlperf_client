@@ -24,7 +24,7 @@ void ExecutionProgressWidget::setup_ui() {
 
 #if defined(Q_OS_WIN) || (defined(Q_OS_MACOS))
   m_hide_counters_button = new ToggleButton(true, this);
-  m_hide_counters_label = new QLabel("Hide Counters", this);
+  m_hide_counters_label = new QLabel("Show Logs", this);
   m_hide_counters_label->setProperty("class", "medium_normal_label");
   QHBoxLayout *hide_counters_layout = new QHBoxLayout();
   hide_counters_layout->addStretch();
@@ -129,9 +129,10 @@ int ExecutionProgressWidget::AddEPProgressWidget(const QString &name,
                                                  const QString &icon_path,
                                                  const QString &long_name,
                                                  const QString &model_name,
-                                                 bool is_agentic) {
+                                                 const QString &scenario_kind,
+                                                 const QStringList &tasks) {
   auto ep_widget = new EPProgressWidget(name, description, icon_path, long_name,
-                                        model_name, is_agentic, this);
+                                        model_name, scenario_kind, tasks, this);
   m_ep_widgets.append(ep_widget);
   m_ep_layout->insertWidget(m_ep_layout->count() - 1, ep_widget);
   ep_widget->SetTransparent(m_ep_widgets.size() % 2 == 0);
@@ -171,9 +172,10 @@ void ExecutionProgressWidget::AddEP(const QString &name,
                                     const QString &device_type,
                                     const QString &long_name,
                                     const QString &model_name,
-                                    bool is_agentic) {
+                                    const QString &scenario_kind,
+                                    const QStringList &tasks) {
   AddEPProgressWidget(name, description, gui::utils::GetDeviceIcon(device_type),
-                      long_name, model_name, is_agentic);
+                      long_name, model_name, scenario_kind, tasks);
 }
 
 void ExecutionProgressWidget::SetTaskName(const QString &name) {

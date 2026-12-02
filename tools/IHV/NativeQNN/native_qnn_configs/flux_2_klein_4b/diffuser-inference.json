@@ -1,0 +1,48 @@
+{
+  "diffuser": {
+    "version": 1,
+    "scheduler": {
+      "version": 1,
+      "path": "${MODEL_FOLDER}/scheduler.json"
+    },
+    "engine": {
+      "version": 1,
+      "type": "inference",
+      "model-type": "diffuser",
+      "backend": {
+        "version": 1,
+        "type": "QnnHtp",
+        "QnnHtp": {
+          "version": 1,
+          "use-mmap": true,
+          "spill-fill-bufsize": 0,
+          "mmap-budget": 0,
+          "poll": true,
+          "cpu-mask": "0xe0",
+          "allow-async-init": true,
+          "enable-graph-switching": false
+        },
+        "extensions": "${MODEL_FOLDER}/htp_backend_ext_config_npu.json"
+      },
+      "model": {
+        "version": 1,
+        "type": "binary",
+        "binary": {
+          "version": 1,
+          "ctx-bins": [
+            "${MODEL_FOLDER}/flux-2-klein-4b/fusion_node.serialized.bin",
+            "${MODEL_FOLDER}/flux-2-klein-4b/transformer_1_of_3.serialized.bin",
+            "${MODEL_FOLDER}/flux-2-klein-4b/transformer_2_of_3.serialized.bin",
+            "${MODEL_FOLDER}/flux-2-klein-4b/transformer_3_of_3.serialized.bin"
+          ]
+        }
+      },
+      "inference-config": {
+        "num-inference-steps": 4,
+        "enable-cfg": false,
+        "random-seed": 0,
+        "progress-marker": true
+      }
+    }
+  }
+}

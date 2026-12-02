@@ -280,22 +280,19 @@ ImageInference::Result ImageInference::Run(const std::string& prompt_json,
 
   SetErrorMessage("");
 
-  std::vector<uint8_t> pixels;
-  if (io_data.output != nullptr && io_data.output_size > 0) {
-    const auto* src = static_cast<const uint8_t*>(io_data.output);
-    pixels.assign(src, src + io_data.output_size);
-  }
+  const auto* pixels = static_cast<const uint8_t*>(io_data.output);
+  const size_t pixels_size = pixels != nullptr ? io_data.output_size : 0;
 
   const size_t bytes_per_image =
       static_cast<size_t>(width) * static_cast<size_t>(height) * 3;
   uint32_t num_generated_images = 0;
-  if (bytes_per_image > 0 && !pixels.empty()) {
-    num_generated_images =
-        static_cast<uint32_t>(pixels.size() / bytes_per_image);
+  if (bytes_per_image > 0 && pixels_size > 0) {
+    num_generated_images = static_cast<uint32_t>(pixels_size / bytes_per_image);
   }
 
   return Result{
-      .pixel_data = std::move(pixels),
+      .pixels = pixels,
+      .pixels_size = pixels_size,
       .width = width,
       .height = height,
       .num_generated_images = num_generated_images,

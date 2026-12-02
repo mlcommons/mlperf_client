@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <mutex>
+#include <stdexcept>
 #include <string_view>
 
 #include "inference_package_manifest.h"
@@ -54,6 +55,23 @@ void PinSelfDylib() {
   }
 #endif
 }
+
+#if !defined(_WIN32) && !defined(__APPLE__)
+void PromoteLibPythonSymbols(const fs::path& python_home) {
+  const std::string lib_name = "libpython" + std::to_string(PY_MAJOR_VERSION) +
+                               "." + std::to_string(PY_MINOR_VERSION) +
+                               ".so.1.0";
+  const fs::path lib_python = python_home.parent_path() / lib_name;
+  dlerror();
+  void* h = dlopen(lib_python.c_str(), RTLD_NOW | RTLD_GLOBAL | RTLD_NODELETE);
+  if (h == nullptr) {
+    const char* error = dlerror();
+    throw std::runtime_error("Unable to promote " + lib_python.string() +
+                             " into the global symbol scope: " +
+                             (error != nullptr ? error : "unknown dlopen error"));
+  }
+}
+#endif
 }  // namespace
 
 namespace cil {
@@ -131,6 +149,12 @@ bool PythonBridge::InitInterpreter(const std::string& backend) {
       logger_(3, error_message_);
       return false;
     }
+
+#if !defined(_WIN32) && !defined(__APPLE__)
+    // NumPy, PyTorch, and other extension modules resolve Python C API
+    // symbols from the process-global namespace on Linux.
+    PromoteLibPythonSymbols(python_home);
+#endif
 
 #ifdef _WIN32
     fs::path stdlib_dir = python_home / "Lib";
@@ -249,7 +273,8 @@ bool PythonBridge::LoadPipeline(
     const std::string& quantization,
     const std::map<std::string, std::string>& component_files,
     const std::string& pipeline_class, const std::string& hf_base_id,
-    const std::string& optimizations_json) {
+    const std::string& optimizations_json,
+    const std::string& image_config_json) {
   if (!InitInterpreter(backend)) return false;
   py::gil_scoped_acquire gil;
   if (!EnsurePackageInstalled()) return false;
@@ -257,15 +282,29 @@ bool PythonBridge::LoadPipeline(
   try {
     py::module_ mod = py::module_::import("diffusers_inference");
     py::object pipe = mod.attr("ImageInference")();
-    pipe.attr("load")(model_path, backend, device_id, model_base_name, gpu_mode,
-                      quantization, component_files, pipeline_class, hf_base_id,
-                      optimizations_json);
+    py::object warmup = pipe.attr("load")(
+        model_path, backend, device_id, model_base_name, gpu_mode, quantization,
+        component_files, pipeline_class, hf_base_id, optimizations_json,
+        py::arg("image_config") = image_config_json);
 
     py::module_ main = py::module_::import("__main__");
     main.attr("_pipeline") = pipe;
 
     initialized_ = true;
     logger_(0, "Diffusers pipeline loaded");
+    if (py::isinstance<py::dict>(warmup)) {
+      auto info = warmup.cast<py::dict>();
+      if (info.contains("error")) {
+        logger_(1, "Diffusers warm-up at load failed, continuing without it: " +
+                       py::str(info["error"]).cast<std::string>());
+      } else {
+        logger_(0, "Diffusers warm-up at load: " +
+                       py::str(info["width"]).cast<std::string>() + "x" +
+                       py::str(info["height"]).cast<std::string>() +
+                       ", batch " + py::str(info["batch"]).cast<std::string>() +
+                       ", " + py::str(info["ms"]).cast<std::string>() + " ms");
+      }
+    }
     return true;
   } catch (const py::error_already_set& e) {
     error_message_ = std::string("LoadPipeline failed: ") + e.what();

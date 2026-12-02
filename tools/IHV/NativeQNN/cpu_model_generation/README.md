@@ -12,13 +12,13 @@ Single-script Linux equivalent of `cpu_model_generation/`. One `run.sh` does eve
 
 ```bash
 ./run.sh phi4-mini      # default
-./run.sh phi4
 ./run.sh llama3
+./run.sh qwen3
 ```
 
 ## What it does
 
-1. Downloads the QAIRT SDK (`v2.46.0.260424`) into `./qairt/` if missing
+1. Downloads the QAIRT SDK (`v2.51.200.261021`) into `./qairt/` if missing
 2. Creates a Python 3.10 venv in `./venv/` and installs `requests tqdm numpy sentencepiece cmake`
 3. Sources `qairt/<version>/bin/envsetup.sh`
 4. Runs `qairt/<version>/bin/check-linux-dependency.sh`
@@ -30,6 +30,6 @@ Output: `./<model>_cpu.bin` in this directory.
 
 ## Overrides
 
-- `QAIRT_VERSION=2.46.0.260424`
+- `QAIRT_VERSION=2.51.200.261021`
 - `QAIRT_URL=<custom zip URL>`
 - `PYTHON_BIN=python3.10`

@@ -33,8 +33,10 @@
 #include <filesystem>
 #include <iostream>
 #include <nlohmann/json.hpp>
+#include <sstream>
 #include <string>
 #include <thread>
+#include <tuple>
 #include <vector>
 
 #include "../CIL/version.h"  // NOLINT
@@ -110,18 +112,20 @@ void generate_command_options(CommandParser& command_parser) {
       "Controls file download behavior. 'forced' force download of all files "
       "needed even if they exist;'prompt' checks files and asks to download if "
       "missing;'skip_all' skips download and errors if files are "
-      "missing;'deps_only' download the dependencies only and exit;'normal' "
+      "missing;'skip_ep' downloads files normally except EP dependencies, and "
+      "errors if those are missing;'deps_only' download the dependencies only "
+      "and exit;'normal' "
       "download only the missing files or updated files.",
 
       false);
 
   download_behaviour_option.SetDefaultValue("normal");
   download_behaviour_option.SetCustomErrorMessage(
-      "You must provide either forced, prompt , skip_all, deps_only, or "
-      "normal.");
+      "You must provide either forced, prompt , skip_all, skip_ep, "
+      "deps_only, or normal.");
   command_parser.AddEnumOption(
       download_behaviour_option,
-      {"forced", "prompt", "skip_all", "deps_only", "normal"});
+      {"forced", "prompt", "skip_all", "skip_ep", "deps_only", "normal"});
 
   // Add prompts option
   CommandOption prompts_option(
@@ -200,6 +204,18 @@ void generate_command_options(CommandParser& command_parser) {
       {"all", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"});
   command_parser.AddOption(device_id_override_option);
 
+  CommandOption ep_param_option(
+      "ep-param", '\0',
+      "Add or override execution provider config parameters, as a "
+      "comma-separated list of [EPName.]key=value. Without the EPName prefix "
+      "the parameter applies to every EP. Values must be JSON scalars without "
+      "commas; values that are not valid JSON are used as strings. Marks the "
+      "configuration as not tested by MLCommons. Example: "
+      "WindowsML.skip_catalog=true",
+      false);
+  ep_param_option.SetOptionTypeHint("params");
+  command_parser.AddOption(ep_param_option);
+
   CommandOption skip_failed_prompts_option(
       "skip-failed-prompts", 's',
       "Skip failed prompts during the execution of the application. If set to "
@@ -239,6 +255,7 @@ void generate_command_options(CommandParser& command_parser) {
       "python-path",
       "enumerate-devices",
       "device-id",
+      "ep-param",
       "pause",
       "list-models",
       "list-scenarios",
@@ -508,9 +525,31 @@ int main(int argc, char* argv[]) {
     csv_export_path = option.value();
     LOG4CXX_INFO(loggerMain, "CSV export enabled: " << csv_export_path);
   }
+  std::vector<cli::SystemController::EPParam> ep_params;
+  if (auto option = command_parser["ep-param"]; option.has_value()) {
+    std::stringstream entries(option.value());
+    std::string entry;
+    while (std::getline(entries, entry, ',')) {
+      const auto equals = entry.find('=');
+      const auto dot = entry.find('.');
+      const bool scoped = dot < equals;
+      const auto key_begin = scoped ? dot + 1 : 0;
+      if (equals == std::string::npos || equals == key_begin || dot == 0) {
+        LOG4CXX_ERROR(loggerMain, "Invalid --ep-param entry \""
+                                      << entry
+                                      << "\", expected [EPName.]key=value");
+        return 1;
+      }
+      ep_params.emplace_back(scoped ? entry.substr(0, dot) : std::string(),
+                             entry.substr(key_begin, equals - key_begin),
+                             entry.substr(equals + 1));
+    }
+  }
+
   cli::SystemController controller(config_path, unpacker, output_dir, data_dir,
                                    skip_failed_prompts);
   controller.SetCSVExportPath(csv_export_path);
+  controller.SetEPParams(ep_params);
   LOG4CXX_INFO(loggerMain, "Configuring scenarios...\n");
   if (!controller.Config(temp_dir_overriden)) {
     LOG4CXX_ERROR(loggerMain, "Failed to configure scenarios, aborting...");
@@ -547,6 +586,9 @@ int main(int argc, char* argv[]) {
     }
   }
 
+  controller.LogConfigVerificationStatus();
+  controller.LogOptimizationsStatus();
+
   auto logger = [](cli::SystemController::LogLevel log_level,
                    const std::string& message) {
     using enum cli::SystemController::LogLevel;
@@ -563,7 +605,8 @@ int main(int argc, char* argv[]) {
     }
   };
 
-  controller.Run(logger, enumerate_only, device_id);
+  const bool controller_success =
+      controller.Run(logger, enumerate_only, device_id);
 
   log4cxx::LogManager::shutdown();
   std::string pause_option_value =
@@ -573,5 +616,5 @@ int main(int argc, char* argv[]) {
     getchar();  // Wait for a key press
   }
 
-  return 0;
+  return !controller_success;
 }

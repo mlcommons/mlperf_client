@@ -9,6 +9,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <future>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -41,6 +42,8 @@ class API_Handler::IPC {
     kLog = 101,
     kToken = 102,
     kImageStep = 103,
+    kResultBinary = 104,  // [u32 json size][json][raw output bytes]
+    kResendImage = 105,   // parent could not map the image: send it as binary
 
     kCanBeLoaded = 200,
     kSetup = 201,
@@ -51,6 +54,7 @@ class API_Handler::IPC {
     kReset = 206,
     kDeinit = 207,
     kRelease = 208,
+    kQueryDeviceSupport = 209,
   };
 
   struct MessageHeader {
@@ -60,9 +64,45 @@ class API_Handler::IPC {
     uint32_t payload_size;
   };
 
+  static int64_t NowNs();
   static uint64_t GenerateToken();
   static std::string TokenToString(uint64_t token);
   static uint64_t StringToToken(const std::string& str);
+
+  // Shared memory carrying image output from the IHV subprocess to the
+  // parent. The subprocess creates and writes it; the parent maps it
+  // read-only. POSIX: the name is unlinked at creation and the descriptor is
+  // passed over the response socket, so nothing outlives the processes.
+  // Windows: a named mapping in the session namespace, gone with its handles.
+  class SharedBuffer {
+   public:
+    static std::unique_ptr<SharedBuffer> Create(uint64_t token,
+                                                uint32_t generation,
+                                                size_t size);
+    // Maps the whole object; size() is its real size, not a claimed one.
+    // POSIX takes ownership of `handle` (a received descriptor); Windows opens
+    // `name`.
+    static std::unique_ptr<SharedBuffer> OpenReadOnly(const std::string& name,
+                                                      intptr_t handle);
+
+    ~SharedBuffer();
+    SharedBuffer(const SharedBuffer&) = delete;
+    SharedBuffer& operator=(const SharedBuffer&) = delete;
+
+    uint8_t* data() const { return data_; }
+    size_t size() const { return size_; }
+    const std::string& name() const { return name_; }
+    // POSIX: the descriptor to hand to the parent.
+    intptr_t handle() const { return handle_; }
+
+   private:
+    SharedBuffer() = default;
+
+    std::string name_;
+    uint8_t* data_ = nullptr;
+    size_t size_ = 0;
+    intptr_t handle_ = -1;
+  };
 
  protected:
   // Identifies one of the three IPC channels; the platform layer maps it to
@@ -76,8 +116,13 @@ class API_Handler::IPC {
   virtual ~IPC();
 
   // Transport primitives - defined per platform.
+  // `attach` (POSIX): a descriptor sent with the message (SCM_RIGHTS).
   bool WriteMessage(Channel channel, MessageType message_type,
-                    std::span<const std::byte> payload = {}) const;
+                    std::span<const std::byte> payload = {},
+                    intptr_t attach = -1) const;
+  // Descriptor that arrived with the last read message, or -1; the caller
+  // owns it.
+  intptr_t TakeReceivedHandle() const;
   std::optional<std::pair<MessageType, nlohmann::json>> ReadMessage(
       Channel channel, int timeout_ms);
 
@@ -88,6 +133,10 @@ class API_Handler::IPC {
 
   uint64_t token_ = 0;
   std::unique_ptr<Impl> impl_;
+
+  // Steady-clock time at which the last ReadMessage() had all bytes in hand,
+  // before parsing.
+  int64_t last_read_ns_ = 0;
 };
 
 // Runs in the parent process: spawns the IHV subprocess and drives it.
@@ -114,6 +163,11 @@ class API_Handler::Server : public API_Handler::IPC {
       const nlohmann::json& response, const std::string& operation,
       API_Handler::LogLevel level = API_Handler::LogLevel::kError);
 
+  // Points io_data.output at the image the subprocess returned (shared memory
+  // or binary frame). The view stays valid until the next Infer().
+  bool TakeImageOutput(nlohmann::json& response, API_IHV_IO_Data_t& io_data,
+                       int64_t parsed_ns);
+
   uint64_t GetToken() const { return token_; }
 
  private:
@@ -128,6 +182,8 @@ class API_Handler::Server : public API_Handler::IPC {
   bool WaitForClientConnection(int timeout_ms);
   void StopProcess();
   void LogReaderThread();
+  // Wakes a LogReaderThread blocked on the log channel so Stop() can join it.
+  void CancelLogRead();
   void StdoutReaderThread();
 
   // Parses one framed kLog message and forwards it to the logger.
@@ -137,6 +193,7 @@ class API_Handler::Server : public API_Handler::IPC {
   std::string& ihv_errors_;
   std::atomic<bool> running_{false};
   std::thread log_reader_thread_;
+  std::future<void> log_reader_done_;
   std::thread stdout_reader_thread_;
   std::atomic<bool> stop_log_reader_{false};
 
@@ -145,6 +202,10 @@ class API_Handler::Server : public API_Handler::IPC {
   std::vector<uint8_t> device_list_storage_;
   std::vector<uint32_t> infer_output_buffer_;
   std::vector<uint8_t> infer_output_bytes_;
+
+  std::unique_ptr<SharedBuffer> image_output_shm_;
+  uint32_t image_output_generation_ = 0;
+  bool image_shm_failed_ = false;
 };
 
 // Runs in the spawned subprocess: connects back to the parent and executes
@@ -167,6 +228,11 @@ class API_Handler::Client : public API_Handler::IPC {
   void SendToken(uint32_t token) const;
   void SendImageStep(uint32_t phase, uint32_t step,
                      uint32_t total_steps) const;
+  void SendImageResult(bool success, nlohmann::json data,
+                       const API_IHV_IO_Data_t& io_data,
+                       const std::string& prompt, int64_t ihv_return_ns);
+  void SendBinaryImage(nlohmann::json data, const uint8_t* image,
+                       size_t size) const;
 
   static void TokenCallback(void* object, uint32_t token) {
     assert(object != nullptr);
@@ -206,6 +272,15 @@ class API_Handler::Client : public API_Handler::IPC {
   std::string deps_dir_;
   nlohmann::json ep_settings_;
   std::string device_type_;
+
+  std::unique_ptr<SharedBuffer> image_output_shm_;
+  uint32_t image_output_generation_ = 0;
+  uint32_t image_output_sent_generation_ = 0;
+  bool image_shm_unavailable_ = false;
+  // Last image output, valid until the IHV's Reset(); re-sent as a binary
+  // frame when the parent cannot map shared memory.
+  const uint8_t* last_image_ = nullptr;
+  size_t last_image_size_ = 0;
 };
 
 }  // namespace cil

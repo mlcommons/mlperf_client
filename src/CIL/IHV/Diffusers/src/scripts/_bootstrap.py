@@ -2,6 +2,7 @@
 
 import importlib.abc
 import importlib.util
+import linecache
 import sys
 
 
@@ -17,6 +18,18 @@ class _MemoryLoader(importlib.abc.Loader):
     def exec_module(self, module):
         module.__file__ = f"<embedded:{self.name}>"
         module.__loader__ = self
+        # Embedded modules have no file on disk, so inspect.getsource() /
+        # findsource() raise "could not get source code" for them. JIT
+        # compilers that parse the Python source of a kernel need it (cuTile
+        # does, for the FP8 text encoder matmul in opts/nvidia_quantize.py).
+        # Register the source in linecache under the module's <embedded:...>
+        # name; mtime None marks it as file-less so checkcache() keeps it.
+        # The C++ bridge passes sources as bytes, hence the decode.
+        text = self.source
+        if isinstance(text, bytes):
+            text = importlib.util.decode_source(text)
+        linecache.cache[module.__file__] = (
+            len(text), None, text.splitlines(True), module.__file__)
         if self._code is None:
             self._code = compile(self.source, module.__file__, "exec")
         exec(self._code, module.__dict__)

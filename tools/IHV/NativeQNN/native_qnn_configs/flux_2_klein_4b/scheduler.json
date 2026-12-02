@@ -1,0 +1,14 @@
+{
+  "_class_name": "FlowMatchEulerDiscreteScheduler",
+  "num_train_timesteps": 1000,
+  "use_dynamic_shifting": true,
+  "image_seq_len": 4096,
+  "timestep_format": "sigma",
+  "empirical_mu_coefficients": {
+    "a1": 8.73809524e-05,
+    "b1": 1.89833333,
+    "a2": 0.00016927,
+    "b2": 0.45666666,
+    "threshold": 4300
+  }
+}

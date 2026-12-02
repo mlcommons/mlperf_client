@@ -34,8 +34,17 @@ class BaseInference : public cil::infer::BaseInferenceCommon {
 
   virtual ~BaseInference() = default;
 
+  const API_IHV_DeviceList_t* const EnumerateDevices() override;
+
+  const NativeQnnExecutionProviderSettings& GetEPSettings() const {
+    return ep_settings_;
+  }
+
  protected:
   const NativeQnnExecutionProviderSettings ep_settings_;
+
+ private:
+  DeviceListPtr device_list_;
 
 };
 }  // namespace infer

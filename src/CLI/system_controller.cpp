@@ -6,9 +6,12 @@
 #include <fstream>
 #include <iostream>
 #include <nlohmann/json.hpp>
+#include <stdexcept>
 
 #include "benchmark/runner.h"
 #include "benchmark_logger.h"
+#include "benchmark_result.h"
+#include "common/json_schema.h"
 #include "ep_dependencies_manager.h"
 #include "execution_config.h"
 #include "execution_provider.h"
@@ -50,8 +53,7 @@ bool SystemController::Config(bool temp_dir_overriden) {
     return false;
   }
 
-  std::string config_schema_path;
-  if (!unpacker_->UnpackAsset(kConfigSchema, config_schema_path)) {
+  if (!unpacker_->UnpackAsset(kConfigSchema, config_schema_path_)) {
     LOG4CXX_ERROR(loggerSystemController,
                   "Failed to unpack config schema, aborting...");
     return false;
@@ -68,7 +70,7 @@ bool SystemController::Config(bool temp_dir_overriden) {
 
   config_ = std::make_unique<cil::ExecutionConfig>();
   bool json_loaded =
-      config_->ValidateAndParse(json_config_path_, config_schema_path,
+      config_->ValidateAndParse(json_config_path_, config_schema_path_,
                                 {{"", config_verification_file_path}});
 
   if (!json_loaded) {
@@ -77,11 +79,24 @@ bool SystemController::Config(bool temp_dir_overriden) {
     return false;
   }
 
-  if (config_->IsConfigVerified()) {
-    LOG4CXX_INFO(loggerSystemController, "Configuration tested by MLCommons");
-  } else {
-    LOG4CXX_WARN(loggerSystemController,
-                 "Configuration NOT tested by MLCommons");
+  for (const auto& [ep_name, key, value] : ep_params_) {
+    const auto qualified_key = ep_name.empty() ? key : ep_name + "." + key;
+    try {
+      if (!SetEPParam(ep_name, key, value)) {
+        LOG4CXX_ERROR(loggerSystemController, "--ep-param EP \""
+                                                  << ep_name
+                                                  << "\" matches no EP in the "
+                                                     "config, aborting...");
+        return false;
+      }
+    } catch (const std::invalid_argument& error) {
+      LOG4CXX_ERROR(loggerSystemController, "Invalid --ep-param \""
+                                                << qualified_key
+                                                << "\": " << error.what());
+      return false;
+    }
+    LOG4CXX_INFO(loggerSystemController, "EP parameter override used: "
+                                             << qualified_key << "=" << value);
   }
 
   if (!temp_dir_overriden && !config_->GetSystemConfig().IsTempPathCorrect()) {
@@ -123,15 +138,20 @@ bool SystemController::Config(bool temp_dir_overriden) {
       eps_dependencies_configs;
   bool has_llm_scenario = false;
   bool has_image_scenario = false;
+  bool has_img2txt_scenario = false;
   for (const auto& scenario : config_->GetScenarios()) {
     const auto& scenario_name = scenario.GetName();
     has_llm_scenario =
         has_llm_scenario || cil::BenchmarkRunner::IsLLMScenario(scenario_name);
     has_image_scenario = has_image_scenario ||
                          cil::BenchmarkRunner::IsImageScenario(scenario_name);
+    has_img2txt_scenario =
+        has_img2txt_scenario ||
+        cil::BenchmarkRunner::IsImg2TxtScenario(scenario_name);
 
     if (!cil::BenchmarkRunner::IsLLMScenario(scenario_name) &&
-        !cil::BenchmarkRunner::IsImageScenario(scenario_name)) {
+        !cil::BenchmarkRunner::IsImageScenario(scenario_name) &&
+        !cil::BenchmarkRunner::IsImg2TxtScenario(scenario_name)) {
       LOG4CXX_ERROR(loggerSystemController,
                     "Scenario name \""
                         << scenario_name
@@ -210,6 +230,14 @@ bool SystemController::Config(bool temp_dir_overriden) {
     return false;
   }
 
+  if (has_img2txt_scenario &&
+      !unpacker_->UnpackAsset(kImg2TxtInputFileSchema,
+                              img2txt_input_file_schema_path_)) {
+    LOG4CXX_ERROR(loggerSystemController,
+                  "Failed to unpack img2txt input file schema, aborting...");
+    return false;
+  }
+
   auto ep_dependencies_config_path =
       config_->GetSystemConfig().GetEPDependenciesConfigPath();
   if (ep_dependencies_config_path.empty() &&
@@ -245,6 +273,24 @@ bool SystemController::Config(bool temp_dir_overriden) {
     return false;
   }
   return true;
+}
+
+void SystemController::LogConfigVerificationStatus() const {
+  if (config_->IsConfigVerified()) {
+    LOG4CXX_INFO(loggerSystemController, "Configuration tested by MLCommons");
+  } else {
+    LOG4CXX_WARN(loggerSystemController,
+                 "Configuration NOT tested by MLCommons");
+  }
+}
+
+void SystemController::LogOptimizationsStatus() const {
+  for (const auto& scenario : config_->GetScenarios()) {
+    LOG4CXX_INFO(loggerSystemController,
+                 "Optimizations ("
+                     << scenario.GetDisplayName() << "): "
+                     << cil::FormatOptimizations(scenario.GetOptimizations()));
+  }
 }
 
 void SystemController::DisplayResultsStage(
@@ -290,8 +336,50 @@ void SystemController::SetCSVExportPath(const std::string& csv_path) {
   csv_export_path_ = csv_path;
 }
 
+void SystemController::SetEPParams(const std::vector<EPParam>& ep_params) {
+  ep_params_ = ep_params;
+}
+
 void SystemController::SetSystemPythonPath(const std::string& python_path) {
   config_->GetSystemConfig().SetPythonPath(python_path);
+}
+
+bool SystemController::SetEPParam(const std::string& ep_name,
+                                  const std::string& key,
+                                  const std::string& value) {
+  auto parsed = nlohmann::json::parse(value, nullptr, false);
+  if (parsed.is_discarded()) parsed = value;
+  if (parsed.is_structured()) {
+    throw std::invalid_argument("arrays and objects are not supported");
+  }
+
+  nlohmann::json raw_config;
+  std::ifstream(json_config_path_) >> raw_config;
+  for (auto& scenario : raw_config.at("Scenarios")) {
+    for (auto& ep : scenario.at("ExecutionProviders")) {
+      if (ep_name.empty() || ep.value("Name", "") == ep_name)
+        ep["Config"][key] = parsed;
+    }
+  }
+  if (const auto error =
+          cil::ValidateJSONSchema(config_schema_path_, raw_config);
+      !error.empty()) {
+    throw std::invalid_argument(error);
+  }
+
+  bool matched = false;
+  for (auto& scenario : config_->GetScenarios()) {
+    const auto& eps = scenario.GetExecutionProviders();
+    for (int i = 0; i < static_cast<int>(eps.size()); ++i) {
+      if (!ep_name.empty() && eps[i].GetName() != ep_name) continue;
+      auto ep_config = eps[i].GetConfig();
+      ep_config[key] = parsed;
+      scenario.SetExecutionProviderConfig(i, ep_config);
+      matched = true;
+    }
+  }
+  if (matched) config_->SetConfigVerified(false);
+  return matched;
 }
 
 bool SystemController::Run(const Logger& logger, bool enumerate_devices,
@@ -318,6 +406,7 @@ bool SystemController::Run(const Logger& logger, bool enumerate_devices,
       data_verification_file_schema_path_;
   params.input_file_schema_path = input_file_schema_path_;
   params.image_input_file_schema_path = image_input_file_schema_path_;
+  params.img2txt_input_file_schema_path = img2txt_input_file_schema_path_;
   params.skip_failed_prompts = skip_failed_prompts_;
 
   try {

@@ -2,9 +2,7 @@
 
 #include <log4cxx/logger.h>
 
-#include <algorithm>
 #include <array>
-#include <cctype>
 #include <chrono>
 #include <cstddef>
 #include <cstdio>
@@ -34,6 +32,18 @@ using MillisecDuration = cil::infer::LLMInference::MillisecDuration;
 namespace {
 
 constexpr std::string_view kSandboxDirectory = "tools_sandbox";
+
+// Keeps tool dependencies (ONNX Runtime, Hugging Face Hub) from sending
+// telemetry.
+#ifdef _WIN32
+constexpr std::string_view kExecuteEnvPrefix =
+    "set \"ORT_DISABLE_TELEMETRY=1\"&& set \"HF_HUB_DISABLE_TELEMETRY=1\"&& "
+    "set \"DO_NOT_TRACK=1\"&& ";
+#else
+constexpr std::string_view kExecuteEnvPrefix =
+    "export ORT_DISABLE_TELEMETRY=1 HF_HUB_DISABLE_TELEMETRY=1 "
+    "DO_NOT_TRACK=1 && ";
+#endif
 
 const std::unordered_map<std::string, json> kToolInputSchemas = {
     {"read", json::parse(R"({
@@ -477,15 +487,15 @@ ToolResult ToolExecute(const json& input, const fs::path& sandbox_dir,
   const std::string cwd =
       input.value("cwd", sandbox_dir.parent_path().string());
 
-  std::string full_cmd;
+  std::string full_cmd(kExecuteEnvPrefix);
   if (!cwd.empty()) {
 #ifdef _WIN32
-    full_cmd = "cd /d \"" + cwd + "\" && " + command;
+    full_cmd += "cd /d \"" + cwd + "\" && " + command;
 #else
-    full_cmd = "cd \"" + cwd + "\" && " + command;
+    full_cmd += "cd \"" + cwd + "\" && " + command;
 #endif
   } else {
-    full_cmd = command;
+    full_cmd += command;
   }
   full_cmd += " 2>&1";
 
@@ -561,8 +571,7 @@ std::vector<cil::infer::ToolDispatchResult> cil::infer::RunTools(
       break;
     }
 
-    ToolDispatchResult dispatch =
-        DispatchTool(block, sandbox_dir, log);
+    ToolDispatchResult dispatch = DispatchTool(block, sandbox_dir, log);
     LOG4CXX_DEBUG(
         log, "Tool " << name << " result: " << dispatch.result.json_result);
     const bool failed = !dispatch.result.success;

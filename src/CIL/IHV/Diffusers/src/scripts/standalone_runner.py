@@ -187,7 +187,7 @@ def main(argv=None):
     steps = int(img_cfg.get("num_inference_steps", 4))
     guidance_scale = float(img_cfg.get("guidance_scale", 0.0))
     seed = int(img_cfg.get("seed", 42))
-    num_images_per_prompt = int(img_cfg.get("num_images_per_prompt", 4))
+    num_images_per_prompt = int(img_cfg.get("num_images_per_prompt", 1))
     seeds = [int(s) for s in (img_cfg.get("seeds") or [seed])]
 
     iterations = int(cfg.get("Iterations", 1))

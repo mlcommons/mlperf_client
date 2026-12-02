@@ -27,13 +27,18 @@ public func loadWeights(
     }
 
     // per-model cleanup
-    weights = model.sanitize(weights: weights)
+    weights = (model as? VisionLanguageModel)?.sanitize(weights: weights)
+        ?? model.sanitize(weights: weights)
 
-    // quantize if needed
+    // quantize if needed; bits come from the packed shapes since layers may
+    // override the global setting (e.g. 8-bit MoE routers)
     if let quantization {
-        quantize(model: model, groupSize: quantization.groupSize, bits: quantization.bits) {
-            path, module in
-            weights["\(path).scales"] != nil
+        let groupSize = quantization.groupSize
+        quantize(model: model) { path, module in
+            guard let scales = weights["\(path).scales"], let weight = weights["\(path).weight"]
+            else { return nil }
+            let bits = weight.dim(-1) * 32 / (scales.dim(-1) * groupSize)
+            return (groupSize, bits, .affine)
         }
     }
 

@@ -92,6 +92,9 @@ python .\tools\accuracy\ifeval\run_ifeval_benchmark.py `
 ```
 
 The `--result-only` mode scores against the full canonical IFEval dataset bundled with the harness, not just the prompts present in the source runs. Any prompt that is still missing after merging remains an empty response in the final report.
+For a reduced run, keep `IFEvalDataPath` and `--canonical-data-path` pointed at
+the reduced file and add `-t tinyifeval` to `ifeval_runner.py`. Omitting `-t`
+(or using `-t ifeval`) keeps the normal configured dataset behavior.
 When you pass several source runs, list the older or broader batch first and the newer recovery run later so the later responses can overwrite earlier empty or conflicting entries.
 The report now includes both views:
 
@@ -101,7 +104,13 @@ The report now includes both views:
 
 ## Chat Framing
 
-There are no per-model branches in the harness. Chat templating is driven by the `PromptFormat` config field: `auto` applies the model's own chat template through the tokenizer, `raw` passes the prompt text through unchanged, and `app` delegates templating to the MLPerf client. See `PromptFormat` and `EnableThinking` under [Config Fields](#config-fields).
+There are no per-model wrappers. Chat framing is controlled by `PromptFormat` (see the configuration section below):
+
+- `auto` applies the chat template shipped in the model's `tokenizer.zip` (downloaded from the run config's `TokenizerPath`).
+- `app` leaves templating to the MLPerf client at inference time.
+- `raw` sends the prompt text unchanged.
+
+EOS handling comes from the same tokenizer, so any supported model (Qwen 3 8B, Phi 4 Mini Instruct, Llama 3.1 8B Instruct) works without code changes.
 
 ## Repository Layout
 
@@ -216,7 +225,7 @@ Example config (paths inside the JSON are resolved relative to the config file l
     "IFEvalGroupBy": "fixed",
     "PromptsPerMLPerfJob": 5,
     "PromptFormat": "auto",
-    "RunConfigPath": "data/configs/vendors_default/llm/Llama3.1/NVIDIA_llamacpp-CUDA_GPU.json",
+    "RunConfigPath": "data/configs/vendors_default/llm/qwen3/NVIDIA_llamacpp-CUDA_GPU.json",
     "InputConfigTemplate": {
         "model_config": {
             "model": {
@@ -248,13 +257,14 @@ The main JSON config uses these fields:
 - `InputConfigTemplate`: base `model_config` used for each generated `input_file.json`
 - `PromptFormat`: controls who applies the chat template. `auto` (default) pre-applies the tokenizer's chat template in the harness (Python). `raw` passes the prompt text through unchanged (no templating anywhere) — useful to compare an official MLPerf prompt inside and outside this harness with the exact same visible text. `app` does not template in Python; it emits object-form prompts plus `apply_chat_template: true` (and `enable_thinking`) so the MLPerf client (`mlperf-windows.exe`) applies the chat template at inference time.
 - `EnableThinking`: optional boolean for reasoning models whose chat template supports a thinking toggle (e.g. Qwen 3). With `PromptFormat: "auto"` it is passed to the tokenizer's `apply_chat_template` in the harness; with `PromptFormat: "app"` it is written into `input_file.json` and applied by the MLPerf client. Set `false` (the default) to suppress `<think>...</think>` reasoning so the scored response is the direct answer; set `true` to keep it. Ignored for models whose template has no thinking toggle (e.g. Phi-4-mini) and in `raw` mode.
+- `PreserveThinking`: optional boolean, forwarded like `EnableThinking` to chat templates that can keep the reasoning of earlier assistant turns (e.g. Qwen 3.6). IFEval prompts are single-turn, so it does not change their rendering; it is accepted for parity with the agentic input files.
 
 `InputConfigTemplate.model.search` is set for greedy decoding by default because IFEval expects short, deterministic completions.
 
 Required runner command-line paths:
 
 - `--instruction-following-eval-dir`: package directory for the bundled `instruction_following_eval`
-- `--canonical-data-path`: full canonical IFEval dataset used for total-score denominators
+- `--canonical-data-path`: canonical IFEval dataset used for total-score denominators
 
 Optional runner command-line arguments:
 
@@ -310,12 +320,11 @@ The prompt key is the stable identifier for this benchmark. Do not rely on promp
 
 ## Notes For New Model Families
 
-If you want to add a new chat template:
+No code changes are needed for a new model family:
 
-1. Add a model-family check in `ifeval_mlperf_input.py`.
-2. Add a wrapper that builds the exact prompt format required by that model.
-3. Set the correct `eos_token_id`.
-4. Create a config file that points at the backend run template.
-5. Validate with a small `per_prompt` run first.
+1. Write a config whose `RunConfigPath` points at the model's run config under `data/configs/vendors_default/`.
+2. Pick a `PromptFormat` (`auto` if the model's `tokenizer.zip` carries its chat template, otherwise `app`).
+3. Set `EnableThinking` for models with a thinking toggle (e.g. Qwen 3).
+4. Validate with a small `per_prompt` run first.
 
-The harness is designed to work with any backend as long as its MLPerf run template is valid and its model family is supported in `ifeval_mlperf_input.py`.
+The harness is designed to work with any backend as long as its MLPerf run template is valid.

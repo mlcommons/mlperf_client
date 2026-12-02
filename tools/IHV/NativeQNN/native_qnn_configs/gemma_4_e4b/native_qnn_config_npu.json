@@ -1,0 +1,118 @@
+{
+  "npu_bin_pattern": "gemma4_npu.bin",
+  "dialog": {
+    "version": 1,
+    "type": "basic",
+    "max-num-tokens": 256,
+    "context": {
+      "version": 1,
+      "size": 4096,
+      "n-vocab": 262144,
+      "bos-token": 2,
+      "eos-token": [1, 106],
+      "pad-token": 0
+    },
+    "sampler": {
+      "version": 1,
+      "seed": 42,
+      "temp": 0,
+      "top-k": 1,
+      "top-p": 0.95
+    },
+    "tokenizer": {
+      "version": 1,
+      "path": "${MODEL_FOLDER}/tokenizer.json"
+    },
+    "engine": {
+      "version": 1,
+      "n-threads": 3,
+      "backend": {
+        "version": 1,
+        "type": "QnnHtp",
+        "QnnHtp": {
+          "version": 1,
+          "use-mmap": true,
+          "spill-fill-bufsize": 0,
+          "mmap-budget": 40,
+          "poll": true,
+          "cpu-mask": "0xe0",
+          "kv-dim": 256,
+          "allow-async-init": false,
+          "enable-graph-switching": false
+        },
+        "extensions": "${MODEL_FOLDER}/htp_backend_ext_config_npu.json"
+      },
+      "cache-groups": [
+        {
+          "version": 1,
+          "prefix": "past_",
+          "kv-dim": 512,
+          "attention-mask-tensor-name": "attention_mask",
+          "cache-index-tensor-name": "cache_index"
+        },
+        {
+          "version": 1,
+          "prefix": "swa_",
+          "kv-dim": 256,
+          "attention-mask-tensor-name": "swa_attention_mask",
+          "cache-index-tensor-name": "swa_cache_index",
+          "longcontext": {
+            "version": 1,
+            "type": "sliding-window",
+            "sliding-window": {
+              "version": 1,
+              "window-size": 512
+            }
+          }
+        }
+      ],
+      "model": {
+        "version": 1,
+        "type": "binary",
+        "positional-encoding": [
+          {
+            "type": "rope",
+            "rope-dim": 256,
+            "rope-theta": 1000000.0,
+            "rope-scaling": {
+              "rope-type": "proportional",
+              "partial-rotary-factor": 0.25
+            }
+          },
+          {
+            "prefix": "swa_",
+            "type": "rope",
+            "rope-dim": 128,
+            "rope-theta": 10000.0
+          }
+        ],
+        "binary": {
+          "version": 1,
+          "ctx-bins": "${NPU_BINS}"
+        }
+      }
+    },
+    "embedding": {
+      "version": 1,
+      "type": "lut",
+      "lut-path": "${MODEL_FOLDER}/embedding_int2_pcq_lut.bin",
+      "size": 2560,
+      "datatype": "ufixed2",
+      "quant-param": {
+        "scale": "${MODEL_FOLDER}/embedding_int2_pcq_scale.bin",
+        "offset": "${MODEL_FOLDER}/embedding_int2_pcq_offset.bin"
+      }
+    },
+    "perlayer-embedding": {
+      "version": 1,
+      "type": "lut",
+      "lut-path": "${MODEL_FOLDER}/embed_tokens_per_layer_int2_pcq_lut.bin",
+      "size": 10752,
+      "datatype": "ufixed2",
+      "quant-param": {
+        "scale": "${MODEL_FOLDER}/embed_tokens_per_layer_int2_pcq_scale.bin",
+        "offset": "${MODEL_FOLDER}/embed_tokens_per_layer_int2_pcq_offset.bin"
+      }
+    }
+  }
+}

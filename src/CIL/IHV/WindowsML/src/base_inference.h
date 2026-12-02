@@ -17,13 +17,14 @@ class BaseInference : public cil::infer::BaseInferenceCommon {
   BaseInference(const std::string& model_path, const std::string& model_name,
                 const std::string& ep_name, const std::string& deps_dir,
                 const WindowsMLExecutionProviderSettings& ep_settings,
-                cil::Logger logger);
+                cil::Logger logger, bool image_mode = false);
 
   ~BaseInference() override;
 
   const API_IHV_DeviceList_t* const EnumerateDevices() override;
 
  protected:
+  Ort::Env& GetOrtEnv();
   void DetectWindowsMLDevices(
       Ort::Env& env, const std::vector<std::pair<std::wstring, std::wstring>>&
                          execution_provider_paths);
@@ -41,6 +42,7 @@ class BaseInference : public cil::infer::BaseInferenceCommon {
 
     std::optional<unsigned> directml_device_entry;
     std::optional<bool> is_descrete;
+    std::optional<Ort::ConstEpDevice> ort_device;
   };
 
   std::optional<std::vector<WinMLDevice>> winml_devices_;
@@ -54,11 +56,18 @@ class BaseInference : public cil::infer::BaseInferenceCommon {
   const std::string deps_dir_;
 
   std::string plugins_location_;
+  std::wstring ryzenai_ep_library_path_;
+  std::vector<DLL_DIRECTORY_COOKIE> installed_ep_dll_dirs_;
+  std::vector<HMODULE> preloaded_ep_dlls_;
 
   /// Cookie for the per-scenario DLL search-path entry the constructor
   /// optionally adds for the active backend (e.g. tensorrtrtx/). Released
   /// in the destructor.
   DLL_DIRECTORY_COOKIE ep_dll_dir_cookie_ = nullptr;
+
+ private:
+  bool image_mode_ = false;
+  std::unique_ptr<Ort::Env> image_env_;
 };
 
 }  // namespace infer

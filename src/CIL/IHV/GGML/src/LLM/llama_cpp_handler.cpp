@@ -1,5 +1,9 @@
 #include "llama_cpp_handler.h"
 
+#include <filesystem>
+#include <span>
+#include <vector>
+
 #include "llm_inference.h"
 
 #define API_IHV_LLAMA_CPP_EPS_NAME "LlamaCppHandler"
@@ -23,8 +27,30 @@ cil::IHV::LlamaCppHandler::LlamaCppHandler(const API_IHV_Setup_t& api) {
   bool is_canonical_scenario = false;
   IHV_VALIDATE_SCENARIO(api, scenario_name, is_canonical_scenario);
 
-  inference_ = std::make_shared<infer::LLMInference>(model_path, model_name,
-                                                     ep_settings, logger);
+  std::string mmproj_path;
+  if (IHVIsImg2TxtScenario(scenario_name) && !model_path.empty()) {
+    namespace fs = std::filesystem;
+    const fs::path model_dir = fs::path(model_path).parent_path();
+    std::vector<std::string> projectors;
+    std::error_code ec;
+    for (const auto& entry : fs::directory_iterator(model_dir, ec)) {
+      const std::string name = entry.path().filename().string();
+      if (entry.is_regular_file(ec) && name.rfind("mmproj", 0) == 0 &&
+          entry.path().extension() == ".gguf")
+        projectors.emplace_back(entry.path().string());
+    }
+    if (projectors.size() != 1) {
+      const std::string error =
+          "img2txt needs exactly one mmproj*.gguf beside the model, found " +
+          std::to_string(projectors.size()) + " in " + model_dir.string();
+      api.logger(api.context, API_IHV_LogLevel::API_IHV_FATAL, error.c_str());
+      return;
+    }
+    mmproj_path = projectors.front();
+  }
+
+  inference_ = std::make_shared<infer::LLMInference>(
+      model_path, model_name, ep_settings, logger, mmproj_path);
 
   if (auto error_message = inference_->GetErrorMessage();
       !error_message.empty()) {
@@ -96,6 +122,38 @@ bool cil::IHV::LlamaCppHandler::Infer(API_IHV_Infer_t& api) {
     std::vector<uint32_t> input(input_data,
                                 input_data + api.io_data->input_size);
 
+    const unsigned image_count = api.io_data->image_count;
+    if (image_count > 0 && api.io_data->images == nullptr) {
+      api.logger(api.context, API_IHV_LogLevel::API_IHV_ERROR,
+                 "image_count is non-zero but images is null");
+      return false;
+    }
+    for (unsigned i = 0; i < image_count; ++i) {
+      const auto& image = api.io_data->images[i];
+      if (image.data == nullptr || image.channels != 3 ||
+          image.data_size !=
+              static_cast<uint32_t>(image.width) * image.height * 3) {
+        api.logger(api.context, API_IHV_LogLevel::API_IHV_ERROR,
+                   "Image is not a valid RGB8 buffer");
+        return false;
+      }
+      if (static_cast<size_t>(image.token_offset) + image.token_count >
+          api.io_data->input_size) {
+        api.logger(api.context, API_IHV_LogLevel::API_IHV_ERROR,
+                   "Image token span is out of range");
+        return false;
+      }
+      const auto* previous = i > 0 ? &api.io_data->images[i - 1] : nullptr;
+      if (previous &&
+          image.token_offset < previous->token_offset + previous->token_count) {
+        api.logger(api.context, API_IHV_LogLevel::API_IHV_ERROR,
+                   "Image token spans overlap");
+        return false;
+      }
+    }
+    const std::span<API_IHV_Image_t const> images(api.io_data->images,
+                                                  image_count);
+
     // Create token callback function wrapper
     if (api.io_data->callback.type != API_IHV_Callback_Type::API_IHV_CB_Token ||
         api.io_data->callback.function == nullptr ||
@@ -112,7 +170,7 @@ bool cil::IHV::LlamaCppHandler::Infer(API_IHV_Infer_t& api) {
       callback(callback_obj, token);
     };
 
-    llama2_inference->Run(input, token_callback_wrapper);
+    llama2_inference->Run(input, images, token_callback_wrapper);
 
   } else {
     api.logger(api.context, API_IHV_LogLevel::API_IHV_FATAL,

@@ -27,12 +27,10 @@
     {
       "Name": "RyzenAI-Runtime",
       "Files": [
-        { "Name": "aiecompiler_client.dll",            "Path": "@MLPERF_ORTGENAI_RYZENAI_PREFIX@/aiecompiler_client.dll" },
-        { "Name": "D3D12Core.dll",                      "Path": "@MLPERF_ORTGENAI_RYZENAI_PREFIX@/D3D12Core.dll" },
+        { "Name": "D3D12Core.dll",                     "Path": "@MLPERF_ORTGENAI_RYZENAI_PREFIX@/D3D12Core.dll" },
         { "Name": "DirectML.dll",                       "Path": "@MLPERF_ORTGENAI_RYZENAI_PREFIX@/DirectML.dll" },
         { "Name": "dyn_bins.dll",                       "Path": "@MLPERF_ORTGENAI_RYZENAI_PREFIX@/dyn_bins.dll" },
         { "Name": "dyn_dispatch_core.dll",              "Path": "@MLPERF_ORTGENAI_RYZENAI_PREFIX@/dyn_dispatch_core.dll" },
-        { "Name": "flexmlrt.dll",                       "Path": "@MLPERF_ORTGENAI_RYZENAI_PREFIX@/flexmlrt.dll" },
         { "Name": "onnxruntime-genai.dll",              "Path": "@MLPERF_ORTGENAI_RYZENAI_PREFIX@/onnxruntime-genai.dll" },
         { "Name": "onnxruntime.dll",                    "Path": "@MLPERF_ORTGENAI_RYZENAI_PREFIX@/onnxruntime.dll" },
         { "Name": "onnxruntime_providers_ryzenai.dll",  "Path": "@MLPERF_ORTGENAI_RYZENAI_PREFIX@/onnxruntime_providers_ryzenai.dll" },
@@ -41,10 +39,8 @@
         { "Name": "onnxruntime_vitisai_ep.dll",         "Path": "@MLPERF_ORTGENAI_RYZENAI_PREFIX@/onnxruntime_vitisai_ep.dll" },
         { "Name": "onnxruntime_vitis_ai_custom_ops.dll","Path": "@MLPERF_ORTGENAI_RYZENAI_PREFIX@/onnxruntime_vitis_ai_custom_ops.dll" },
         { "Name": "ryzen_mm.dll",                       "Path": "@MLPERF_ORTGENAI_RYZENAI_PREFIX@/ryzen_mm.dll" },
-        { "Name": "vaiml.dll",                          "Path": "@MLPERF_ORTGENAI_RYZENAI_PREFIX@/vaiml.dll" },
-        { "Name": "z.dll",                              "Path": "@MLPERF_ORTGENAI_RYZENAI_PREFIX@/z.dll" },
-        { "Name": "zlib.dll",                           "Path": "@MLPERF_ORTGENAI_RYZENAI_PREFIX@/zlib.dll" },
-        { "Name": "zstd.dll",                           "Path": "@MLPERF_ORTGENAI_RYZENAI_PREFIX@/zstd.dll" }
+        { "Name": "waic_inmem.dll",                     "Path": "@MLPERF_ORTGENAI_RYZENAI_PREFIX@/waic_inmem.dll" },
+        { "Name": "waic_mlir.dll",                      "Path": "@MLPERF_ORTGENAI_RYZENAI_PREFIX@/waic_mlir.dll" }
       ]
     },
     {
@@ -52,6 +48,15 @@
       "Dependencies": ["RyzenAI-Runtime"],
       "Files": [
         { "Name": "onnxruntime-genai.dll",              "Path": "@MLPERF_ORTGENAI_RYZENAI_PREFIX@/onnxruntime-genai.dll" }
+      ]
+    },
+    {
+      "Name": "OrtGenAI-AMDGPU",
+      "Files": [
+        {
+          "Name": "amdgpu.zip",
+          "Path": "@MLPERF_ORTGENAI_AMDGPU_PREFIX@/amdgpu.zip"
+        }
       ]
     },
     {
@@ -80,11 +85,6 @@
         {
           "Name": "tensorrtrtx/onnxruntime-genai-cuda.dll",
           "Path": "@MLPERF_WINML_PREFIX@/tensorrtrtx/onnxruntime-genai-cuda.dll",
-          "Condition": { "device_ep": "NvTensorRtRtx" }
-        },
-        {
-          "Name": "tensorrtrtx/cudart64_12.dll",
-          "Path": "@MLPERF_WINML_PREFIX@/tensorrtrtx/cudart64_12.dll",
           "Condition": { "device_ep": "NvTensorRtRtx" }
         }
       ]

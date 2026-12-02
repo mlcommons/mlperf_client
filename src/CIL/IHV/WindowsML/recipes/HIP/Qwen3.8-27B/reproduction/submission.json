@@ -1,0 +1,24 @@
+{
+  "name": "Qwen3.8",
+  "payloads": [
+    {
+      "path": "model.onnx",
+      "bytes": 1556832,
+      "sha256": "a154c05d1c018c668fa77bbbd8fa3532f85fbf8698b6829bccfd4a500b620f9b"
+    },
+    {
+      "path": "model.onnx.data.zip",
+      "bytes": 16862455663,
+      "sha256": "20dad03c6a8cfb22cef8396d63c54810515f8d6fa6fed69980a8e54f66aac3d2"
+    },
+    {
+      "path": "tokenizer.zip",
+      "bytes": 12836733,
+      "sha256": "bf758904e29f408d60d4a7cacad024edea18de10fc1501f3ec947d52d6aff1f8"
+    }
+  ],
+  "kind": "public-onnx-transform",
+  "base_recipe": "qwen38.json",
+  "canonical_recipe": "qwen38-canonical-tokenizer.json",
+  "chunk_recipe": "qwen3.8-27b-chunk512.json"
+}

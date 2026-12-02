@@ -1,0 +1,22 @@
+{
+  "name": "Gemma4",
+  "payloads": [
+    {
+      "path": "model.onnx",
+      "bytes": 1180006,
+      "sha256": "33060c6e228e5f12554ac41a44e576bacf7ce3a9a74b7c8b553ad3cf7de914bc"
+    },
+    {
+      "path": "model.onnx.data.zip",
+      "bytes": 8275060305,
+      "sha256": "c29f91141532d28ae6c1183d6dde90cfc4c0bae34d65f91742d96d88a6533151"
+    },
+    {
+      "path": "tokenizer.zip",
+      "bytes": 6464492,
+      "sha256": "99b401039ceaf290984097f91850018625b30603a8c2b728c24464325d08216c"
+    }
+  ],
+  "kind": "public-onnx-transform",
+  "base_recipe": "gemma4.json"
+}

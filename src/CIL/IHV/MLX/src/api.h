@@ -22,6 +22,16 @@ extern "C" {
     void llm_clear_cache();
     void llm_free_string(char* ptr);
 
+    // ---- Image to text (img2txt) ------------------------------------------
+    void* vlm_encode_image(void* llmPtr, const char* modelName,
+                           const uint8_t* rgb, int32_t width, int32_t height,
+                           int32_t* tokenCount);
+    void vlm_free_image_embedding(void* embeddingPtr);
+    int32_t vlm_predict(void* llmPtr, const uint32_t* dataPtr, int64_t length,
+                        void* cachePtr, const char* modelName,
+                        void* const* embeddings, const int64_t* offsets,
+                        int64_t count, const char* searchType = "greedy");
+
     // ---- Image generation (txt2img, e.g. FLUX.2 Klein) ----------------------
     // Loads a diffusion pipeline from a local model directory. Returns an opaque
     // handle (Unmanaged pointer) or nullptr on failure.

@@ -1,0 +1,20 @@
+This package contains a derived ONNX export of Google Gemma 4 E4B IT,
+provided through AMD's edelaye/gemma-4-E4B-it-fp16-int4-kquant storage bucket.
+
+Upstream model:
+https://huggingface.co/google/gemma-4-E4B-it
+Upstream license declaration:
+https://ai.google.dev/gemma/docs/gemma_4_license
+
+The upstream model is provided under the Apache License, Version 2.0.
+See LICENSE for the license text.
+
+Modifications in this package: benchmark configuration and packaging,
+Attention-to-GQA conversion, independent per-layer KV cache materialization,
+and HIP/shared-buffer/context settings. Learned external weight bytes are
+unchanged.
+
+The producer-side transformation uses Microsoft Mobius code under the MIT
+license from https://github.com/onnxruntime/mobius at commit
+d69efe03a9f4c1ada744bc31dd01077a710b3c39. That library is a producer dependency,
+not a native runtime dependency included in the model payload.

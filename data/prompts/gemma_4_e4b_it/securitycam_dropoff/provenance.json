@@ -1,0 +1,104 @@
+{
+  "dataset": "Toulouse Campus Surveillance Dataset (ToCaDa), version 2.0.0, Scenario 1",
+  "doi": "10.5281/zenodo.3697806",
+  "source_url": "https://zenodo.org/records/3697806",
+  "license": "CC-BY-4.0",
+  "source_archive": {
+    "name": "Scenario1FullRes.zip",
+    "size_bytes": 8676474348,
+    "md5": "c3277d42024713a2a67265fdc6e46ce3"
+  },
+  "camera_1": {
+    "name": "F1C21.mp4",
+    "sha256": "ae198276d99bdb86b3f2275a736a2da7b797f6eff44e89bc0fc9cc3887a7c986"
+  },
+  "camera_2": {
+    "name": "F1C18.mp4",
+    "sha256": "93de660f38b1540d9ea7fb6305856f199b6f661756a11f04c22e3872923b22c2"
+  },
+  "profile": "1k",
+  "prepared_dimensions": [
+    1376,
+    768
+  ],
+  "sampling": "eight frame-center samples per fixed window",
+  "windows": [
+    {
+      "camera": "camera_1",
+      "start": 0,
+      "end": 18,
+      "target_status": "none",
+      "summary": "A pedestrian crosses the walkway; no matching hatchback enters the drop-off lane.",
+      "evidence": [
+        "One pedestrian moves toward the building",
+        "No target vehicle in the lane"
+      ]
+    },
+    {
+      "camera": "camera_1",
+      "start": 18,
+      "end": 36,
+      "target_status": "none",
+      "summary": "A pedestrian carrying a red bag crosses the area; no matching hatchback stops.",
+      "evidence": [
+        "Bag-carrying pedestrian moves right",
+        "No vehicle drop-off occurs"
+      ]
+    },
+    {
+      "camera": "camera_1",
+      "start": 36,
+      "end": 54,
+      "target_status": "candidate",
+      "summary": "A light-colored hatchback becomes visible at distance near the access road.",
+      "evidence": [
+        "Light vehicle appears late in the window",
+        "Stopping and occupant movement are not yet visible"
+      ]
+    },
+    {
+      "camera": "camera_1",
+      "start": 54,
+      "end": 72,
+      "target_status": "confirmed_arrival",
+      "summary": "A silver hatchback enters the lane, stops, and an occupant exits and walks toward the building.",
+      "evidence": [
+        "Vehicle enters and stops beside the walkway",
+        "Occupant exits and moves away on foot"
+      ]
+    },
+    {
+      "camera": "camera_1",
+      "start": 72,
+      "end": 90,
+      "target_status": "confirmed_departure",
+      "summary": "The same silver hatchback leaves the drop-off position and drives away along the access road.",
+      "evidence": [
+        "Vehicle moves away from the stopping point",
+        "Vehicle exits toward the parking access"
+      ]
+    },
+    {
+      "camera": "camera_2",
+      "start": 54,
+      "end": 72,
+      "target_status": "corroborated_arrival",
+      "summary": "The second view confirms the silver hatchback stopping and a person exiting.",
+      "evidence": [
+        "Closer angle shows the vehicle stop",
+        "A person exits and walks left"
+      ]
+    },
+    {
+      "camera": "camera_2",
+      "start": 72,
+      "end": 90,
+      "target_status": "corroborated_departure",
+      "summary": "The second view confirms the hatchback departing after the drop-off.",
+      "evidence": [
+        "Vehicle turns away from the drop-off point",
+        "Vehicle leaves via the upper access path"
+      ]
+    }
+  ]
+}

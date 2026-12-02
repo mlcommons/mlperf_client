@@ -1,0 +1,5 @@
+onnx-ir==1.0.0
+onnxscript==0.7.2
+onnx-shape-inference==0.3.1
+transformers==5.17.0
+safetensors==0.8.0

@@ -21,7 +21,13 @@ cil::IHV::MLX::MLX(const API_IHV_Setup_t& api) {
     if (base_name.starts_with("llama_3")) return "llama3";
     if (base_name.starts_with("phi_3_5")) return "phi3.5";
     if (base_name.starts_with("phi_4")) return "phi4";
+    if (base_name.starts_with("qwen_3_vl")) return "qwen3_vl";
+    if (base_name.starts_with("qwen_3_5_") ||
+        base_name.starts_with("qwen_3_6_") ||
+        base_name.starts_with("qwen_3_8_"))
+      return "qwen3_5";
     if (base_name.starts_with("qwen_3")) return "qwen3";
+    if (base_name.starts_with("gemma_4_")) return "gemma4";
     return base_name;
   }(model_name);
 
@@ -37,7 +43,9 @@ cil::IHV::MLX::MLX(const API_IHV_Setup_t& api) {
   IHV_VALIDATE_MODEL_BASE_NAME(
       api, model_name, scenario_name, is_canonical_scenario, "llama_2_7b_chat",
       "llama_3_1_8b_instruct", "phi_3_5_mini_instruct", "phi_4_reasoning_14b",
-      "phi_4_mini_instruct", "qwen_3_8b", "flux_2_klein_4b");
+      "phi_4_mini_instruct", "qwen_3_8b", "qwen_3_8_27b", "qwen_3_6_35b_a3b",
+      "gemma_4_e4b_it",
+      "flux_2_klein_4b");
 
   // Image (txt2img) models run through the diffusion path; everything else is
   // an LLM. The model base name drives the split (e.g. "flux_2_klein_4b").
@@ -139,7 +147,41 @@ bool cil::IHV::MLX::Infer(API_IHV_Infer_t& api) {
     auto input_data = static_cast<const uint32_t* const>(api.io_data->input);
     std::vector<uint32_t> input(input_data,
                                 input_data + api.io_data->input_size);
-    const auto& output = llm_inference->Run(input, token_callback_wrapper);
+
+    const unsigned image_count = api.io_data->image_count;
+    if (image_count > 0 && api.io_data->images == nullptr) {
+      api.logger(api.context, API_IHV_LogLevel::API_IHV_ERROR,
+                 "image_count is non-zero but images is null");
+      return false;
+    }
+    for (unsigned i = 0; i < image_count; ++i) {
+      const auto& image = api.io_data->images[i];
+      if (image.data == nullptr || image.channels != 3 ||
+          image.data_size !=
+              static_cast<uint32_t>(image.width) * image.height * 3) {
+        api.logger(api.context, API_IHV_LogLevel::API_IHV_ERROR,
+                   "Image is not a valid RGB8 buffer");
+        return false;
+      }
+      if (static_cast<size_t>(image.token_offset) + image.token_count >
+          api.io_data->input_size) {
+        api.logger(api.context, API_IHV_LogLevel::API_IHV_ERROR,
+                   "Image token span is out of range");
+        return false;
+      }
+      const auto* previous = i > 0 ? &api.io_data->images[i - 1] : nullptr;
+      if (previous &&
+          image.token_offset < previous->token_offset + previous->token_count) {
+        api.logger(api.context, API_IHV_LogLevel::API_IHV_ERROR,
+                   "Image token spans overlap");
+        return false;
+      }
+    }
+    const std::span<API_IHV_Image_t const> images(api.io_data->images,
+                                                  image_count);
+
+    const auto& output =
+        llm_inference->Run(input, images, token_callback_wrapper);
     api.io_data->output = output.data();
     api.io_data->output_size = output.size();
   } else if (auto image_inference =

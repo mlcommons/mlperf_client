@@ -181,7 +181,9 @@ void ResultsReportPageController::AddCategorySections() {
     if (CategoryIsAgentic(results_, category)) {
       QStringList e2e = {"Avg Expected Duration (seconds)"},
                   tools = {"Avg Tools Duration (seconds)"},
+                  vlm_calls = {"Avg VLM Calls Duration (seconds)"},
                   ctx = {"Context Window (tokens)"};
+      bool has_vlm_calls = false;
       for (const auto& r : results_) {
         auto it = r.performance_results.find(category);
         const bool has = it != r.performance_results.end();
@@ -191,12 +193,18 @@ void ResultsReportPageController::AddCategorySections() {
         tools << (has ? QString::number(it->second.average_tools_duration, 'f',
                                         3)
                       : QString());
+        vlm_calls << (has ? QString::number(
+                                it->second.average_vlm_calls_duration, 'f', 3)
+                          : QString());
+        has_vlm_calls = has_vlm_calls ||
+                        (has && it->second.average_vlm_calls_duration > 0.0);
         ctx << (has ? QString::number(static_cast<qulonglong>(
                           it->second.average_input_tokens))
                     : QString());
       }
       view->AddResultsTableRow(e2e, false);
       view->AddResultsTableRow(tools, false);
+      if (has_vlm_calls) view->AddResultsTableRow(vlm_calls, false);
       view->AddResultsTableRow(ctx, false);
     } else {
       QStringList ttft = {"TTFT (seconds)"}, tps = {"TPS"};

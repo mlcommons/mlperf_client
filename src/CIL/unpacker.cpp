@@ -302,10 +302,10 @@ std::optional<std::uint64_t> MinizipCalculateTotalUncompressedSize(
     LOG4CXX_ERROR(loggerUnpacker, "Failed to create zip reader");
     return std::nullopt;
   }
+  cil::utils::ScopeExit cleanup_reader([&]() { mz_zip_reader_delete(&reader); });
   err = mz_zip_reader_open_file(reader, zip_file.c_str());
   if (err != MZ_OK) {
     LOG4CXX_ERROR(loggerUnpacker, "Failed to open zip file " << zip_file);
-    mz_zip_reader_delete(&reader);
     return std::nullopt;
   }
   bool success = true;
@@ -370,10 +370,10 @@ std::vector<std::string> UnZipUsingMinizip(const std::string& zip_file,
     LOG4CXX_ERROR(loggerUnpacker, "Failed to create zip reader");
     return unzipped_files;
   }
+  cil::utils::ScopeExit cleanup_reader([&]() { mz_zip_reader_delete(&reader); });
   err = mz_zip_reader_open_file(reader, zip_file.c_str());
   if (err != MZ_OK) {
     LOG4CXX_ERROR(loggerUnpacker, "Failed to open zip file " << zip_file);
-    mz_zip_reader_delete(&reader);
     return unzipped_files;
   }
   err = mz_zip_reader_goto_first_entry(reader);
@@ -525,6 +525,7 @@ static const std::map<Unpacker::Asset, std::string>& GetAssetFileMapping() {
       {kConfigSchema, "ConfigSchema.json"},
       {kLLMInputFileSchema, "LLMInputSchema.json"},
       {kImageInputFileSchema, "ImageInputSchema.json"},
+      {kImg2TxtInputFileSchema, "Img2TxtInputSchema.json"},
       {kOutputResultsSchema, "OutputResultsSchema.json"},
       {kDataVerificationFile, "data_verification.json"},
       {kDataVerificationFileSchema, "DataVerificationSchema.json"},
@@ -538,9 +539,10 @@ static const std::map<Unpacker::Asset, std::string>& GetAssetFileMapping() {
 #ifdef _WIN32
       {kNativeOpenVINO, "IHV_NativeOpenVINO.dll"},
       {kNativeQNN, "IHV_NativeQNN.dll"},
-      {kOrtGenAI, "IHV_OrtGenAI.dll"},
       {kOrtGenAIRyzenAI, "IHV_OrtGenAI_RyzenAI.dll"},
+      {kOrtGenAIAMDGPU, "IHV_OrtGenAI_amdgpu.dll"},
       {kWindowsML, "IHV_WindowsML.dll"},
+      {kWindowsMLTokenizer, "tokenizer.dll"},
       {kGGML_EPs, "IHV_GGML_EPs.dll"},
       {kLlama_cpp_Vulkan, "llama_cpp_Vulkan.dll"},
       {kLlama_cpp_CUDA, "llama_cpp_CUDA.dll"},
@@ -565,6 +567,7 @@ static const std::map<Unpacker::Asset, std::string>& GetAssetFileMapping() {
       {kGGML_EPs, "libIHV_GGML_EPs.so"},
       {kLlama_cpp_Vulkan, "libllama_cpp_Vulkan.so"},
       {kLlama_cpp_CUDA, "libllama_cpp_CUDA.so"},
+      {kDiffusers, "libIHV_Diffusers.so"},
       {kTokenizer, "libtokenizer.so"},
       {kImageIO, "libimageio.so"},
 #else  // Apple
@@ -605,6 +608,7 @@ GetAssetMemoryMapping() {
   ADD_ASSET_MAP_ENTRY(kConfigSchema, ConfigSchema_json);
   ADD_ASSET_MAP_ENTRY(kLLMInputFileSchema, LLMInputSchema_json);
   ADD_ASSET_MAP_ENTRY(kImageInputFileSchema, ImageInputSchema_json);
+  ADD_ASSET_MAP_ENTRY(kImg2TxtInputFileSchema, Img2TxtInputSchema_json);
   ADD_ASSET_MAP_ENTRY(kOutputResultsSchema, OutputResultsSchema_json);
   ADD_ASSET_MAP_ENTRY(kDataVerificationFile, data_verification_json);
   ADD_ASSET_MAP_ENTRY(kDataVerificationFileSchema, DataVerificationSchema_json);
@@ -637,14 +641,15 @@ GetAssetMemoryMapping() {
   ADD_ASSET_MAP_ENTRY(kNativeQNN, IHV_NativeQNN_dll);
 #endif  // WITH_IHV_NATIVE_QNN
 
-#if WITH_IHV_ORT_GENAI
-  ADD_ASSET_MAP_ENTRY(kOrtGenAI, IHV_OrtGenAI_dll);
-#endif
 #if WITH_IHV_ORT_GENAI_RYZENAI
   ADD_ASSET_MAP_ENTRY(kOrtGenAIRyzenAI, IHV_OrtGenAI_RyzenAI_dll);
 #endif
+#if WITH_IHV_ORT_GENAI_AMDGPU
+  ADD_ASSET_MAP_ENTRY(kOrtGenAIAMDGPU, IHV_OrtGenAI_amdgpu_dll);
+#endif
 #if WITH_IHV_WIN_ML
   ADD_ASSET_MAP_ENTRY(kWindowsML, IHV_WindowsML_dll);
+  ADD_ASSET_MAP_ENTRY(kWindowsMLTokenizer, tokenizer_dll);
 #endif
 
 #if WITH_IHV_GGML
@@ -689,14 +694,15 @@ GetAssetMemoryMapping() {
   ADD_ASSET_MAP_ENTRY(kImageIO, imageio_dll);
 
 #elif __linux__ // _WIN32
-  ADD_ASSET_MAP_ENTRY(kEPDependenciesConfig, ep_dependencies_config_linux_x64_json);
+#ifdef __aarch64__
+   ADD_ASSET_MAP_ENTRY(kEPDependenciesConfig, ep_dependencies_config_linux_ARM_json); 
+#else
+   ADD_ASSET_MAP_ENTRY(kEPDependenciesConfig, ep_dependencies_config_linux_x64_json); 
+#endif
 
 #if WITH_IHV_NATIVE_OPENVINO
   ADD_ASSET_MAP_ENTRY(kNativeOpenVINO, libIHV_NativeOpenVINO_so);
 #endif  // WITH_IHV_NATIVE_OPENVINO
-#if WITH_IHV_ORT_GENAI
-  ADD_ASSET_MAP_ENTRY(kOrtGenAI, libIHV_OrtGenAI_so);
-#endif  // WITH_IHV_ORT_GENAI
 #if WITH_IHV_GGML
   ADD_ASSET_MAP_ENTRY(kGGML_EPs, libIHV_GGML_EPs_so);
 #endif  // WITH_IHV_GGML
@@ -707,6 +713,10 @@ GetAssetMemoryMapping() {
 #if WITH_IHV_GGML_VULKAN
   ADD_ASSET_MAP_ENTRY(kLlama_cpp_Vulkan, libllama_cpp_Vulkan_so);
 #endif  // WITH_IHV_GGML_VULKAN
+
+#if WITH_IHV_DIFFUSERS
+  ADD_ASSET_MAP_ENTRY(kDiffusers, libIHV_Diffusers_so);
+#endif  // WITH_IHV_DIFFUSERS
 
   ADD_ASSET_MAP_ENTRY(kTokenizer, libtokenizer_so);
   ADD_ASSET_MAP_ENTRY(kImageIO, libimageio_so);
@@ -799,13 +809,14 @@ bool Unpacker::UnpackAsset(Asset asset, std::string& path, bool forced) {
     case kNativeQNN:
       adjust_for_ep(EP::kIHVNativeQNN);
       break;
-    case kOrtGenAI:
-      adjust_for_ep(EP::kIHVOrtGenAI);
-      break;
     case kOrtGenAIRyzenAI:
       adjust_for_ep(EP::kkIHVOrtGenAIRyzenAI);
       break;
+    case kOrtGenAIAMDGPU:
+      adjust_for_ep(EP::kIHVOrtGenAIAMDGPU);
+      break;
     case kWindowsML:
+    case kWindowsMLTokenizer:
       adjust_for_ep(EP::kIHVWindowsML);
       break;
     case kGGML_EPs:
@@ -871,6 +882,7 @@ bool Unpacker::UnpackAsset(Asset asset, std::string& path, bool forced) {
     case kConfigSchema:
     case kLLMInputFileSchema:
     case kImageInputFileSchema:
+    case kImg2TxtInputFileSchema:
     case kOutputResultsSchema:
     case kDataVerificationFile:
     case kDataVerificationFileSchema:
@@ -886,14 +898,15 @@ bool Unpacker::UnpackAsset(Asset asset, std::string& path, bool forced) {
     WITH_IHV_NATIVE_OPENVINO
     case kNativeOpenVINO:
 #endif  // WITH_IHV_NATIVE_OPENVINO
-#if (defined(_WIN32) || defined (__linux__)) && WITH_IHV_ORT_GENAI
-    case kOrtGenAI:
-#endif
 #if defined(_WIN32) && WITH_IHV_ORT_GENAI_RYZENAI
     case kOrtGenAIRyzenAI:
 #endif
+#if defined(_WIN32) && WITH_IHV_ORT_GENAI_AMDGPU
+    case kOrtGenAIAMDGPU:
+#endif
 #if defined(_WIN32) && WITH_IHV_WIN_ML
     case kWindowsML:
+    case kWindowsMLTokenizer:
 #endif
 #if defined(_WIN32) && WITH_IHV_NATIVE_QNN
     case kNativeQNN:

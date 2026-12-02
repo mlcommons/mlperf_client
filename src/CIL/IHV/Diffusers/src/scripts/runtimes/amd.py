@@ -1,6 +1,7 @@
 """AMD RyzenAI ONNX diffusers runtime (FLUX.2 Klein)."""
 from __future__ import annotations
 
+import logging
 from contextlib import contextmanager
 from typing import Any, Callable, Iterator
 
@@ -12,6 +13,8 @@ from helpers import (
 from registry import register_runtime
 from runtime import OptimizationSpec, RunSpec, Runtime
 import models.flux2_klein as flux2_klein
+
+log = logging.getLogger(__name__)
 
 
 def _amd_normalize_images(result: Any) -> list[Any]:
@@ -50,6 +53,23 @@ class AMDDiffusersRuntime(Runtime):
     EXPECTED_SUBMODULES = {
         "flux_2_klein": ("text_encoder", "transformer", "vae_decoder"),
     }
+
+    def unload(self) -> None:
+        import gc
+
+        # All ORT sessions must be collected before the RyzenAI EP is
+        # unregistered. Flux2KleinTransformer also holds its session as
+        # ``_ort.model``.
+        if self.pipe is not None:
+            for name in ("text_encoder", "transformer", "vae"):
+                component = getattr(self.pipe, name, None)
+                for owner in (getattr(component, "_ort", None), component):
+                    if owner is not None and hasattr(owner, "model"):
+                        owner.model = None
+        super().unload()
+        gc.collect()
+        from vendors.amd import unregister_ryzenai_ep
+        unregister_ryzenai_ep()
 
     def generate(
         self,
@@ -126,10 +146,9 @@ class AMDDiffusersRuntime(Runtime):
             if _step_cb is not None:
                 kwargs["callback_on_step_end"] = _step_cb
 
-            print(
+            log.debug(
                 f"[mlperf-amd] runtime.generate: calling pipeline "
                 f"(image {idx + 1}/{n}, seed={seed_i})",
-                flush=True,
             )
             try:
                 result = self.pipe(**kwargs)
@@ -141,10 +160,9 @@ class AMDDiffusersRuntime(Runtime):
                     flush=True,
                 )
                 raise
-            print(
+            log.debug(
                 f"[mlperf-amd] runtime.generate: pipeline returned "
                 f"(image {idx + 1}/{n})",
-                flush=True,
             )
             images.extend(_amd_normalize_images(result))
             last_kwargs = kwargs

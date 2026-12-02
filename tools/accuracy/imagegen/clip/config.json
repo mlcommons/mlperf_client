@@ -1,0 +1,17 @@
+{
+    "MLPerfProgramPath": "../../../../mlperf-windows.exe",
+    "OutputDir": "output",
+    "RunID": null,
+    "RunConfigPath": "../../../../data/configs/vendors_default/image-gen/flux2klein/Intel_NativeOpenVINO_GPU.json",
+    "RunConfigTemplate": null,
+
+    "PromptsPath": "data/captions_source_500.tsv",
+    "MaxPrompts": null,
+    "PromptChunkSize": null,
+    "ContinueOnJobFailure": true,
+    "Seed": 42,
+    "Seeds": null,
+    "Width": 1024,
+    "Height": 1024,
+    "NumInferenceSteps": 4
+}

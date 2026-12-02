@@ -12,6 +12,8 @@
 #ifndef IMAGE_EXECUTOR_H_
 #define IMAGE_EXECUTOR_H_
 
+#include "image_save_queue.h"
+
 #include <atomic>
 #include <cstdint>
 #include <filesystem>
@@ -48,7 +50,8 @@ class ImageExecutor : public ExecutorBase {
                 const std::string& library_path, const std::string& ep_name,
                 const nlohmann::json& ep_config, int iterations,
                 int iterations_warmup, double inference_delay,
-                bool skip_failed_prompts);
+                bool skip_failed_prompts,
+                const std::vector<std::string>& optimizations);
 
   ~ImageExecutor() override;
 
@@ -65,8 +68,15 @@ class ImageExecutor : public ExecutorBase {
  protected:
   virtual void RunScenario(EP ep, const nlohmann::json& settings) = 0;
 
+  // Queues a PNG write (copies the pixels) and records it in the result with
+  // its prompt; FlushImageSaves() drops the ones that failed.
   bool SaveImageOrFail(const std::string& filename, const uint8_t* pixel_data,
-                       uint32_t width, uint32_t height);
+                       uint32_t width, uint32_t height,
+                       const std::string& prompt, const std::string& category);
+  void FlushImageSaves();
+  size_t ImageSaveMark() const { return saves_.enqueued; }
+  // Drops the saves queued since `mark` from the result and deletes them.
+  void RetractImageSaves(size_t mark);
 
   std::string model_path_;
   std::vector<std::string> input_paths_;
@@ -92,6 +102,17 @@ class ImageExecutor : public ExecutorBase {
 
   std::filesystem::path output_dir_;
   std::unique_ptr<tools::ImageIO> image_io_;
+
+ private:
+  struct PendingSaves {
+    std::unique_ptr<ImageSaveQueue> queue;
+    size_t enqueued = 0;
+    std::vector<size_t> job_indices;  // parallel to output_image_paths
+  };
+
+  void EraseSave(size_t job_index);
+
+  PendingSaves saves_;
 };
 
 }  // namespace infer

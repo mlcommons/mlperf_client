@@ -1,0 +1,63 @@
+{
+  "model": "Qwen3.8-27B",
+  "execution_provider": "NvTensorRtRtx",
+  "recipe": "RECIPE.md",
+  "generator": "build.py",
+  "input_contract": "sources.json",
+  "model_layout": "model.json",
+  "source_model": "Qwen/Qwen3.8-27B",
+  "source_revision": "1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0",
+  "quantized_source": {
+    "repository": "unsloth/Qwen3.8-27B-GGUF",
+    "revision": "4ca720788d1e01f1bff70c033e0d0028fd02e502",
+    "files": [
+      {
+        "filename": "Qwen3.8-27B-Q4_0.gguf",
+        "bytes": 16056478688,
+        "sha256": "ede16c7b36e578ca87a8c70e011e4b4633a32c831c0ce76d0f474582384e671d"
+      }
+    ]
+  },
+  "build_environment": {
+    "platform": "Windows x64",
+    "python": "3.12",
+    "onnx": "1.21.0",
+    "onnxruntime": "1.30.0",
+    "parameter_generation_device": "CPU"
+  },
+  "architecture_builder": "export_graphs.py",
+  "vision_builder": "vision.py",
+  "runtime_builder": "runtime.py",
+  "exporter": {
+    "repository": "onnxruntime/mobius",
+    "revision": "b913b231262669006d0a7a657764fca2aade1bc8"
+  },
+  "quantization": {
+    "method": "Preserve source Q4_0; reference Q4_0 for other projections and the language-model head.",
+    "format": "Signed INT4 QDQ",
+    "block_size": 32,
+    "preserved_projections": 344,
+    "raw_checkpoint_projections": 57,
+    "total_projections": 401,
+    "scale_arithmetic": "FP32",
+    "stored_scale_precision": "FP16",
+    "packing": "Adjacent output-row nibbles."
+  },
+  "gated_delta_net": {
+    "key_heads": 16,
+    "value_heads": 48,
+    "head_dimension": 128,
+    "value_and_z_source_head_for_output_head_h": "(h % 3) * 16 + floor(h / 3)",
+    "q_and_k_rows": "unchanged"
+  },
+  "genai_chunking": "GenAI chunking was used.",
+  "genai_chunk_size": 1024,
+  "output_files": [
+    "decoder.onnx",
+    "embedding.onnx",
+    "vision.onnx",
+    "text.onnx.data.zip",
+    "vision.onnx.data.zip",
+    "tokenizer.zip"
+  ]
+}

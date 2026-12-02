@@ -3,6 +3,7 @@
 #include <log4cxx/fileappender.h>
 #include <log4cxx/logger.h>
 
+#include <filesystem>
 #include <fstream>
 #include <set>
 
@@ -299,6 +300,8 @@ void BenchmarkLogger::DisplayAllResults() {
         const auto& exec_result = res_of_ep_config;
         oss << Indent(2) << exec_result.execution_provider_name << " "
             << exec_result.ep_configuration << ":\n";
+        oss << Indent(3) << "Optimizations: "
+            << FormatOptimizations(exec_result.optimizations) << "\n";
         if (exec_result.benchmark_success) {
           if (exec_result.is_image_benchmark) {
             oss << Indent(3) << "Images/Min: "
@@ -392,6 +395,12 @@ void BenchmarkLogger::DisplayAllResults() {
                 oss << ", Avg Tools Duration: "
                     << DumpRoundedDouble(perf_result.average_tools_duration, 3)
                     << " s";
+
+                if (perf_result.average_vlm_calls_duration > 0.0)
+                  oss << ", Avg VLM Calls Duration: "
+                      << DumpRoundedDouble(
+                             perf_result.average_vlm_calls_duration, 3)
+                      << " s";
 
                 oss << ", Context Window Size: "
                     << perf_result.average_input_tokens;
@@ -490,6 +499,7 @@ nlohmann::ordered_json BenchmarkLogger::BenchmarkResultToJson(
   json_obj["Data File Names"] = result.data_file_names;
   json_obj["Execution Provider Name"] = result.execution_provider_name;
   json_obj["EP Configuration"] = result.ep_configuration;
+  json_obj["Optimizations"] = result.optimizations;
   json_obj["Iterations"] = result.iterations;
   json_obj["WarmUp"] = result.iterations_warmup;
   json_obj["Benchmark Success"] = result.benchmark_success;
@@ -589,6 +599,9 @@ nlohmann::ordered_json BenchmarkLogger::BenchmarkResultToJson(
             RoundDouble(perf_result.average_expected_duration, 3);
         per_category_results_json["Avg Tools Duration"] =
             RoundDouble(perf_result.average_tools_duration, 3);
+        if (perf_result.average_vlm_calls_duration > 0.0)
+          per_category_results_json["Avg VLM Calls Duration"] =
+              RoundDouble(perf_result.average_vlm_calls_duration, 3);
         per_category_results_json["Context Window Size"] =
             perf_result.average_input_tokens;
       }
@@ -606,6 +619,15 @@ nlohmann::ordered_json BenchmarkLogger::BenchmarkResultToJson(
     }
 
     json_obj["Output"] = sanitized_output;
+
+    std::vector<std::string> sanitized_vlm_tool_outputs;
+    sanitized_vlm_tool_outputs.reserve(result.vlm_tool_outputs.size());
+    for (const auto& output : result.vlm_tool_outputs) {
+      sanitized_vlm_tool_outputs.push_back(
+          utils::IsUtf8(output) ? output : utils::SanitizeToUtf8(output));
+    }
+    if (!sanitized_vlm_tool_outputs.empty())
+      json_obj["VLM Tool Outputs"] = sanitized_vlm_tool_outputs;
   }
 
   // I/O viewer: keep prompts aligned with outputs (or image paths).
@@ -697,6 +719,9 @@ std::vector<BenchmarkResult> BenchmarkLogger::ReadResultsFromFile(
     result.config_verified =
         item.value("Config", "") == "Configuration tested by MLCommons";
     result.has_non_base_prompts = item.value("Has Non-base Prompts", false);
+    if (item.contains("Optimizations"))
+      result.optimizations =
+          item["Optimizations"].get<std::vector<std::string>>();
 
     if (item.contains("Config Category")) {
       result.config_category = item.value("Config Category", "");
@@ -723,6 +748,10 @@ std::vector<BenchmarkResult> BenchmarkLogger::ReadResultsFromFile(
     // I/O viewer: restore prompts/outputs persisted in results.json.
     if (item.contains("Output") && item["Output"].is_array())
       result.output = item["Output"].get<std::vector<std::string>>();
+    if (item.contains("VLM Tool Outputs") &&
+        item["VLM Tool Outputs"].is_array())
+      result.vlm_tool_outputs =
+          item["VLM Tool Outputs"].get<std::vector<std::string>>();
     if (item.contains("Output Image Paths") &&
         item["Output Image Paths"].is_array())
       result.output_image_paths =
@@ -801,6 +830,8 @@ std::vector<BenchmarkResult> BenchmarkLogger::ReadResultsFromFile(
             value.value("Avg Expected Duration", 0.0);
         category_result.average_tools_duration =
             value.value("Avg Tools Duration", 0.0);
+        category_result.average_vlm_calls_duration =
+            value.value("Avg VLM Calls Duration", 0.0);
         // The writer stores the context window under a dedicated key for
         // agentic runs. Fall back to Avg Input Tokens if the older key is
         // present so historic results still display correctly.
@@ -911,9 +942,11 @@ bool BenchmarkLogger::ExportResultsToCSV(
   CsvRow ep_headers = {"EP", "", ""};
   CsvRow device_headers = {"Device", "", ""};
   CsvRow scenario_headers = {"Scenario", "", ""};
+  CsvRow config_file_headers = {"Config File", "", ""};
   CsvRow time_headers = {"Date", "", ""};
   CsvRow is_tested_headers = {"Tested By MLCommons", "", ""};
   CsvRow config_category_headers = {"Config Category", "", ""};
+  CsvRow optimizations_headers = {"Optimizations", "", ""};
   CsvRow system_info_headers = {"System Info", "", ""};
 
   for (const auto& r : results) {
@@ -924,20 +957,25 @@ bool BenchmarkLogger::ExportResultsToCSV(
         cil::BenchmarkRunner::GetModelFullName(r.model_base_name);
     scenario_headers.push_back(model_full_name.empty() ? r.model_base_name
                                                        : model_full_name);
+    config_file_headers.push_back(
+        std::filesystem::path(r.config_file_name).filename().string());
 
     time_headers.push_back(r.benchmark_start_time);
     is_tested_headers.emplace_back(r.config_verified ? "Yes" : "No");
     config_category_headers.push_back(
         r.config_category.empty() ? "base" : r.config_category);
+    optimizations_headers.push_back(FormatOptimizations(r.optimizations));
     system_info_headers.push_back(FormatSystemInfo(r.system_info));
   }
 
   WriteCsvRow(out, ep_headers);
   WriteCsvRow(out, device_headers);
   WriteCsvRow(out, scenario_headers);
+  WriteCsvRow(out, config_file_headers);
   WriteCsvRow(out, time_headers);
   WriteCsvRow(out, is_tested_headers);
   WriteCsvRow(out, config_category_headers);
+  WriteCsvRow(out, optimizations_headers);
   WriteCsvRow(out, system_info_headers);
 
   const auto ordered_categories = GetOrderedCategories(results);
@@ -980,6 +1018,19 @@ bool BenchmarkLogger::ExportResultsToCSV(
                              return p.average_tools_duration;
                            },
                            3));
+      const bool has_vlm_calls = std::any_of(
+          results.begin(), results.end(), [&category](const auto& r) {
+            auto it = r.performance_results.find(category);
+            return it != r.performance_results.end() &&
+                   it->second.average_vlm_calls_duration > 0.0;
+          });
+      if (has_vlm_calls)
+        WriteCsvRow(out, MetricRow(
+                             category, "Avg VLM Calls Duration (seconds)",
+                             [](const PerformanceResult& p) {
+                               return p.average_vlm_calls_duration;
+                             },
+                             3));
     } else {
       WriteCsvRow(out, MetricRow(
                            category, "TTFT (seconds)",

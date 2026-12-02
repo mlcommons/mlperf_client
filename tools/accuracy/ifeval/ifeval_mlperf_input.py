@@ -22,16 +22,18 @@ def build_input_file(
     tokenizer=None,
     system_prompt: str | None = None,
     enable_thinking: bool | None = None,
+    preserve_thinking: bool | None = None,
 ) -> dict[str, Any]:
     """Build an input_file.json dict for IFEval.
 
     prompt_format:
       - "auto": pre-apply the tokenizer's chat template here (Python), honoring
-        system_prompt and enable_thinking.
+        system_prompt, enable_thinking and preserve_thinking.
       - "raw": pass prompt text through unchanged.
       - "app": don't template here; emit raw/object-form prompts plus
-        apply_chat_template=true and enable_thinking so the C++ app applies the
-        chat template (and thinking toggle) at inference time.
+        apply_chat_template=true, enable_thinking and preserve_thinking so the
+        C++ app applies the chat template (and thinking toggles) at inference
+        time.
     """
     cfg = deepcopy(template)
     mc = cfg.setdefault("model_config", {})
@@ -61,6 +63,8 @@ def build_input_file(
         cfg["apply_chat_template"] = True
         if enable_thinking is not None:
             cfg["enable_thinking"] = enable_thinking
+        if preserve_thinking is not None:
+            cfg["preserve_thinking"] = preserve_thinking
         if system_prompt:
             cfg["prompts"] = [{"system": system_prompt, "user": p} for p in prompts]
         else:
@@ -70,6 +74,7 @@ def build_input_file(
     out_prompts = format_chat_prompts(
         tokenizer, prompts, system_prompt=system_prompt, prompt_format=prompt_format,
         enable_thinking=enable_thinking,
+        preserve_thinking=preserve_thinking,
     )
 
     cfg["prompts"] = out_prompts

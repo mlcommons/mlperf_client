@@ -1,0 +1,49 @@
+{
+  "model_config": {
+    "context_length": 16000,
+    "search": {
+      "method": "greedy",
+      "temperature": 0.6,
+      "top_k": 1,
+      "top_p": 0.9,
+      "stop_on_eos": true,
+      "max_length": 1000
+    }
+  },
+  "prompt_files": true,
+  "agentic": true,
+  "enable_thinking": false,
+  "preserve_thinking": true,
+  "apply_chat_template": true,
+  "prompts": [
+    {
+      "user": "dr_warmup.md"
+    },
+    {
+      "system": "dr_system.md",
+      "user": "dr_user_0.md"
+    },
+    {
+      "agent": "dr_agent_0.md"
+    },
+    {
+      "user": "dr_user_1.md"
+    },
+    {
+      "agent": "dr_agent_1.md"
+    },
+    {
+      "user": "dr_user_2.md"
+    },
+    {
+      "agent": "dr_agent_2.md"
+    },
+    {
+      "user": "dr_user_3.md"
+    },
+    {
+      "agent": "dr_agent_3.md"
+    }
+  ],
+  "category": "Deep Research Agent"
+}

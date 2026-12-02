@@ -1,0 +1,17 @@
+{
+    "MLPerfProgramPath": "../../../../Bin/Windows/x64/Release/mlperf-windows.exe",
+    "OutputDir": "output",
+    "RunID": null,
+    "RunConfigPath": "../../../../data/configs/vendors_default/image-gen/flux2klein/AMD_Diffusers-RyzenAI_NPU.json",
+    "RunConfigTemplate": null,
+
+    "MaxPrompts": null,
+    "PromptChunkSize": null,
+    "ContinueOnJobFailure": true,
+    "Seed": 42,
+    "Seeds": [42, 43, 44, 45],
+
+    "Width": 1024,
+    "Height": 1024,
+    "NumInferenceSteps": 4
+}

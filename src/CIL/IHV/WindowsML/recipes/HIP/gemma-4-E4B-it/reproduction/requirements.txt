@@ -1,0 +1,12 @@
+-r requirements-public-model-build.txt
+onnx_ir==1.1.0
+onnxscript==0.7.2
+onnx-shape-inference==0.4.0
+ml_dtypes==0.6.0
+rfc8785==0.1.4
+safetensors==0.8.0
+tqdm==4.70.1
+typing_extensions==4.16.0
+torch==2.14.1
+transformers==5.20.2
+mobius-onnx @ git+https://github.com/onnxruntime/mobius.git@d69efe03a9f4c1ada744bc31dd01077a710b3c39

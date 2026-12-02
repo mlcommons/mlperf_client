@@ -12,7 +12,8 @@
 
 On the FP8 / NVFP4 paths, setting `components.vae` additionally swaps the
 pipeline's decoder for the FLUX.2 small-decoder VAE (AutoencoderKLFlux2) via
-`_load_small_decoder`.
+`_load_small_decoder`, and the text encoder is the bundled Qwen3-4B-FP8
+(cuTile FP8 with BF16 fallback and eligible CUDA Graph replay).
 """
 from __future__ import annotations
 
@@ -28,6 +29,7 @@ from helpers import (
     hf_kwargs,
     load_diffusers_pipeline,
     resolve_model_ref,
+    truncate_text_encoder,
 )
 
 if TYPE_CHECKING:
@@ -55,6 +57,10 @@ _SMALL_DECODER_REF: dict[str, str] = {
     "repo": "black-forest-labs/FLUX.2-small-decoder",
     "filename": "diffusion_pytorch_model.safetensors",
 }
+
+# FP8 text encoder used on the FP8 / NVFP4 paths; bundled as text_encoder/.
+# HF fallback when the bundle has none (auto_download only).
+_FP8_TEXT_ENCODER_REPO = "Qwen/Qwen3-4B-FP8"
 
 # Minimum CUDA compute capability per quantized feature.
 _NVFP4_MIN_CC = (10, 0)   # sm_100 Blackwell
@@ -116,8 +122,22 @@ def _has_quanto_qmap(model_dir: str) -> bool:
     )
 
 
+def _use_ada_12gb_offload(runtime: "Runtime") -> bool:
+    hardware = getattr(runtime, "hardware", {}) or {}
+    memory_gb = float(hardware.get("total_memory_gb") or 0)
+    return (
+        runtime.device.type == "cuda"
+        and (runtime.gpu_mode or "").strip().lower() in ("", "direct")
+        and (runtime.quantization or "").strip().lower() == "fp8"
+        and runtime.model_base_name.startswith("flux_2_klein")
+        and hardware.get("arch") == "ada"
+        and 8 < memory_gb <= 12
+    )
+
+
 def _load_standard(runtime: "Runtime") -> Any:
     from diffusers import Flux2KleinPipeline
+    from transformers import Qwen3ForCausalLM
 
     ref, auto_download, cache_dir = resolve_model_ref(
         runtime.model_path,
@@ -134,6 +154,8 @@ def _load_standard(runtime: "Runtime") -> Any:
         cache_dir=cache_dir,
         device=None,
     )
+    if isinstance(getattr(pipe, "text_encoder", None), Qwen3ForCausalLM):
+        truncate_text_encoder(pipe.text_encoder)
     apply_gpu_mode(pipe, device=runtime.device, gpu_mode=runtime.gpu_mode,
                    device_id=_device_index(runtime.device))
 
@@ -220,8 +242,6 @@ def _load_small_decoder(
     from that source's config.json, not the base pipeline's vae config.
     Returns None when components.vae is unset (no swap).
     """
-    import sys
-
     from diffusers.models import AutoencoderKLFlux2
 
     override = (runtime.component_files.get("vae") or "").strip()
@@ -264,13 +284,39 @@ def _load_small_decoder(
         )
     vae.encoder = None
 
-    print(f"[small-decoder] vae <- {source}", file=sys.stderr, flush=True)
+    log.debug("[small-decoder] vae <- %s", source)
     return vae
 
 
-def _load_fp8(runtime: "Runtime") -> Any:
-    import sys
+def _load_fp8_text_encoder(
+    runtime: "Runtime", *, pipeline_dir: str, cache_only: dict, label: str,
+) -> Any:
+    """Load the Qwen3-4B-FP8 text encoder from the bundle's text_encoder/.
 
+    The HF repo fallback is dev-only (standalone --download).
+    """
+    from opts.nvidia_quantize import load_fp8_text_encoder
+
+    source = os.path.join(pipeline_dir, "text_encoder") if pipeline_dir else ""
+    if source and os.path.isdir(source):
+        kwargs = {"cache_dir": None, "local_files_only": True}
+    elif cache_only.get("local_files_only", False):
+        raise RuntimeError(
+            f"{label} text encoder not found at {source!r} and auto_download "
+            "is disabled. Package the Qwen3-4B-FP8 text encoder in the model "
+            "bundle as text_encoder/.")
+    else:
+        source = _FP8_TEXT_ENCODER_REPO
+        kwargs = {"cache_dir": cache_only.get("cache_dir"),
+                  "local_files_only": False}
+
+    encoder = load_fp8_text_encoder(source, dtype=runtime.dtype, **kwargs)
+    mode = encoder._fp8_text_encoder_backend
+    log.debug("[%s] text_encoder <- %s (%s)", label.lower(), source, mode)
+    return encoder
+
+
+def _load_fp8(runtime: "Runtime") -> Any:
     from diffusers import Flux2KleinPipeline
 
     from opts.nvidia_quantize import (
@@ -283,8 +329,7 @@ def _load_fp8(runtime: "Runtime") -> Any:
             runtime, default_ref=_FP8_TRANSFORMER_REF, label="FP8")
     )
 
-    print(f"[fp8] modelopt: transformer <- {transformer_path}",
-          file=sys.stderr, flush=True)
+    log.debug("[fp8] modelopt: transformer <- %s", transformer_path)
     # Activations are quantized so the tensorrt_rtx opt can lower them to a
     # native TensorRT FP8 Q/DQ GEMM.
     transformer = load_fp8_transformer(
@@ -299,20 +344,25 @@ def _load_fp8(runtime: "Runtime") -> Any:
     vae = _load_small_decoder(
         runtime, pipeline_dir=pipeline_dir, cache_only=cache_only)
     extra = {"vae": vae} if vae is not None else {}
+    extra["text_encoder"] = _load_fp8_text_encoder(
+        runtime, pipeline_dir=pipeline_dir, cache_only=cache_only, label="FP8")
     pipe = Flux2KleinPipeline.from_pretrained(
         pipeline_dir, transformer=transformer, **extra, **base_kwargs,
     )
-    apply_gpu_mode(pipe, device=runtime.device, gpu_mode=runtime.gpu_mode,
-                   device_id=_device_index(runtime.device))
+    if _use_ada_12gb_offload(runtime):
+        # Keep the BF16 fallback encoder on CPU until group offloading is attached.
+        pipe.transformer.to(runtime.device)
+        pipe.vae.to(runtime.device)
+    else:
+        apply_gpu_mode(pipe, device=runtime.device, gpu_mode=runtime.gpu_mode,
+                       device_id=_device_index(runtime.device))
     info = disable_uncalibrated_activation_quantizers(pipe.transformer)
-    print(f"[fp8] disabled {info.get('quantizers_disabled')} "
-          "uncalibrated activation quantizers", file=sys.stderr, flush=True)
+    log.debug("[fp8] disabled %s uncalibrated activation quantizers",
+              info.get('quantizers_disabled'))
     return pipe
 
 
 def _load_nvfp4(runtime: "Runtime") -> Any:
-    import sys
-
     from diffusers import Flux2KleinPipeline
 
     from opts.nvidia_quantize import (
@@ -325,8 +375,7 @@ def _load_nvfp4(runtime: "Runtime") -> Any:
             runtime, default_ref=_NVFP4_TRANSFORMER_REF, label="NVFP4")
     )
 
-    print(f"[nvfp4] modelopt: transformer <- {transformer_path}",
-          file=sys.stderr, flush=True)
+    log.debug("[nvfp4] modelopt: transformer <- %s", transformer_path)
     # Activations are quantized so the tensorrt_rtx opt can lower them
     # to a native TensorRT dynamic-quantize layer.
     transformer = load_nvfp4_transformer(
@@ -341,14 +390,17 @@ def _load_nvfp4(runtime: "Runtime") -> Any:
     vae = _load_small_decoder(
         runtime, pipeline_dir=pipeline_dir, cache_only=cache_only)
     extra = {"vae": vae} if vae is not None else {}
+    extra["text_encoder"] = _load_fp8_text_encoder(
+        runtime, pipeline_dir=pipeline_dir, cache_only=cache_only,
+        label="NVFP4")
     pipe = Flux2KleinPipeline.from_pretrained(
         pipeline_dir, transformer=transformer, **extra, **base_kwargs,
     )
     apply_gpu_mode(pipe, device=runtime.device, gpu_mode=runtime.gpu_mode,
                    device_id=_device_index(runtime.device))
     info = disable_uncalibrated_activation_quantizers(pipe.transformer)
-    print(f"[nvfp4] disabled {info.get('quantizers_disabled')} "
-          "uncalibrated activation quantizers", file=sys.stderr, flush=True)
+    log.debug("[nvfp4] disabled %s uncalibrated activation quantizers",
+              info.get('quantizers_disabled'))
     return pipe
 
 
@@ -393,6 +445,7 @@ def _load_quanto(runtime: "Runtime", model_dir: str) -> Any:
             text_encoder_dir, torch_dtype=runtime.dtype,
             local_files_only=True, **te_kwargs,
         )
+    truncate_text_encoder(text_encoder)
 
     tokenizer = AutoTokenizer.from_pretrained(
         _pick_subdir(model_dir, "tokenizer"), local_files_only=True,

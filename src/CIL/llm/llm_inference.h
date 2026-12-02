@@ -2,20 +2,41 @@
 #define LLAMA2_INFERENCE_H_
 
 #include <atomic>
+#include <cstdint>
+#include <functional>
 #include <mutex>
 #include <nlohmann/json.hpp>
 #include <optional>
 #include <ratio>
+#include <span>
 #include <thread>
 #include <tuple>
 #include <vector>
 
+#include "../IHV/IHV.h"
 #include "../system_info_provider.h"
 #include "base_inference.h"
+#include "tools/imageio.h"
 
 #define HW_MONITORING 1
 
 namespace cil::infer {
+
+/**
+ * @brief One image (or video frame) file as read from the dataset and the
+ * span of placeholder tokens whose embeddings the EP replaces. img2txt only;
+ * the harness owns @ref encoded for the duration of the inference call.
+ */
+struct ImageInput {
+  std::vector<uint8_t> encoded;
+  uint32_t width = 0;
+  uint32_t height = 0;
+  uint32_t token_offset = 0;
+  uint32_t token_count = 0;
+  uint32_t clip_index = 0;
+  uint32_t frame_index = 0;
+  double timestamp_sec = 0.0;
+};
 
 class LLMInference : public BaseInference {
  public:
@@ -36,6 +57,8 @@ class LLMInference : public BaseInference {
     std::string category;                       // Prompt category
     std::optional<MillisecDuration> tools_time =
         std::nullopt;  // Time spent in tools
+    std::optional<MillisecDuration> vlm_calls_time =
+        std::nullopt;  // Time spent in nested VLM inference calls
   };
 
   LLMInference(const std::string& scenario_name,
@@ -62,6 +85,15 @@ class LLMInference : public BaseInference {
   // Result must be valid until reset() call
   Result Run(std::span<const uint32_t> input_data);
 
+ protected:
+  // img2txt; image_io converts the images to the IHV's format when needed.
+  Result RunWithImages(
+      std::span<const uint32_t> input_data,
+      std::span<const ImageInput> images,
+      const cil::tools::ImageIO* image_io,
+      const std::function<void(API_IHV_IO_Data_t&)>& configure_io_data = {});
+
+ public:
   /**
    * @brief Clears the error message.
    *

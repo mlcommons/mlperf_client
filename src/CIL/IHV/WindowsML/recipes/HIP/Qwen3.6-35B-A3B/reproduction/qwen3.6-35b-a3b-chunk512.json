@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "model": "qwen3.6-35b-a3b-chunk512",
+  "base_recipe": "qwen36-canonical-tokenizer.json",
+  "base_recipe_sha256": "f2c5167dc27532804977d3da377736e4b4b923f0a135b622c2213bfb0254ca56",
+  "archive_name": "model.onnx.data.zip",
+  "base_archive_sha256": "bbf94f557b6ffb4a42cd719f3374b469379c68b7fef68ea109a0e81a661558ac",
+  "base_genai_config_sha256": "c3ed1a774af9fce13398d5ee4ff6c8405e2148963776275791942a0f4ed7d6a9",
+  "genai_search": {
+    "chunk_size": 512
+  },
+  "expected_genai_config_sha256": "40bfccf9f19271927ecd3398247b58769c6c6f91605407fc89eb3a855d971c0d",
+  "expected_archive_sha256": "382378bacb97fcafda88f082845ca4af92713d1999d205c6815fc82504ef619a",
+  "unchanged_raw_graph_weights_tokenizer": true
+}

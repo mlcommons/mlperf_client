@@ -1,0 +1,4 @@
+numpy==2.4.6
+onnx==1.23.2
+protobuf==7.36.2
+huggingface_hub==2.3.0

@@ -90,23 +90,23 @@ These fields are accepted but ignored by the C++ runtime. Old prompts containing
 
 The table below shows which search parameters each IHV backend actually consumes during inference.
 
-| Parameter | OrtGenAI | OrtGenAI-RyzenAI | WindowsML | llama-cpp (CUDA/Vulkan/Metal/ROCm) | NativeOpenVINO | NativeQNN | MLX | Diffusers |
-|---|---|---|---|---|---|---|---|---|
-| `method` | — | — | — | **yes** | — | — (forced greedy) | greedy only | — |
-| `temperature` | **yes** | **yes** | **yes** | — | — | **yes** | — | — |
-| `top_k` | **yes** | **yes** | **yes** | **yes** | — | **yes** | — | — |
-| `top_p` | **yes** | **yes** | **yes** | **yes** | — | **yes** | — | — |
-| `stop_on_eos` | **yes** | **yes** | **yes** | — | — | — | — | — |
-| `max_length` | **yes** | **yes** | **yes** | **yes** | **yes** | **yes** | **yes** | reserve only |
-| `max_total_length` | **yes** | **yes** | **yes** | **yes** | **yes** | — | **yes** | — |
-| `context_length` | — | — | — | **yes** | — | **yes** (capped 4096) | — | — |
+| Parameter | OrtGenAI-RyzenAI | WindowsML | llama-cpp (CUDA/Metal) | NativeOpenVINO | NativeQNN | MLX | Diffusers |
+|---|---|---|---|---|---|---|---|
+| `method` | — | — | **yes** | — | — (forced greedy) | greedy only | — |
+| `temperature` | **yes** | **yes** | — | — | **yes** | — | — |
+| `top_k` | **yes** | **yes** | **yes** | — | **yes** | — | — |
+| `top_p` | **yes** | **yes** | **yes** | — | **yes** | — | — |
+| `stop_on_eos` | **yes** | **yes** | — | — | — | — | — |
+| `max_length` | **yes** | **yes** | **yes** | **yes** | **yes** | **yes** | reserve only |
+| `max_total_length` | **yes** | **yes** | **yes** | **yes** | — | **yes** | — |
+| `context_length` | — | — | **yes** | — | **yes** (capped 4096) | — | — |
 
 ### Notes
 
-- **`stop_on_eos`**: Only OrtGenAI-family backends (OrtGenAI, OrtGenAI-RyzenAI, WindowsML) gate early exit on this flag. llamacpp always stops on EOG tokens. NativeOpenVINO, NativeQNN, and MLX use their own internal EOS handling.
+- **`stop_on_eos`**: Only OrtGenAI-family backends (OrtGenAI-RyzenAI, WindowsML) gate early exit on this flag. llamacpp always stops on EOG tokens. NativeOpenVINO, NativeQNN, and MLX use their own internal EOS handling.
 - **`max_length` vs `max_total_length`**: In OrtGenAI-family backends, `max_length` controls the decode-step loop count while `max_total_length` is passed to the OGA stack as the total sequence budget. In llamacpp, `max_total_length` also determines the batch size (`max_total_length - max_length`).
 - **`temperature`**: Dead in llamacpp (parsed but never added to the sampler chain), NativeOpenVINO, and MLX.
-- **`method`**: Only llamacpp switches between greedy/top_k/top_p samplers. OrtGenAI always sets all three params. NativeQNN forces greedy.
+- **`method`**: Only llamacpp switches between greedy/top_k/top_p samplers. OrtGenAI-family backends always set all three params. NativeQNN forces greedy.
 - **`context_length`**: Only used by llamacpp (for `n_ctx`) and NativeQNN (capped at 4096). Other backends ignore it.
 
 ## C++ Class

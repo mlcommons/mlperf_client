@@ -26,11 +26,7 @@ const std::unordered_map<std::string, std::string>
     kScenarioNameAliasToModelBaseName = {
         {"llama3", "llama_3_1_8b_instruct"},
         {"phi4mini", "phi_4_mini_instruct"},
-        {"phi4reason", "phi_4_reasoning_14b"},
         {"qwen3", "qwen_3_8b"},
-        // Deprecated: pre-mini "phi4" alias kept for backward compatibility
-        // with existing configs; new configs should use "phi4reason".
-        {"phi4", "phi_4_reasoning_14b"},
 };
 
 /// Supported models known to this build of the harness, keyed by the typed
@@ -38,18 +34,24 @@ const std::unordered_map<std::string, std::string>
 const std::map<SupportedModel, ModelInfo> kSupportedModelsInfo = {
     {SupportedModel::llama_3_1_8b_instruct,
      {"llama_3_1_8b_instruct", "Llama 3.1 8B Instruct", ModelInfo::Type::kLLM,
-      ModelInfo::Category::kBase}},
+      ModelInfo::Category::kExtended}},
     {SupportedModel::phi_4_mini_instruct,
      {"phi_4_mini_instruct", "Phi 4 Mini Instruct", ModelInfo::Type::kLLM,
       ModelInfo::Category::kBase}},
-    {SupportedModel::phi_4_reasoning_14b,
-     {"phi_4_reasoning_14b", "Phi 4 Reasoning 14B", ModelInfo::Type::kLLM,
-      ModelInfo::Category::kExtended}},
     {SupportedModel::qwen_3_8b,
      {"qwen_3_8b", "Qwen 3 8B", ModelInfo::Type::kLLM,
       ModelInfo::Category::kBase}},
     {SupportedModel::flux_2_klein_4b,
      {"flux_2_klein_4b", "Flux 2 Klein 4B", ModelInfo::Type::kImage,
+      ModelInfo::Category::kBase}},
+    {SupportedModel::gemma_4_e4b_it,
+     {"gemma_4_e4b_it", "Gemma 4 E4B IT", ModelInfo::Type::kVLM,
+      ModelInfo::Category::kExperimental}},
+    {SupportedModel::qwen_3_8_27b,
+     {"qwen_3_8_27b", "Qwen 3.8 27B", ModelInfo::Type::kVLM,
+      ModelInfo::Category::kExperimental}},
+    {SupportedModel::qwen_3_6_35b_a3b,
+     {"qwen_3_6_35b_a3b", "Qwen 3.6 35B A3B", ModelInfo::Type::kVLM,
       ModelInfo::Category::kExperimental}},
 };
 
@@ -57,6 +59,15 @@ const std::map<SupportedModel, ModelInfo> kSupportedModelsInfo = {
 const std::unordered_map<std::string, std::string>
     kImageScenarioNameAliasToModelBaseName = {
         {"flux2klein", "flux_2_klein_4b"},
+};
+
+/// Accepted img2txt scenario aliases and the ModelBaseName each one resolves
+/// to.
+const std::unordered_map<std::string, std::string>
+    kImg2TxtScenarioNameAliasToModelBaseName = {
+        {"gemma4-e4b", "gemma_4_e4b_it"},
+        {"qwen3.8-27b", "qwen_3_8_27b"},
+        {"qwen3.6-35b-a3b", "qwen_3_6_35b_a3b"},
 };
 
 const std::unordered_set<std::string>& GetImageScenarioNames() {
@@ -74,6 +85,17 @@ const std::unordered_set<std::string>& GetLLMScenarioNames() {
   static const std::unordered_set<std::string> names = [] {
     std::unordered_set<std::string> s = {"txt2txt"};
     for (const auto& [alias, _] : kScenarioNameAliasToModelBaseName) {
+      s.emplace(alias);
+    }
+    return s;
+  }();
+  return names;
+}
+
+const std::unordered_set<std::string>& GetImg2TxtScenarioNames() {
+  static const std::unordered_set<std::string> names = [] {
+    std::unordered_set<std::string> s = {"img2txt"};
+    for (const auto& [alias, _] : kImg2TxtScenarioNameAliasToModelBaseName) {
       s.emplace(alias);
     }
     return s;
@@ -122,7 +144,12 @@ BenchmarkRunner::BenchmarkRunner(Params& params)
         params.enumerate_only ? "collect_file_sizes_deps_only"
                               : "collect_file_sizes_only");
   } else if (params.enumerate_only) {
-    config_->GetSystemConfig().SetDownloadBehavior("deps_only_enumeration");
+    const auto& download_behavior =
+        config_->GetSystemConfig().GetDownloadBehavior();
+    config_->GetSystemConfig().SetDownloadBehavior(
+        download_behavior == "skip_all" || download_behavior == "skip_ep"
+            ? "skip_ep_enumeration"
+            : "deps_only_enumeration");
   }
 
   auto download_stage = std::make_shared<DownloadStage>(
@@ -148,7 +175,7 @@ BenchmarkRunner::BenchmarkRunner(Params& params)
         logger_, *config_, *unpacker_, *ep_dependencies_manager_,
         *results_logger_, params.output_results_schema_path,
         params.input_file_schema_path, params.image_input_file_schema_path,
-        params.skip_failed_prompts);
+        params.img2txt_input_file_schema_path, params.skip_failed_prompts);
     stages_[benchmark_stage->GetName()] = benchmark_stage;
     stage_order_.emplace_back("Benchmark");
   }
@@ -228,6 +255,10 @@ bool BenchmarkRunner::IsImageScenario(const std::string& name) {
   return GetImageScenarioNames().contains(utils::StringToLowerCase(name));
 }
 
+bool BenchmarkRunner::IsImg2TxtScenario(const std::string& name) {
+  return GetImg2TxtScenarioNames().contains(utils::StringToLowerCase(name));
+}
+
 std::string BenchmarkRunner::LookupScenarioNameAlias(
     const std::string& scenario_name) {
   const std::string lower = utils::StringToLowerCase(scenario_name);
@@ -237,21 +268,28 @@ std::string BenchmarkRunner::LookupScenarioNameAlias(
   if (const auto it = kImageScenarioNameAliasToModelBaseName.find(lower);
       it != kImageScenarioNameAliasToModelBaseName.end())
     return it->second;
+  if (const auto it = kImg2TxtScenarioNameAliasToModelBaseName.find(lower);
+      it != kImg2TxtScenarioNameAliasToModelBaseName.end())
+    return it->second;
   return std::string{};
 }
 
 std::vector<std::string> BenchmarkRunner::GetScenarioNames() {
-  return {"txt2txt", "txt2img"};
+  return {"txt2txt", "txt2img", "img2txt"};
 }
 
 std::vector<std::string> BenchmarkRunner::GetScenarioNameAliases() {
   std::vector<std::string> result;
   result.reserve(kScenarioNameAliasToModelBaseName.size() +
-                 kImageScenarioNameAliasToModelBaseName.size());
+                 kImageScenarioNameAliasToModelBaseName.size() +
+                 kImg2TxtScenarioNameAliasToModelBaseName.size());
   for (const auto& [alias, _] : kScenarioNameAliasToModelBaseName) {
     result.emplace_back(alias);
   }
   for (const auto& [alias, _] : kImageScenarioNameAliasToModelBaseName) {
+    result.emplace_back(alias);
+  }
+  for (const auto& [alias, _] : kImg2TxtScenarioNameAliasToModelBaseName) {
     result.emplace_back(alias);
   }
   std::sort(result.begin(), result.end());
@@ -260,9 +298,9 @@ std::vector<std::string> BenchmarkRunner::GetScenarioNameAliases() {
 
 bool BenchmarkRunner::IsEpSupportedOnThisPlatform(
     const std::string_view& scenario_name, const std::string_view& ep_name) {
-  if (const std::string name_str(scenario_name); !scenario_name.empty() &&
-                                                 !IsLLMScenario(name_str) &&
-                                                 !IsImageScenario(name_str))
+  if (const std::string name_str(scenario_name);
+      !scenario_name.empty() && !IsLLMScenario(name_str) &&
+      !IsImageScenario(name_str) && !IsImg2TxtScenario(name_str))
     return false;
 
   // Split a qualified name ("llama-cpp-CUDA"); names NameToEP already knows
@@ -293,11 +331,12 @@ bool BenchmarkRunner::IsEpSupportedOnThisPlatform(
 #if WITH_IHV_NATIVE_QNN
   if (is_supported_ihv("NativeQNN")) return true;
 #endif
-#if WITH_IHV_ORT_GENAI
-  if (is_supported_ihv("OrtGenAI")) return true;
-#endif
 #if WITH_IHV_ORT_GENAI_RYZENAI
   if (is_supported_ihv("OrtGenAI-RyzenAI"))
+    return utils::SupportsVendorID(utils::VendorID::kAMD);
+#endif
+#if WITH_IHV_ORT_GENAI_AMDGPU
+  if (is_supported_ihv("OrtGenAI-AMDGPU"))
     return utils::SupportsVendorID(utils::VendorID::kAMD);
 #endif
 #if WITH_IHV_WIN_ML
@@ -413,23 +452,40 @@ void BenchmarkRunner::SetOnEnterStageCallback(
 bool BenchmarkRunner::Run() {
   const auto& scenarios = config_->GetScenarios();
 
+  // EP Config may be overridden after load (CLI EP params, GUI card edits).
+  if (const auto error = config_->FindUndeclaredOptimizations();
+      !error.empty()) {
+    LOG4CXX_ERROR(logger_, error);
+    return false;
+  }
+
   auto progress_reporter = [this](ProgressTracker& progress_tracker,
                                   TaskScheduler& task_scheduler) {
     return ReportProgress(progress_tracker, task_scheduler);
   };
 
   bool was_error = false;
+  size_t skipped_scenarios = 0;
 
   for (int i = 0; i < scenarios.size(); ++i) {
     const auto& scenario = scenarios[i];
 
+    if (!enumerate_only_ && !scenario.GetAllInputs().empty() &&
+        scenario.GetInputs().empty()) {
+      LOG4CXX_WARN(logger_, "Skipping scenario "
+                                << scenario.GetDisplayName()
+                                << ": no prompts in the selected group.");
+      ++skipped_scenarios;
+      continue;
+    }
+
     ScenarioData scenario_data;
 
     for (const auto& stage_name : stage_order_) {
-      if (!on_enter_stage_(stage_name, i) ||
-          !stages_[stage_name]->Run(scenario, scenario_data,
+      if (!on_enter_stage_(stage_name, i)) break;
+      if (!stages_[stage_name]->Run(scenario, scenario_data,
                                     progress_reporter) &&
-              !on_failed_stage_(stage_name, i)) {
+          !on_failed_stage_(stage_name, i)) {
         was_error = true;
         break;
       }
@@ -441,6 +497,16 @@ bool BenchmarkRunner::Run() {
         file_infos_[url] = info;
       }
     }
+  }
+
+  if (skipped_scenarios > 0 && skipped_scenarios == scenarios.size()) {
+    LOG4CXX_ERROR(logger_, "No scenario has prompts in the selected group.");
+    return false;
+  }
+
+  if (const auto it = stages_.find("Benchmark"); it != stages_.end()) {
+    const auto stage = std::dynamic_pointer_cast<BenchmargStage>(it->second);
+    if (stage && stage->AnyBenchmarkFailed()) was_error = true;
   }
 
   return !was_error;

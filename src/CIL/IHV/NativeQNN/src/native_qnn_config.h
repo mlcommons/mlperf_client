@@ -38,6 +38,8 @@ class NativeQnnExecutionProviderSettings {
   const std::optional<int>& GetNumOfThreads() const { return num_of_threads_; }
   const std::optional<int>& GetNumStreams() const { return num_streams_; }
   bool GetIsAgentic() const { return is_agentic_; }
+  // SoC the shipped model was built for; empty runs on any Snapdragon.
+  const std::string& GetDeviceSoc() const { return device_soc_; }
 
   void FromJson(const nlohmann::json& j) { from_json(j, *this); }
 
@@ -55,6 +57,8 @@ class NativeQnnExecutionProviderSettings {
     // Injected by the LLM executor (AugmentEpConfigWithAgenticFlag): true when
     // the scenario is an agentic, multi-turn conversation.
     if (j.contains("IsAgentic")) obj.is_agentic_ = j.value("IsAgentic", false);
+
+    if (j.contains("device_soc")) j.at("device_soc").get_to(obj.device_soc_);
   }
 
   static inline std::string GetDeviceType(const nlohmann::json& j) {
@@ -68,6 +72,7 @@ class NativeQnnExecutionProviderSettings {
   std::optional<int> num_of_threads_;
   std::optional<int> num_streams_;
   bool is_agentic_ = false;
+  std::string device_soc_;
 };
 }  // namespace IHV
 

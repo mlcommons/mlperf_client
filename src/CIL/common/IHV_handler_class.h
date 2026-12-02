@@ -25,6 +25,10 @@
      * Returns true on success, false otherwise. */                           \
     bool EnumerateDevices(struct API_IHV_DeviceEnumeration_t& api);           \
                                                                               \
+    /* Optional: reports per-device support (API_IHV_QueryDeviceSupport).    \
+     * Only IHVs that export it define it. */                                 \
+    bool QueryDeviceSupport(struct API_IHV_DeviceSupportQuery_t& api);        \
+                                                                              \
     /* Initializes the inference engine, loads models, allocates resources,   \
      * etc. Returns true if initialization is successful, false otherwise */  \
     bool Init(const struct API_IHV_Init_t& api);                              \
@@ -50,12 +54,18 @@
      * a constant reference to a string containing the device type. */        \
     const std::string& GetDeviceType() const { return device_type_; }         \
                                                                               \
+    /* img2txt image format this IHV wants. */                                \
+    unsigned GetImageFormat() const { return image_format_; }                 \
+                                                                              \
    private:                                                                   \
     std::shared_ptr<INFERENCE_CLASS_NAME>                                     \
         inference_; /*Shared pointer to the inference implementation  */      \
                                                                               \
     std::string                                                               \
         device_type_; /* Type of device used for inference, e.g., CPU, GPU */ \
+                                                                              \
+    unsigned image_format_ =                                                  \
+        API_IHV_IMAGE_FORMAT_RGB8; /* img2txt image format this IHV wants */  \
   };
 
 #define DEFINE_API_IHV_SETUP_BASIC_IMPL(IHV_HANDLER_CLASS_NAME, IHV_NAME, \
@@ -80,6 +90,7 @@
     ihv_struct->ihv_data = ihv_handler;                                   \
     ihv_struct->device_type = ihv_handler->GetDeviceType().c_str();       \
     ihv_struct->api_version = API_IHV_VERSION;                            \
+    ihv_struct->image_format = ihv_handler->GetImageFormat();             \
     return ihv_struct;                                                    \
   }
 
@@ -88,6 +99,14 @@
     auto ihv_handler =                                                       \
         static_cast<IHV_HANDLER_CLASS_NAME*>(api->ihv_struct->ihv_data);     \
     return ihv_handler->EnumerateDevices(*api) ? API_IHV_RETURN_SUCCESS : 1; \
+  }
+
+#define DEFINE_API_IHV_QUERY_DEVICE_SUPPORT_BASIC_IMPL(IHV_HANDLER_CLASS_NAME) \
+  int API_IHV_QueryDeviceSupport(struct API_IHV_DeviceSupportQuery_t* api) {  \
+    auto ihv_handler =                                                       \
+        static_cast<IHV_HANDLER_CLASS_NAME*>(api->ihv_struct->ihv_data);     \
+    return ihv_handler->QueryDeviceSupport(*api) ? API_IHV_RETURN_SUCCESS    \
+                                                 : 1;                        \
   }
 
 #define DEFINE_API_IHV_INIT_BASIC_IMPL(IHV_HANDLER_CLASS_NAME)           \
@@ -214,8 +233,9 @@ inline const API_IHV_DeviceList_t* IHVEmptyDeviceList() {
                    "Scenario name is empty");                             \
       return;                                                             \
     }                                                                     \
-    (IS_CANONICAL_OUT) =                                                  \
-        (SCENARIO_NAME) == "txt2txt" || (SCENARIO_NAME) == "txt2img";     \
+    (IS_CANONICAL_OUT) = (SCENARIO_NAME) == "txt2txt" ||                  \
+                         (SCENARIO_NAME) == "txt2img" ||                  \
+                         (SCENARIO_NAME) == "img2txt";                    \
     bool _ihv_is_alias = false;                                           \
     for (std::string_view _ihv_alias :                                    \
          std::initializer_list<std::string_view>{__VA_ARGS__}) {          \
@@ -232,10 +252,23 @@ inline const API_IHV_DeviceList_t* IHVEmptyDeviceList() {
     }                                                                     \
   } while (0)
 
-#define IHV_VALIDATE_SCENARIO(API, SCENARIO_NAME, IS_CANONICAL_OUT)          \
-  IHV_VALIDATE_SCENARIO_WITH_ALIASES(API, SCENARIO_NAME, IS_CANONICAL_OUT,   \
-                                     "llama3", "phi4mini", "phi4reason",     \
-                                     "qwen3", "phi4", "flux2klein")
+#define IHV_TXT2TXT_SCENARIO_ALIASES "llama3", "phi4mini", "qwen3"
+#define IHV_TXT2IMG_SCENARIO_ALIASES "flux2klein"
+#define IHV_IMG2TXT_SCENARIO_ALIASES \
+  "gemma4-e4b", "qwen3.8-27b", "qwen3.6-35b-a3b"
+
+#define IHV_VALIDATE_SCENARIO(API, SCENARIO_NAME, IS_CANONICAL_OUT)       \
+  IHV_VALIDATE_SCENARIO_WITH_ALIASES(                                     \
+      API, SCENARIO_NAME, IS_CANONICAL_OUT, IHV_TXT2TXT_SCENARIO_ALIASES, \
+      IHV_TXT2IMG_SCENARIO_ALIASES, IHV_IMG2TXT_SCENARIO_ALIASES)
+
+/// Whether @p scenario_name is "img2txt" or one of its aliases.
+inline bool IHVIsImg2TxtScenario(std::string_view scenario_name) {
+  for (std::string_view name : std::initializer_list<std::string_view>{
+           "img2txt", IHV_IMG2TXT_SCENARIO_ALIASES})
+    if (name == scenario_name) return true;
+  return false;
+}
 
 #define IHV_LOG_MODEL_NOT_SUPPORTED(API, MODEL_NAME, SCENARIO_NAME,    \
                                     IS_CANONICAL_SCENARIO)             \

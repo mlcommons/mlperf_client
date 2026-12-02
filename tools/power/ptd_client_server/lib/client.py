@@ -138,7 +138,7 @@ def find_loadgen_logs(
             and power_begin > time_load_start
             and power_end < time_load_end
         ):
-            logs_dir = os.path.dirname(file)
+            logs_dir = str(file.parents[len(Path(loadgen_log_file).parts) - 1])
             for other_file in loadgen_other_files:
                 if other_file not in os.listdir(logs_dir):
                     logging.error(f"There is no {other_file} in {logs_dir}")

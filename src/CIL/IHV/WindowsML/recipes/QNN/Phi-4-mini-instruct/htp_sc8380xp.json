@@ -1,0 +1,56 @@
+{
+    "input_model": {
+        "type": "QairtPreparedModel",
+        "model_path": "phi4"
+    },
+    "passes": {
+        "qgab": {
+            "type": "QairtGenAIBuilder",
+            "log_level": "ERROR",
+            "backend": "HTP",
+            "soc_details": "chipset:SC8380XP",
+            "hvx_threads": 8,
+			"vtcm_size_in_mb": 8,
+            "extended_udma": false,
+			"sequence_lengths": [1, 128],
+            "native_kv": false,
+            "multi_graph": true
+        },
+        "qe": {
+            "type": "QairtEncapsulation",
+            "log_level": "INFO",
+            "run_checker": "true",
+			"engine_config_overrides": {
+                "n_threads": 3,
+                "htp": {
+                    "cpu_mask": "0xe0",
+                    "allow_async_init": false,
+                    "poll": false,
+                    "mmap_budget": 0
+                }
+            },
+            "backend_extensions_overrides": {
+                "graphs": null,
+                "devices": [{"pd_session": "unsigned"}],
+                "groupContext": {"share_resources": false},
+				"memory": {"mem_type": "shared_buffer"},
+				"context": {"weight_sharing_enabled": true}
+            },
+			"genie_overrides": {
+				"eos_token": [199999, 200020],
+				"positional_encoding": {
+					"rope_theta": 100000,
+					"rope_scaling": {
+						"rope_type": "longrope",
+						"factor": 32,
+						"original_max_position_embeddings": 4096
+					}
+				}
+			}
+		}
+	},
+    "log_severity_level": 1,
+    "output_dir": "models/phi4-mini-instruct-hamoa",
+    "cache_dir": "cache",
+    "no_artifacts": true
+}

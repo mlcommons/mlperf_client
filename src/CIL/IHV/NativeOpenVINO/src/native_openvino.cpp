@@ -3,6 +3,9 @@
 #include "Image/image_inference.h"
 #include "LLM/llm_inference.h"
 #include "native_openvino_config.h"
+#include "vlm/vlm_inference.h"
+
+#include <string_view>
 
 #define API_IHV_NATIVE_OPENVINO_NAME "NativeOpenVINO"
 #define API_IHV_NATIVE_OPENVINO_VERSION "0.0.1"
@@ -36,10 +39,10 @@ cil::IHV::NativeOpenVINO::NativeOpenVINO(const API_IHV_Setup_t& api) {
   bool is_canonical_scenario = false;
   IHV_VALIDATE_SCENARIO(api, scenario_name, is_canonical_scenario);
 
-  const bool is_image_scenario =
-      scenario_name == "txt2img" || scenario_name == "flux2klein";
-
-  if (is_image_scenario) {
+  if (IHVIsImg2TxtScenario(scenario_name)) {
+    inference_ = std::make_shared<infer::VLMInference>(
+        model_path, model_name, ep_settings, logger, api.deps_dir);
+  } else if (scenario_name == "txt2img" || scenario_name == "flux2klein") {
     inference_ = std::make_shared<infer::ImageInference>(
         model_path, model_name, ep_settings, logger, api.deps_dir);
   } else {
@@ -73,6 +76,10 @@ bool cil::IHV::NativeOpenVINO::Init(const API_IHV_Init_t& api) {
           std::dynamic_pointer_cast<infer::ImageInference>(inference_);
       img_inference != nullptr) {
     img_inference->Init(nlohmann::json::parse(api.model_config), device_id);
+  } else if (auto vlm_inference =
+                 std::dynamic_pointer_cast<infer::VLMInference>(inference_);
+             vlm_inference != nullptr) {
+    vlm_inference->Init(nlohmann::json::parse(api.model_config), device_id);
   } else if (auto llm_inference =
                  std::dynamic_pointer_cast<infer::LLMInference>(inference_);
              llm_inference != nullptr) {
@@ -163,6 +170,30 @@ bool cil::IHV::NativeOpenVINO::Infer(API_IHV_Infer_t& api) {
     api.io_data->output_size =
         static_cast<unsigned>(img_inference->GetOutputSize());
 
+  } else if (auto vlm_inference =
+                 std::dynamic_pointer_cast<infer::VLMInference>(inference_)) {
+    if (api.io_data->callback.type != API_IHV_Callback_Type::API_IHV_CB_Token ||
+        api.io_data->callback.function == nullptr ||
+        api.io_data->callback.object == nullptr ||
+        api.io_data->prompt == nullptr ||
+        (api.io_data->image_count > 0 && api.io_data->images == nullptr)) {
+      api.logger(api.context, API_IHV_LogLevel::API_IHV_ERROR,
+                 "Invalid VLM prompt, image list or token callback");
+      return false;
+    }
+    auto callback = reinterpret_cast<API_IHV_Token_Callback_func>(
+        api.io_data->callback.function);
+    auto token_callback = [&](uint32_t token) {
+      callback(api.io_data->callback.object, token);
+    };
+    vlm_inference->Run(
+        std::string_view(api.io_data->prompt, api.io_data->prompt_size),
+        {api.io_data->images, api.io_data->image_count}, token_callback);
+
+    if (auto error = vlm_inference->GetErrorMessage(); !error.empty()) {
+      api.logger(api.context, API_IHV_LogLevel::API_IHV_ERROR, error.c_str());
+      return false;
+    }
   } else if (auto llm_inference =
                  std::dynamic_pointer_cast<infer::LLMInference>(inference_)) {
     if (api.io_data->callback.type != API_IHV_Callback_Type::API_IHV_CB_Token ||

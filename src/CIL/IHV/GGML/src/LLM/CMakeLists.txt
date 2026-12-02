@@ -79,10 +79,13 @@ endif()
 # Add common code from CIL
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../../../common" common_cil)
 
+set(LLAMA_BUILD_COMMON ON CACHE BOOL "Build llama.cpp speculative decoding helpers" FORCE)
+set(LLAMA_OPENSSL OFF CACHE BOOL "Model downloads are managed by the harness" FORCE)
 add_subdirectory(${LLAMA_CPP_SOURCE_DIR} GGML)
 set_target_properties(llama PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED YES)
 
 target_include_directories(${PROJECT_NAME}
+    PRIVATE "${LLAMA_CPP_SOURCE_DIR}/src"
     PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/../../../../common"
 )
@@ -109,4 +112,6 @@ target_link_libraries(${PROJECT_NAME}
     nlohmann_json_schema_validator::validator
 	common_cil
 	llama
+	llama-common
+	mtmd
 )

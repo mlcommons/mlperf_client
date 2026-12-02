@@ -15,7 +15,7 @@
 set -euo pipefail
 
 # -------- config --------
-QAIRT_VERSION="${QAIRT_VERSION:-2.46.0.260424}"
+QAIRT_VERSION="${QAIRT_VERSION:-2.51.200.261021}"
 QAIRT_URL="${QAIRT_URL:-https://softwarecenter.qualcomm.com/api/download/software/sdks/Qualcomm_AI_Runtime_Community/All/${QAIRT_VERSION}/v${QAIRT_VERSION}.zip}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -32,20 +32,20 @@ case "${MODEL}" in
     OUT_BIN="llama3_cpu.bin"
     CONFIG_FILE=""
     ;;
-  phi4)
-    REPO_URL="https://huggingface.co/microsoft/Phi-4-reasoning"
-    REPO_DIR="Phi-4-reasoning"
-    OUT_BIN="phi4_cpu.bin"
-    CONFIG_FILE="${SCRIPT_DIR}/phi4_config_file.json"
-    ;;
   phi4-mini)
     REPO_URL="https://huggingface.co/microsoft/Phi-4-mini-instruct"
     REPO_DIR="Phi-4-mini-instruct"
     OUT_BIN="phi4_mini_cpu.bin"
     CONFIG_FILE="${SCRIPT_DIR}/phi4_mini_config_file.json"
     ;;
+  qwen3)
+    REPO_URL="https://huggingface.co/Qwen/Qwen3-8B"
+    REPO_DIR="Qwen3-8B"
+    OUT_BIN="qwen3_cpu.bin"
+    CONFIG_FILE="${SCRIPT_DIR}/qwen3_config_file.json"
+    ;;
   *)
-    echo "Unknown model: ${MODEL}. Use one of: llama3 | phi4 | phi4-mini"
+    echo "Unknown model: ${MODEL}. Use one of: llama3 | phi4-mini | qwen3"
     exit 1
     ;;
 esac

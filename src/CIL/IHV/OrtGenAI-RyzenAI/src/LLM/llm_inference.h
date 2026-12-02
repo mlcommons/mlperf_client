@@ -29,6 +29,9 @@ class LLMInference : public BaseInference {
  private:
   void SetupGenaiConfigForRyzenAI();
 
+  // Recreates the generator and sequence buffer, dropping any KV state.
+  void ResetGeneratorState();
+
   cil::infer::LlmConfig config_;
   bool initialized_ = false;
 
@@ -40,6 +43,13 @@ class LLMInference : public BaseInference {
   OgaGeneratorParams* oga_gen_params_ = 0;
   OgaSequences* oga_benchmark_sequences_ = 0;
   OgaGenerator* oga_bench_generator_ = 0;
+
+  // Token sequence corresponding to the generator's resident KV cache.
+  std::vector<int32_t> cached_sequence_;
+
+  bool enable_kv_reuse_ = false;
+
+  bool generator_reset_required_before_prefill_ = false;
 
   bool device_set_ = false;
   int device_id_active_ = 0;  // default device is 0

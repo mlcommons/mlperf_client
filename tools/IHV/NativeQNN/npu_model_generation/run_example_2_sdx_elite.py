@@ -1,14 +1,38 @@
+# Copyright (c) 2025-2026 Qualcomm Innovation Center, Inc. All rights reserved.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+# ==============================================================================
+
 import papermill as pm
 import os, sys
 import nbformat
 import re
+from pathlib import Path
 
 model_name = sys.argv[1]
 
+
+def find_qairt_path():
+    for directory in (Path.cwd(), *Path.cwd().parents):
+        candidate = directory / "qairt"
+        if candidate.is_dir():
+            return str(candidate)
+    return None
+
 print("#=====================================Setting up qairt sdk path============================================#")
-qairt_path = '../../qairt'
-if not os.path.exists(qairt_path):
-    print(f"Qualcomm's QAIRT SDK is not present at {qairt_path}, please ensure that it is present.")
+qairt_path = find_qairt_path()
+if qairt_path is None:
+    print("Qualcomm's QAIRT SDK is not present in a qairt directory above the notebook, please ensure that it is present.")
     sys.exit(1)
 qairt_path = os.path.abspath(qairt_path)
 qairt_version_path = os.listdir(qairt_path)[0]
@@ -17,9 +41,9 @@ QNN_SDK_ROOT = os.path.join(qairt_path, qairt_version_path) + "/"
 if model_name == "llama3.1":
     model_dir = os.path.abspath(os.path.join(qairt_path, "..", "Step-1/output_dir")) + "/"
 elif model_name == "phi4mini":
-    model_dir = os.path.abspath(os.path.join(qairt_path, "..", "Step-1/output_dir")) + "/"
-elif model_name == "phi4":
-    model_dir = os.path.abspath(os.path.join(qairt_path, "..", "Step-1/output_dir_phi4_reasoning")) + "/"
+    model_dir = os.path.abspath(os.path.join(qairt_path, "..", "example1/output_dir")) + "/"
+elif model_name == "qwen3":
+    model_dir = os.path.abspath("../../Step-1/onnx_out")
 else:
     print(f"Model not supported")
     sys.exit(1)
@@ -28,6 +52,12 @@ print(f"QNN SDK ROOT: {QNN_SDK_ROOT} MODELS_DIR: {model_dir}")
 
 platform_gen = 2
 parameters={"QNN_SDK_ROOT": QNN_SDK_ROOT, "MODELS_DIR": model_dir, "PLATFORM_GEN": platform_gen, "EXTENDED_UDMA": False}
+
+if model_name == "qwen3":
+    output_dir = os.path.abspath("prepare_out_xelite")
+    os.makedirs(output_dir, exist_ok=True)
+    os.environ["OUTPUT_DIR"] = output_dir
+    print(f"OUTPUT_DIR: {output_dir}")
 
 def to_raw_string(s):
     return s.replace('\\', '\\\\')
@@ -41,12 +71,16 @@ def modify_notebook(notebook_path, output_path, variable_changes):
     for cell in nb.cells:
         if cell.cell_type == "code":
             for var_name, new_value in variable_changes.items():
-                if var_name == "MODELS_DIR" and (model_name == "llama3.1" or model_name == "phi4"):
+                if var_name == "MODELS_DIR" and model_name == "llama3.1":
                     pattern = re.compile(r'MODELS_DIR\s*=\s*Path\(\s*os\.getenv\(\s*["\']INPUT_MODEL_DIR["\']\s*, \s*[^)]+\)\s*\)')
                     replacement = f'MODELS_DIR = Path("{to_raw_string(new_value)}")'
                     print("Replacement: " + replacement)
                 elif var_name == "MODELS_DIR" and model_name == "phi4mini":
-                    pattern = re.compile(r'MODELS_DIR\s*=\s*os\.getenv\(\s*["\']INPUT_MODEL_DIR["\']\s*,\s*[^)]+\)')
+                    pattern = re.compile(r'MODELS_DIR\s*=\s*Path\(\s*os\.getenv\(\s*["\']INPUT_MODEL_DIR["\'].*\)\s*\)\s*$', re.MULTILINE)
+                    replacement = f'MODELS_DIR = Path("{to_raw_string(new_value)}")'
+                    print("Replacement: " + replacement)
+                elif var_name == "MODELS_DIR" and model_name == "qwen3":
+                    pattern = re.compile(r'MODELS_DIR\s*=\s*Path\(\s*os\.getenv\(\s*["\']INPUT_MODEL_DIR["\'].*\)\s*\)\s*$', re.MULTILINE)
                     replacement = f'MODELS_DIR = Path("{to_raw_string(new_value)}")'
                     print("Replacement: " + replacement)
                 elif var_name == "QNN_SDK_ROOT" and (model_name == "llama3.1"):
@@ -56,6 +90,10 @@ def modify_notebook(notebook_path, output_path, variable_changes):
                 elif var_name == "QNN_SDK_ROOT" and model_name == "phi4mini":
                     pattern = re.compile(r'QNN_SDK_ROOT\s*=\s*os\.getenv\(\s*[\'"]QNN_SDK_ROOT[\'"],\s*[^)]+\)')
                     replacement = f'QNN_SDK_ROOT = "{to_raw_string(new_value)}"'
+                    print("Replacement: " + replacement)
+                elif var_name == "QNN_SDK_ROOT" and model_name == "qwen3":
+                    pattern = re.compile(r'QNN_SDK_ROOT\s*=\s*Path\(\s*os\.getenv\(\s*["\']QNN_SDK_ROOT["\']\s*,\s*[^)]+\)\s*\)')
+                    replacement = f'QNN_SDK_ROOT = Path("{to_raw_string(new_value)}")'
                     print("Replacement: " + replacement)
                 elif var_name == "PLATFORM_GEN":
                     pattern = re.compile(r'^\s*PLATFORM_GEN\s*=\s*int\(\s*os\.getenv\(\s*["\']PLATFORM_GEN["\']\s*,\s*3\s*\)\s*\)\s*$',re.MULTILINE)
@@ -71,7 +109,7 @@ def modify_notebook(notebook_path, output_path, variable_changes):
                     print("Replacement: " + replacement)
 
                 lines = cell.source.splitlines()
-                new_lines = [pattern.sub(replacement, line) for line in lines]
+                new_lines = [pattern.sub(lambda _: replacement, line) for line in lines]
                 cell.source = "\n".join(new_lines)
 
     with open(output_path, "w", encoding="utf-8") as f:
@@ -86,18 +124,18 @@ if model_name == "llama3.1":
         execution_timeout=-1
     )
 elif model_name == "phi4mini":
-    modify_notebook("qnn_model_prepare_multigraph.ipynb", "updated_qnn_model_prepare_multigraph_sdx_elite.ipynb", parameters)
+    modify_notebook("qnn_model_prepare.ipynb", "updated_qnn_model_prepare_phi4mini_sdx_elite.ipynb", parameters)
     pm.execute_notebook(
-        "updated_qnn_model_prepare_multigraph_sdx_elite.ipynb",
-        "output_qnn_model_prepare_multigraph_sdx_elite.ipynb",
+        "updated_qnn_model_prepare_phi4mini_sdx_elite.ipynb",
+        "output_qnn_model_prepare_phi4mini_sdx_elite.ipynb",
         kernel_name="python",
         execution_timeout=-1
     )
-elif model_name == "phi4":
-    modify_notebook("qnn_model_prepare.ipynb", "updated_qnn_model_prepare_sdx_elite.ipynb", parameters)
+elif model_name == "qwen3":
+    modify_notebook("qnn_model_prepare_qairt.ipynb", "updated_qnn_model_prepare_qairt_xelite.ipynb", parameters)
     pm.execute_notebook(
-        "updated_qnn_model_prepare_sdx_elite.ipynb",
-        "output_qnn_model_prepare_sdx_elite.ipynb",
+        "updated_qnn_model_prepare_qairt_xelite.ipynb",
+        "output_qnn_model_prepare_qairt_xelite.ipynb",
         kernel_name="python",
         execution_timeout=-1
     )

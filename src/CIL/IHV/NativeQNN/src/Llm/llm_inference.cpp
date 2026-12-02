@@ -1,4 +1,4 @@
-/* Copyright (c) 2024 Qualcomm Innovation Center, Inc. All rights reserved.
+/* Copyright (c) 2024-2026 Qualcomm Innovation Center, Inc. All rights reserved.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -170,6 +170,9 @@ void LlmInference::FillConfigString(const nlohmann::json& model_config) {
   std::string config_filename;
   if (device_type_ == "NPU") {
     config_filename = "native_qnn_config_npu.json";
+    if (model_name_ == "qwen_3_8b") {
+      config_filename = "native_qnn_config_npu_agentic.json";
+    }
   } else if (device_type_ == "NPU_CPU") {
     config_filename = "native_qnn_config_npu_cpu.json";
   } else {
@@ -245,13 +248,13 @@ void LlmInference::FillConfigString(const nlohmann::json& model_config) {
   // 5. Inject per-prompt fields from the prompt JSON's model_config.
   try {
     dialog["max-num-tokens"] = model_config["search"]["max_length"];
-    // Agentic conversations need the full configured context to hold the
-    // accumulated multi-turn history, so they run uncapped. Non-agentic runs
-    // keep the 4096-token cap.
+    // Agentic conversations use the configured context, capped at 15616 by the
+    // NativeQNN bins. Non-agentic runs keep the 4096-token cap.
     const int context_length =
         cil::infer::LlmConfig::GetContextLength(model_config);
     dialog["context"]["size"] =
-        is_agentic_ ? context_length : std::min(4096, context_length);
+        is_agentic_ ? std::min(15616, context_length)
+                    : std::min(4096, context_length);
     auto& sampler = dialog["sampler"];
     // Skip the fixed sampler for greedy (temp==0) runs like MMLU.
     if (model_name_ == "phi4-mini" &&
@@ -299,6 +302,11 @@ void LlmInference::FillConfigString(const nlohmann::json& model_config) {
 void LlmInference::Init(const nlohmann::json& model_config) {
   BaseInference::Init();
   if (error_message_ != "") return;
+
+  // Init starts a new dialog/conversation. Reset the counter even when the
+  // existing dialog handle is reused after Deinit/Init by the executor.
+  query_count_ = 0;
+
   if (dialogHandle == nullptr) {
     FillConfigString(model_config);
     if (configString_ == "") {
@@ -406,27 +414,45 @@ void LlmInference::Run(API_IHV_Infer_t& api,
     tokenCallback = tokenToTokenCallback;
   }
   token_callback_global = token_callback;
+
+  // Agentic prompts contain the complete accumulated conversation history.
+  // Keep the first two queries as COMPLETE (warmup and the first real turn),
+  // then let Genie REWIND against the retained KV cache so only the new suffix
+  // is prefetched. Non-agentic requests retain the original COMPLETE behavior.
+  const GenieDialog_SentenceCode_t sentence_code =
+      is_agentic_ && query_count_ >= 2
+          ? GenieDialog_SentenceCode_t::GENIE_DIALOG_SENTENCE_REWIND
+          : GenieDialog_SentenceCode_t::GENIE_DIALOG_SENTENCE_COMPLETE;
+
   Genie_Status_t query_status = GenieDialog_tokenQuery(
       dialogHandle, (uint32_t*)api.io_data->input,
       (uint32_t)api.io_data->input_size,
-      GenieDialog_SentenceCode_t::GENIE_DIALOG_SENTENCE_COMPLETE, tokenCallback,
-      nullptr);
+      sentence_code, tokenCallback, nullptr);
   if (GENIE_STATUS_SUCCESS != query_status) {
     logger_(cil::LogLevel::kFatal, "Failed to query dialog");
     error_message_ = "Failed to query dialog";
     return;
   }
+
+  ++query_count_;
   api.io_data->output = g_output_data_.data();
   api.io_data->output_size = g_output_data_.size();
 }
 
 void LlmInference::Reset() {
-  Genie_Status_t reset_status = GenieDialog_reset(dialogHandle);
+  // Reset() follows every inference task. Once the first two agentic queries
+  // have completed, preserve the dialog so the next REWIND can reuse its KV
+  // cache. Warmup/initial queries and all non-agentic requests still perform a
+  // normal Genie reset.
+  const bool preserve_kv_cache = is_agentic_ && query_count_ >= 2;
+  if (!preserve_kv_cache) {
+    Genie_Status_t reset_status = GenieDialog_reset(dialogHandle);
 
-  if (GENIE_STATUS_SUCCESS != reset_status) {
-    logger_(cil::LogLevel::kFatal, "Failed to reset Genie Dialog");
-    error_message_ = "Failed to reset Genie Dialog";
-    return;
+    if (GENIE_STATUS_SUCCESS != reset_status) {
+      logger_(cil::LogLevel::kFatal, "Failed to reset Genie Dialog");
+      error_message_ = "Failed to reset Genie Dialog";
+      return;
+    }
   }
   g_output_data_.clear();
   BaseInference::Reset();

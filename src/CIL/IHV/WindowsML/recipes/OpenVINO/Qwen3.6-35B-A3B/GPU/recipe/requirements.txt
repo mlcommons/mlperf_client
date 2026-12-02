@@ -1,0 +1,5 @@
+# CPython 3.12, Windows x64. Build-time only; not the WinML inference runtime.
+openvino==2026.4.1
+numpy==2.5.4
+onnx==1.23.2
+huggingface-hub==2.2.0

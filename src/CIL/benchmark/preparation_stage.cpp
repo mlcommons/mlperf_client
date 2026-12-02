@@ -1,5 +1,6 @@
 #include "preparation_stage.h"
 
+#include <algorithm>
 #include <shared_mutex>
 
 #include "api_handler.h"
@@ -31,20 +32,9 @@ struct DeviceEnumerationCache {
 
     explicit Ep(const std::string& library_path, const std::string& ep,
                 const nlohmann::json& ep_config)
-        : library_path_(library_path), ep_name_(ep) {
-      // is_string() guards against nlohmann::detail::type_error (derives from
-      // std::invalid_argument) when a field is present but null or non-string.
-      std::string hash;
-      auto append = [&](const char* field, const char* prefix) {
-        auto it = ep_config.find(field);
-        if (it != ep_config.end() && it->is_string())
-          hash += std::string(prefix) + it->get<std::string>() + ";";
-      };
-      append("device_type", "dt:");
-      append("device_vendor", "dv:");
-      append("device_ep", "de:");
-      config_hash_ = hash;
-    }
+        : library_path_(library_path),
+          ep_name_(ep),
+          config_hash_(ep_config.dump()) {}
 
     struct Hash {
       size_t operator()(const Ep& key) const {
@@ -59,6 +49,7 @@ struct DeviceEnumerationCache {
   struct Result {
     cil::API_Handler::DeviceList devices;
     std::string log;
+    std::string error;
   };
 
   std::shared_mutex mutex_;
@@ -80,13 +71,13 @@ struct DeviceEnumerationCache {
 
   void Set(const std::string& library_path, const std::string& ep_name,
            const nlohmann::json& ep_config,
-           const cil::API_Handler::DeviceList& devices,
-           const std::string& log) {
+           const cil::API_Handler::DeviceList& devices, const std::string& log,
+           const std::string& error) {
     Ep ep{library_path, ep_name, ep_config};
 
     std::unique_lock lock(mutex_);
 
-    cache_[ep] = Result{devices, log};
+    cache_[ep] = Result{devices, log, error};
   }
 
   void Clear() {
@@ -137,6 +128,8 @@ class PreparationStage::Impl {
                                  const std::string_view& ep_library_path);
 
   void PrepareDeviceIdsIfNeeded();
+  bool CheckDeviceSupport(const EP ep_type,
+                          const std::string_view& ep_library_path);
 
   void UnpackLibraryIfNeeded(const std::vector<Unpacker::Asset>& assets,
                              EP ep_type, const std::string& ep_name,
@@ -175,10 +168,15 @@ bool PreparationStage::Run(const ScenarioConfig& scenario_config,
   if (const std::string& python_path =
           config_.GetSystemConfig().GetPythonPath();
       !enumerate_only_ && scenario_config.IsAgentic()) {
-    if (!scenario_data.input_file_paths.empty())
-      python_search_dir = fs::path(scenario_data.input_file_paths.front())
-                              .parent_path()
-                              .string();
+    if (!scenario_data.input_file_paths.empty()) {
+      fs::path search_dir =
+          fs::path(scenario_data.input_file_paths.front()).parent_path();
+      // Non-aliased names nest inputs under <name>/<ModelBaseName>.
+      if (BenchmarkRunner::LookupScenarioNameAlias(scenario_config.GetName())
+              .empty())
+        search_dir = search_dir.parent_path();
+      python_search_dir = search_dir.string();
+    }
     python_configured_dir = python_path;
   }
 
@@ -211,23 +209,20 @@ bool PreparationStage::Impl::PrepareIHVDevicesIfNeeded(
     std::string log;
     API_Handler::DeviceList devices;
 
-    // Check if we have cached enumeration results for this IHV + settings
-    // Device enumeration does not depend on model type, only on IHV and
-    // device settings (device_type, device_vendor, device_ep)
+    // Check if we have cached enumeration results for this IHV + settings.
     auto cached_result =
         device_enum_cache.Get(library_path, ep_name, ep_config);
     if (cached_result.has_value()) {
       devices = cached_result->devices;
       log = cached_result->log;
+      error = cached_result->error;
       LOG4CXX_DEBUG(logger_, "Using cached device enumeration for " << ep_name);
     } else {
       devices = API_Handler::EnumerateDevices(library_path, ep_name,
                                               scenario_config_.GetName(),
                                               ep_config, error, log);
-
-      if (error.empty()) {
-        device_enum_cache.Set(library_path, ep_name, ep_config, devices, log);
-      }
+      device_enum_cache.Set(library_path, ep_name, ep_config, devices, log,
+                            error);
     }
 
     // Always surface the IHV's info log (if any) so diagnostics emitted
@@ -245,11 +240,23 @@ bool PreparationStage::Impl::PrepareIHVDevicesIfNeeded(
     if (enumerate_only_) {
       LOG4CXX_INFO(logger_, "Enumerating devices for " << ep_name);
       // display devices
-      for (const auto& [device_id, device_name] : devices) {
-        LOG4CXX_INFO(logger_, "\tDevice ID: " << device_id << ", Device Name: "
-                                              << device_name);
+      for (const auto& device : devices) {
+        LOG4CXX_INFO(logger_, "\tDevice ID: "
+                                  << device.device_id
+                                  << ", Device Name: " << device.device_name
+                                  << (device.supported
+                                          ? ""
+                                          : " (not supported: " +
+                                                device.reason + ")"));
       }
     }
+
+    auto log_unsupported = [&](const API_Handler::DeviceInfo& device) {
+      LOG4CXX_WARN(logger_, "Skipping " << ep_name << " on "
+                                        << device.device_name
+                                        << ": not supported ("
+                                        << device.reason << ")");
+    };
 
     if (((!ep_config.contains("device_id") || ep_config["device_id"] < 0) &&
          !device_id_.has_value()) ||
@@ -257,19 +264,26 @@ bool PreparationStage::Impl::PrepareIHVDevicesIfNeeded(
       if (devices.empty()) {
         LOG4CXX_ERROR(logger_, "Failed to prepare " << ep_name
                                                     << " EP, no devices found");
-      } else {
-        for (const auto& [device_id, device_name] : devices) {
-          ep_config["device_id"] = device_id;
-          ep_config["device_name"] = device_name;
-          auto newEP = ep.OverrideConfig(ep_config);
-          adjusted_eps.emplace_back(newEP, library_path);
-          valid_eps++;
+      }
+      for (const auto& device : devices) {
+        if (!device.supported && !enumerate_only_) {
+          log_unsupported(device);
+          continue;
         }
+        ep_config["device_id"] = device.device_id;
+        ep_config["device_name"] = device.device_name;
+        auto newEP = ep.OverrideConfig(ep_config);
+        newEP.SetDeviceSupport({device.supported, device.reason, device.details});
+        adjusted_eps.emplace_back(newEP, library_path);
+        if (device.supported) valid_eps++;
       }
     } else {
       int ep_device_id = device_id_.value_or(ep_config["device_id"]);
 
-      if (ep_device_id >= 0 && ep_device_id < devices.size()) {
+      if (ep_device_id >= 0 && ep_device_id < devices.size() &&
+          !devices[ep_device_id].supported) {
+        log_unsupported(devices[ep_device_id]);
+      } else if (ep_device_id >= 0 && ep_device_id < devices.size()) {
         if (device_id_.has_value()) {
           ep_config["device_id"] = ep_device_id;
           ep_config["device_name"] = devices[ep_device_id].device_name;
@@ -295,6 +309,42 @@ bool PreparationStage::Impl::PrepareIHVDevicesIfNeeded(
   return enumerate_only_ || valid_eps > 0;
 }
 
+bool PreparationStage::Impl::CheckDeviceSupport(
+    const EP ep_type, const std::string_view& ep_library_path) {
+  std::vector<std::pair<ExecutionProviderConfig, std::string>> kept_eps;
+  bool any_supported = false;
+  for (const auto& [ep, library_path] : prepared_eps_) {
+    const auto& ep_name = ep.GetName();
+    if (NameToEP(ep_name) != ep_type || library_path != ep_library_path) {
+      kept_eps.emplace_back(ep, library_path);
+      continue;
+    }
+    std::string error;
+    std::string log;
+    auto devices = API_Handler::QueryDeviceSupport(
+        library_path, ep_name, scenario_config_.GetName(), ep.GetConfig(),
+        error, log);
+    if (!log.empty()) LOG4CXX_INFO(logger_, log);
+    if (!error.empty())
+      LOG4CXX_WARN(logger_, "Device support query for " << ep_name
+                                                        << " failed: " << error);
+    if (!devices || devices->empty() ||
+        std::any_of(devices->begin(), devices->end(),
+                    [](const auto& d) { return d.supported; })) {
+      kept_eps.emplace_back(ep, library_path);
+      any_supported = true;
+      continue;
+    }
+    for (const auto& device : *devices)
+      LOG4CXX_WARN(logger_, "Skipping " << ep_name << " on "
+                                        << device.device_name
+                                        << ": not supported ("
+                                        << device.reason << ")");
+  }
+  prepared_eps_ = kept_eps;
+  return any_supported;
+}
+
 void PreparationStage::Impl::PrepareDeviceIdsIfNeeded() {
   auto mark_ihv_eps_as_failed = [&](const EP ep_type,
                                     const std::string& ep_library_path) {
@@ -317,7 +367,6 @@ void PreparationStage::Impl::PrepareDeviceIdsIfNeeded() {
   for (const auto& [ep_type, library_paths] : eps_libraries_) {
     for (auto& library_path : library_paths) {
       switch (ep_type) {
-        case EP::kIHVOrtGenAI:
         case EP::kIHVNativeOpenVINO:
         case EP::kIHVWindowsML:
         case EP::kIHVLlamaCpp:
@@ -331,6 +380,8 @@ void PreparationStage::Impl::PrepareDeviceIdsIfNeeded() {
             LOG4CXX_ERROR(logger_,
                           "Failed to prepare EPs, device_id is not "
                           "supported for this EP type");
+            mark_ihv_eps_as_failed(ep_type, library_path);
+          } else if (!CheckDeviceSupport(ep_type, library_path)) {
             mark_ihv_eps_as_failed(ep_type, library_path);
           }
           break;
@@ -436,19 +487,23 @@ bool PreparationStage::Impl::Run() {
             unpack_library_if_needed({kNativeQNN});
             break;
 #endif
-#if WITH_IHV_ORT_GENAI
-          case kIHVOrtGenAI:
-            unpack_library_if_needed({kOrtGenAI});
-            break;
-#endif
 #if WITH_IHV_ORT_GENAI_RYZENAI
           case kkIHVOrtGenAIRyzenAI:
             unpack_library_if_needed({kOrtGenAIRyzenAI});
             break;
 #endif
+#if WITH_IHV_ORT_GENAI_AMDGPU
+          case kIHVOrtGenAIAMDGPU:
+            unpack_library_if_needed({kOrtGenAIAMDGPU});
+            break;
+#endif
 #if WITH_IHV_WIN_ML
           case kIHVWindowsML:
-            unpack_library_if_needed({kWindowsML});
+            // txt2img loads tokenizer.dll from beside the adapter.
+            if (BenchmarkRunner::IsImageScenario(scenario_name))
+              unpack_library_if_needed({kWindowsMLTokenizer, kWindowsML});
+            else
+              unpack_library_if_needed({kWindowsML});
             break;
 #endif
 #if WITH_IHV_MLX

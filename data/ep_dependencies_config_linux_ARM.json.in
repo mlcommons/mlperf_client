@@ -1,0 +1,18 @@
+{
+  "EPDependencies": [
+    {
+      "Name": "llama-cpp",
+      "Files": [
+        { "Name": "libcudart.so.13",   "Path": "@MLPERF_CUDA_PREFIX@/libcudart.so.13",   "Condition": { "backend": "CUDA" } },
+        { "Name": "libcublas.so.13",   "Path": "@MLPERF_CUDA_PREFIX@/libcublas.so.13",   "Condition": { "backend": "CUDA" } },
+        { "Name": "libcublasLt.so.13", "Path": "@MLPERF_CUDA_PREFIX@/libcublasLt.so.13", "Condition": { "backend": "CUDA" } }
+      ]
+    },
+    {
+      "Name": "Diffusers",
+      "Files": [
+        @MLPERF_DIFFUSERS_FILES_JSON@
+      ]
+    }
+  ]
+}

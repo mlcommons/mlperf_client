@@ -1,0 +1,54 @@
+{
+  "text-encoder": {
+    "version": 1,
+    "context": {
+      "version": 1,
+      "n-vocab": 151936,
+      "ctx-size": 512,
+      "embed-size": 2560,
+      "pad-token": 151643,
+      "eos-token": 151645,
+      "add-eos": false
+    },
+    "prompt": {
+      "version": 1,
+      "prompt-template": ["<|im_start|>user\n", "<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"]
+    },
+    "tokenizer": {
+      "version": 1,
+      "path": "${MODEL_FOLDER}/tokenizer/tokenizer.json"
+    },
+    "engine": {
+      "version": 1,
+      "backend": {
+        "version": 1,
+        "type": "QnnHtp",
+        "QnnHtp": {
+          "version": 1,
+          "use-mmap": true,
+          "allow-async-init": true,
+          "pooled-output": false,
+          "spill-fill-bufsize": 0,
+          "disable-kv-cache": true
+        },
+        "extensions": "${MODEL_FOLDER}/htp_backend_ext_config_npu.json"
+      },
+      "model": {
+        "version": 1,
+        "type": "binary",
+        "mask-type": "causal-pad-aware",
+        "positional-encoding": {
+          "type": "rope",
+          "rope-dim": 64,
+          "rope-theta": 1000000.0
+        },
+        "binary": {
+          "version": 1,
+          "ctx-bins": [
+            "${MODEL_FOLDER}/flux-2-klein-4b/text_encoder.serialized.bin"
+          ]
+        }
+      }
+    }
+  }
+}

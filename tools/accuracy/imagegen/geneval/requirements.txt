@@ -1,0 +1,23 @@
+# Python deps for GenEval (compositional text-to-image accuracy).
+#
+# Install into a Python 3.11 venv - see README.md's Setup section. mmcv/mmdet only
+# publish pre-built wheels for Python 3.11 on Windows/Linux, pinned to a specific
+# torch version - other torch/Python versions force a from-source build requiring a
+# platform C++ toolchain.
+
+loguru
+requests
+truststore
+tqdm
+numpy<2
+Pillow<12
+torch==2.1.0
+torchvision==0.16.0
+--find-links https://download.openmmlab.com/mmcv/dist/cpu/torch2.1/index.html
+mmcv==2.1.0
+mmengine>=0.7.4
+mmdet==3.3.0
+pycocotools==2.0.7
+open_clip_torch==2.24.0
+clip_benchmark==1.6.1
+transformers<4.50

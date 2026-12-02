@@ -108,7 +108,8 @@ public final class FluxImagePipeline {
         // --- Text encoder: our Qwen3 backbone ---
         let encDir = try sub("text_encoder")
         let cfgData = try Data(contentsOf: URL(fileURLWithPath: encDir).appendingPathComponent("config.json"))
-        let encConfig = try JSONDecoder().decode(Qwen3Configuration.self, from: cfgData)
+        var encConfig = try JSONDecoder().decode(Qwen3Configuration.self, from: cfgData)
+        encConfig.hiddenLayers = min(encConfig.hiddenLayers, Self.layers.max() ?? encConfig.hiddenLayers)
         let encoder = Qwen3Model(encConfig)
         let encW = remapEncoderKeys(try Flux2WeightLoader.loadWeights(from: encDir))
         if prequant {

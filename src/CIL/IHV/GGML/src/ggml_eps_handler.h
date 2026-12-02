@@ -18,6 +18,7 @@ class GGML_EPs_Handler {
 
   const struct API_IHV_Struct_t* Setup(const API_IHV_Setup_t* api);
   bool EnumerateDevices(struct API_IHV_DeviceEnumeration_t* api);
+  int QueryDeviceSupport(struct API_IHV_DeviceSupportQuery_t* api);
   int Init(const API_IHV_Init_t* api);
   int Prepare(const API_IHV_Simple_t* api);
   int Infer(struct API_IHV_Infer_t* api);
@@ -34,6 +35,7 @@ class GGML_EPs_Handler {
 
   API_IHV_Setup_func setup_ = nullptr;
   API_IHV_EnumerateDevices_func enumerate_ = nullptr;
+  API_IHV_QueryDeviceSupport_func query_device_support_ = nullptr;
   API_IHV_Init_func init_ = nullptr;
   API_IHV_Prepare_func prepare_ = nullptr;
   API_IHV_Infer_func infer_ = nullptr;
@@ -52,6 +54,7 @@ extern "C" {
 #endif
 
 EXPORT_API_IHV
+EXPORT_API_IHV_QUERY_DEVICE_SUPPORT
 
 #ifdef __cplusplus
 }

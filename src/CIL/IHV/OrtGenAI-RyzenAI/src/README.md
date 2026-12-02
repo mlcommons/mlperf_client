@@ -1,7 +1,7 @@
 # MLPerf Client Benchmark
 
 ## Runtime Requirements
-- Install the latest [AMD NPU driver](https://download.amd.com/opendownload/RyzenAI/1.8.0b0/NPU_RAI_376_WHQL.zip)
+- Install the latest [AMD NPU driver](https://download.amd.com/opendownload/RyzenAI/1.9.0Beta/NPU_329_WHQL_25.20.zip)
 - Install the latest [AMD GPU driver](https://www.amd.com/en/support/download/drivers.html)
 
 ## Best Performance Setup
@@ -17,12 +17,12 @@ xrt-smi configure --pmode turbo
 ## Run benchmark
 Configure system for best performance and launch the benchmark
 ```
-mlperf-windows.exe -c phi4/AMD_ORTGenAI-RyzenAI_NPU.json
+mlperf-windows.exe -c llm/qwen3/AMD_OrtGenAI-RyzenAI_NPU.json
 ```
 
 # MLPerf Client Model Creation Procedure
 
-## MLPerf Client v1.8 Model Recipes
+## MLPerf Client v2.5 Model Recipes
 
 The following source quantized models were used:
 - [llama-3.1-8B](https://huggingface.co/onnx-community/Meta-Llama-3.1-8B-Instruct-ONNX-DirectML-GenAI-INT4)
@@ -41,7 +41,7 @@ llama3.1-8B
 
 qwen3-8B
 
-- `onnx_utils -v optimize --input-model "qwen3-8B/model.onnx" --output-model "qwen3-8b-full/full.onnx" --force llm --prefill npu_fusion --token npu_fusion --model-type qwen3-8b --max-seq-len 16384 --attributes enable_flashmha=true enable_flatmlp=true enable_flat_kv=true`
+- `onnx_utils -v optimize --input-model "qwen3-8B/model.onnx" --output-model "qwen3-8b-full/model.onnx" --force llm --prefill npu_eager --token npu_fusion --model-type qwen3-8b --chunk-prefill --flash-mha --no-page-attention --max-seq-len 16384 --attributes enable_flat_kv=true split_ext_buf=false --no-jit`
 
 phi4-mini-instruct
 
@@ -68,7 +68,7 @@ By default, the Hybrid models are optimized for lower memory. For max performanc
 
 Hybrid models are sensitive to warmup prompt sizes. If a small warmup prompt is used before large active prompts, performance will be slightly lower. Set `"hybrid_opt_init_prompt_size": "<value>"` in `provider_options` in genai_config.json to control this. Use a `<value>` of `4096` for Llama-3.1-8B and Qwen3-8B and use `8192` for Phi-4-mini-instruct.
 
-For reference, the Ryzen AI runtime used by the MLPerf client comes from [Ryzen AI 1.8-Beta](https://ryzenai.docs.amd.com/en/latest/app_development.html?foo=bar#application-packaging-requirements) via the [installer](https://download.amd.com/opendownload/RyzenAI/1.8.0b0/ryzen-ai-lt-1.8.0-beta.exe)
+For reference, the Ryzen AI runtime used by the MLPerf client comes from [Ryzen AI 1.9.0-Beta](https://ryzenai.docs.amd.com/en/latest/app_development.html#application-packaging-requirements) via the [installer](https://download.amd.com/opendownload/RyzenAI/1.9.0Beta/ryzen-ai-beta-1.9.0-msi.zip)
 
 # Troubleshooting
 

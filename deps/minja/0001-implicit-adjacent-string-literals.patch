@@ -1,0 +1,33 @@
+diff --git a/include/minja/minja.hpp b/include/minja/minja.hpp
+index 5ed0556..d4c73c1 100644
+--- a/include/minja/minja.hpp
++++ b/include/minja/minja.hpp
+@@ -1806,7 +1806,27 @@ private:
+       if (it == end) return nullptr;
+       if (*it == '"' || *it == '\'') {
+         auto str = parseString();
+-        if (str) return std::make_shared<Value>(*str);
++        if (str) {
++          // Python / Jinja2 implicit concatenation of adjacent string
++          // literals: "foo" "bar" parses as the single string "foobar".
++          std::string value = *str;
++          while (true) {
++            auto before = it;
++            consumeSpaces();
++            if (it == end ||
++                (*it != '"' && *it != '\'')) {
++              it = before;
++              break;
++            }
++            auto next = parseString();
++            if (!next) {
++              it = before;
++              break;
++            }
++            value += *next;
++          }
++          return std::make_shared<Value>(value);
++        }
+       }
+       static std::regex prim_tok(R"(true\b|True\b|false\b|False\b|None\b)");
+       auto token = consumeToken(prim_tok);

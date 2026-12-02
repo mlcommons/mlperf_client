@@ -31,8 +31,9 @@ add_compile_definitions(
 include(ExternalProject)
 set(LLAMA_CPP_SOURCE_DIR ${CMAKE_BINARY_DIR}/_deps/llama_cpp)
 ExternalProject_Add(llama_cpp_download
-    GIT_REPOSITORY https://github.com/ggerganov/llama.cpp.git
-    GIT_TAG        b10751
+    GIT_REPOSITORY https://github.com/ggml-org/llama.cpp.git
+    # Release b11756 (2026-10-20), pinned by commit. Keep comparison builds reproducible.
+    GIT_TAG        d80619397c2ba5cf1366c29f7d43699ca3a159b9
     GIT_CONFIG     core.longpaths=true
     SOURCE_DIR     ${LLAMA_CPP_SOURCE_DIR}
     CONFIGURE_COMMAND ""
@@ -313,17 +314,22 @@ function(add_llama_cpp_ep_library library_name binary_dir install_dir)
             get_filename_component(_clang_dir "${_GGML_CLANGXX}" DIRECTORY)
             list(APPEND _env_prefix "--modify" "PATH=path_list_prepend:${_clang_dir}")
         endif()
-    elseif(_GGML_WIN_ARM AND "${library_name}" STREQUAL "llama_cpp_CUDA"
-           AND CMAKE_HOST_SYSTEM_PROCESSOR MATCHES "ARM64|arm64|aarch64")
-        # Native Windows ARM64 keeps llama.cpp's supported clang/Ninja
-        # toolchain. Only nvcc's host compilation is handed to the parent
-        # ARM64 MSVC compiler below.
+    elseif(_GGML_WIN_ARM)
+        # llama.cpp rejects MSVC on ARM: native ARM64 CUDA and every
+        # non-CUDA sub-build use its clang/Ninja toolchain. For CUDA only
+        # nvcc's host compilation is handed to the parent MSVC compiler below.
         ggml_ensure_ninja(_ninja_exe)
         get_filename_component(_ninja_dir "${_ninja_exe}" DIRECTORY)
         set(_gen_args -G "Ninja" -DCMAKE_MAKE_PROGRAM=${_ninja_exe})
-        set(_cfg_args -DCMAKE_BUILD_TYPE=$<CONFIG> -DCMAKE_TOOLCHAIN_FILE=${_GGML_ARM_TOOLCHAIN})
+        set(_cfg_args -DCMAKE_BUILD_TYPE=$<CONFIG> -DCMAKE_TOOLCHAIN_FILE=${_GGML_ARM_TOOLCHAIN} -DGGML_NATIVE=OFF)
+        if(NOT "${library_name}" STREQUAL "llama_cpp_CUDA")
+            list(APPEND _cfg_args -DGGML_OPENMP=OFF)
+        endif()
         set(_build_cfg "")
         set(_env_prefix ${CMAKE_COMMAND} -E env "--modify" "PATH=path_list_prepend:${_ninja_dir}")
+        if(CMAKE_HOST_SYSTEM_PROCESSOR MATCHES "AMD64|x86_64")
+            list(APPEND _env_prefix --unset=LIB --unset=INCLUDE --unset=LIBPATH)
+        endif()
         if(_GGML_CLANGXX)
             get_filename_component(_clang_dir "${_GGML_CLANGXX}" DIRECTORY)
             list(APPEND _env_prefix "--modify" "PATH=path_list_prepend:${_clang_dir}")
@@ -355,6 +361,8 @@ function(add_llama_cpp_ep_library library_name binary_dir install_dir)
             -DPROJECT_NAME=${library_name}
             -DIOS=${IOS}
             -DLLAMA_CPP_SOURCE_DIR=${LLAMA_CPP_SOURCE_DIR}
+            -DLLAMA_BUILD_MTMD=ON
+            -DMTMD_VIDEO=OFF
             ${GIT_EXECUTABLE_ARG}
             ${IOS_ARGS}
             ${ARGN}
@@ -474,6 +482,20 @@ if(GGML_CUDA)
     elseif(CMAKE_TOOLCHAIN_FILE)
         # Linux cross: nvcc host compiler = the cross g++.
         set(_cuda_host_args -DCMAKE_CUDA_HOST_COMPILER=${CMAKE_CXX_COMPILER})
+        if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64")
+            # Point nvcc at the aarch64 "sbsa" toolkit tree (compile side).
+            set(_cuda_extra_flags " --target-directory sbsa-linux")
+            # FindCUDAToolkit's cross block still resolves the host x86_64 libs
+            # for the shared CUDA::* imports (CMake #24192). Pre-seed the
+            # per-library find_library cache vars to the sbsa libs/stubs so the
+            # imports point at aarch64.
+            set(_sbsa_lib "/usr/local/cuda/targets/sbsa-linux/lib")
+            list(APPEND _cuda_host_args
+                -DCUDA_cudart_LIBRARY=${_sbsa_lib}/libcudart.so
+                -DCUDA_cuda_driver_LIBRARY=${_sbsa_lib}/stubs/libcuda.so
+                -DCUDA_cublas_LIBRARY=${_sbsa_lib}/stubs/libcublas.so
+                -DCUDA_cublasLt_LIBRARY=${_sbsa_lib}/stubs/libcublasLt.so)
+        endif()
     endif()
     # Pin nvcc to the toolkit the top-level resolved (forwarded as CMAKE_CUDA_COMPILER).
     # Only for non-VS generators (Ninja/Make), where nvcc is found via PATH and a shadowing
@@ -596,6 +618,8 @@ if(GGML_ROCM)
             -DGGML_HIP:BOOL=ON
             "-DGPU_TARGETS:STRING=gfx1100\\;gfx1101\\;gfx1102\\;gfx1150\\;gfx1151\\;gfx1200\\;gfx1201"
             -DLLAMA_CPP_SOURCE_DIR:PATH=${LLAMA_CPP_SOURCE_DIR}
+            -DLLAMA_BUILD_MTMD:BOOL=ON
+            -DMTMD_VIDEO:BOOL=OFF
             ${HIP_DIR_ARG}
             ${HIPBLAS_DIR_ARG}
             ${HIPBLAS_COMMON_DIR_ARG}

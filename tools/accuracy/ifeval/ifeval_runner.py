@@ -15,6 +15,9 @@ from pathlib import Path
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 BENCHMARK_SCRIPT = os.path.join(SCRIPT_DIR, "run_ifeval_benchmark.py")
 MAX_RETRIES = 3
+DEFAULT_CANONICAL_DATA_PATH = os.path.join(
+    SCRIPT_DIR, "instruction_following_eval", "data", "input_data.jsonl"
+)
 
 _accuracy_root = Path(__file__).resolve().parent.parent
 if str(_accuracy_root) not in sys.path:
@@ -28,6 +31,13 @@ def get_output_dir(config_path: str) -> str:
     with open(config_path, "r", encoding="utf-8") as f:
         config = json.load(f)
     return os.path.join(os.path.dirname(os.path.abspath(config_path)), config.get("OutputDir", "output"))
+
+
+def get_canonical_data_path(canonical_data_path: str | None) -> str:
+    """Use the explicitly supplied canonical path, or the existing full-data default."""
+    if canonical_data_path:
+        return os.path.abspath(canonical_data_path)
+    return DEFAULT_CANONICAL_DATA_PATH
 
 
 def report_exists(config_path: str) -> bool:
@@ -47,12 +57,17 @@ def get_latest_run_id(config_path: str) -> int | None:
 
 
 def run_single(config_path: str, verbose: bool = False,
+               benchmark_type: str = "ifeval",
+               canonical_data_path: str | None = None,
                run_config: str | None = None, program: str | None = None,
                extra_args: list[str] | None = None) -> int:
     """Run the benchmark script once. Returns the process exit code."""
+    canonical_path = get_canonical_data_path(canonical_data_path)
     cmd = [sys.executable, BENCHMARK_SCRIPT, "--config", config_path,
            "--instruction-following-eval-dir", os.path.join(SCRIPT_DIR, "instruction_following_eval"),
-           "--canonical-data-path", os.path.join(SCRIPT_DIR, "instruction_following_eval", "data", "input_data.jsonl")]
+           "--canonical-data-path", canonical_path]
+    if benchmark_type == "tinyifeval":
+        cmd.extend(["--type", benchmark_type])
     if verbose:
         cmd.append("-v")
     if run_config:
@@ -66,6 +81,8 @@ def run_single(config_path: str, verbose: bool = False,
 
 
 def run_benchmark(config_path: str, verbose: bool = False,
+                  benchmark_type: str = "ifeval",
+                  canonical_data_path: str | None = None,
                   run_config: str | None = None, program: str | None = None,
                   extra_args: list[str] | None = None) -> bool:
     """Run IFEval with up to MAX_RETRIES attempts. Returns True if ifeval_report.json was produced."""
@@ -77,6 +94,8 @@ def run_benchmark(config_path: str, verbose: bool = False,
         print(f"{'='*60}")
 
         exit_code = run_single(current_config, verbose=verbose,
+                               benchmark_type=benchmark_type,
+                               canonical_data_path=canonical_data_path,
                                run_config=run_config, program=program,
                                extra_args=extra_args)
 
@@ -107,7 +126,15 @@ def main():
                         help="Path to mlperf-windows.exe (overrides MLPerfProgramPath in the config)")
     parser.add_argument("-v", "--verbose", action="store_true", default=False,
                         help="Run the script in verbose mode")
+    parser.add_argument("--canonical-data-path", type=str,
+                        help="Canonical IFEval dataset used for scoring (defaults to the full dataset)")
+    parser.add_argument("-t", "--type", type=str, default="ifeval",
+                        choices=["ifeval", "tinyifeval"],
+                        help="Type of the benchmark to run")
     args = parser.parse_args()
+
+    if args.type == "tinyifeval" and not args.canonical_data_path:
+        parser.error("--canonical-data-path is required with --type tinyifeval")
 
     print("Arguments:")
     for key, value in vars(args).items():
@@ -123,6 +150,8 @@ def main():
 
     delete_cont_config(config_path)
     success = run_benchmark(config_path, verbose=args.verbose,
+                            benchmark_type=args.type,
+                            canonical_data_path=args.canonical_data_path,
                             run_config=args.run_config, program=args.program)
     delete_cont_config(config_path)
 

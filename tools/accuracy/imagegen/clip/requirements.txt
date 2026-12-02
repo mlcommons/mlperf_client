@@ -1,0 +1,10 @@
+# Python deps for CLIP score.
+
+loguru
+requests
+tqdm
+numpy
+Pillow
+torch
+torchvision
+transformers

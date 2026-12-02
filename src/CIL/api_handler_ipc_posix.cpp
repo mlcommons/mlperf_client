@@ -6,15 +6,27 @@
 #include <poll.h>
 #include <signal.h>
 #include <spawn.h>
+#include <sys/mman.h>
 #include <sys/socket.h>
+#include <sys/uio.h>
+#include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
 #include <cerrno>
 #include <chrono>
+#include <cstdlib>
 #include <cstring>
 #include <string>
+#include <thread>
+#include <utility>
 #include <vector>
+
+#if defined(__linux__)
+#include <sys/syscall.h>
+#elif defined(__APPLE__)
+#include <sys/event.h>
+#endif
 
 extern char** environ;
 
@@ -30,6 +42,57 @@ namespace {
 constexpr int kChildCmdFd = 100;
 constexpr int kChildRespFd = 101;
 constexpr int kChildLogFd = 102;
+
+// Pid of the harness process, handed to the child so it can tell whether the
+// process that spawned it is still alive.
+constexpr const char* kParentPidEnv = "MLPERF_IHV_PARENT_PID";
+
+// Ends the subprocess as soon as the parent is gone, however it died.
+void WatchParent() {
+  const char* env = std::getenv(kParentPidEnv);
+  if (env == nullptr) return;
+  const pid_t parent = static_cast<pid_t>(std::atol(env));
+  if (parent <= 1) return;
+
+#if defined(__linux__)
+  // Not PR_SET_PDEATHSIG: that fires when the spawning thread exits.
+  int pidfd = -1;
+#if defined(SYS_pidfd_open)
+  pidfd = static_cast<int>(syscall(SYS_pidfd_open, parent, 0));
+#endif
+  if (getppid() != parent) _exit(1);
+  std::thread([pidfd, parent] {
+    if (pidfd >= 0) {
+      pollfd pfd{pidfd, POLLIN, 0};
+      int rc;
+      while ((rc = poll(&pfd, 1, -1)) < 0 && errno == EINTR) {
+      }
+      if (rc > 0) _exit(1);
+    }
+    while (getppid() == parent) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(250));
+    }
+    _exit(1);
+  }).detach();
+#elif defined(__APPLE__)
+  int kq = kqueue();
+  if (kq < 0) return;
+  struct kevent change;
+  EV_SET(&change, parent, EVFILT_PROC, EV_ADD | EV_ENABLE | EV_ONESHOT,
+         NOTE_EXIT, 0, nullptr);
+  if (kevent(kq, &change, 1, nullptr, 0, nullptr) < 0 || getppid() != parent) {
+    _exit(1);
+  }
+  std::thread([kq] {
+    struct kevent event;
+    while (kevent(kq, nullptr, 0, &event, 1, nullptr) < 0 && errno == EINTR) {
+    }
+    _exit(1);
+  }).detach();
+#else
+  if (getppid() != parent) _exit(1);
+#endif
+}
 
 // Reads exactly `size` bytes from `fd`, honouring a per-read timeout. Returns
 // false on timeout, EOF, or error.
@@ -54,6 +117,55 @@ bool ReadExact(int fd, std::byte* buf, size_t size, int timeout_ms) {
       return false;
     }
     if (n == 0) return false;
+    got += static_cast<size_t>(n);
+  }
+  return true;
+}
+
+// ReadExact that also collects a descriptor sent with SCM_RIGHTS (it arrives
+// with the first byte of a message). Replaces and closes any unclaimed one.
+bool ReadExactWithHandle(int fd, std::byte* buf, size_t size, int timeout_ms,
+                         int& received) {
+  size_t got = 0;
+  while (got < size) {
+    struct pollfd pfd;
+    pfd.fd = fd;
+    pfd.events = POLLIN;
+    pfd.revents = 0;
+
+    int pr = poll(&pfd, 1, timeout_ms);
+    if (pr < 0) {
+      if (errno == EINTR) continue;
+      return false;
+    }
+    if (pr == 0) return false;
+
+    struct iovec iov = {buf + got, size - got};
+    alignas(struct cmsghdr) char control[CMSG_SPACE(sizeof(int))];
+    struct msghdr msg = {};
+    msg.msg_iov = &iov;
+    msg.msg_iovlen = 1;
+    msg.msg_control = control;
+    msg.msg_controllen = sizeof(control);
+#ifdef MSG_CMSG_CLOEXEC
+    ssize_t n = recvmsg(fd, &msg, MSG_CMSG_CLOEXEC);
+#else
+    ssize_t n = recvmsg(fd, &msg, 0);
+#endif
+    if (n < 0) {
+      if (errno == EINTR) continue;
+      return false;
+    }
+    if (n == 0) return false;
+    for (struct cmsghdr* c = CMSG_FIRSTHDR(&msg); c != nullptr;
+         c = CMSG_NXTHDR(&msg, c)) {
+      if (c->cmsg_level == SOL_SOCKET && c->cmsg_type == SCM_RIGHTS) {
+        int handle = -1;
+        memcpy(&handle, CMSG_DATA(c), sizeof(handle));
+        if (received >= 0) close(received);
+        received = handle;
+      }
+    }
     got += static_cast<size_t>(n);
   }
   return true;
@@ -117,6 +229,7 @@ struct API_Handler::IPC::Impl {
   int cmd_fd = -1;
   int resp_fd = -1;
   int log_fd = -1;
+  int received_handle = -1;
 
   // Server-side only: child ends held between CreatePipes() and SpawnProcess().
   int child_cmd_fd = -1;
@@ -147,9 +260,68 @@ API_Handler::IPC::~IPC() {
   if (impl_->cmd_fd >= 0) close(impl_->cmd_fd);
   if (impl_->resp_fd >= 0) close(impl_->resp_fd);
   if (impl_->log_fd >= 0) close(impl_->log_fd);
+  if (impl_->received_handle >= 0) close(impl_->received_handle);
   if (impl_->child_cmd_fd >= 0) close(impl_->child_cmd_fd);
   if (impl_->child_resp_fd >= 0) close(impl_->child_resp_fd);
   if (impl_->child_log_fd >= 0) close(impl_->child_log_fd);
+}
+
+// ---------------------------------------------------------------------------
+// IPC - shared memory (POSIX shm, unlinked at creation; the descriptor is
+// passed to the parent).
+// ---------------------------------------------------------------------------
+
+std::unique_ptr<API_Handler::IPC::SharedBuffer>
+API_Handler::IPC::SharedBuffer::Create(uint64_t token, uint32_t generation,
+                                       size_t size) {
+  const std::string name =
+      "/mlp" + TokenToString(token) + "_" + std::to_string(generation);
+  int fd = shm_open(name.c_str(), O_CREAT | O_EXCL | O_RDWR, S_IRUSR | S_IWUSR);
+  if (fd < 0) return nullptr;
+  shm_unlink(name.c_str());
+  if (ftruncate(fd, static_cast<off_t>(size)) != 0) {
+    close(fd);
+    return nullptr;
+  }
+  void* addr = mmap(nullptr, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+  if (addr == MAP_FAILED) {
+    close(fd);
+    return nullptr;
+  }
+  std::unique_ptr<SharedBuffer> buffer(new SharedBuffer());
+  buffer->data_ = static_cast<uint8_t*>(addr);
+  buffer->size_ = size;
+  buffer->handle_ = fd;
+  return buffer;
+}
+
+std::unique_ptr<API_Handler::IPC::SharedBuffer>
+API_Handler::IPC::SharedBuffer::OpenReadOnly(const std::string&,
+                                             intptr_t handle) {
+  const int fd = static_cast<int>(handle);
+  if (fd < 0) return nullptr;
+  struct stat st = {};
+  if (fstat(fd, &st) != 0 || st.st_size <= 0) {
+    close(fd);
+    return nullptr;
+  }
+  const auto size = static_cast<size_t>(st.st_size);
+  void* addr = mmap(nullptr, size, PROT_READ, MAP_SHARED, fd, 0);
+  close(fd);
+  if (addr == MAP_FAILED) return nullptr;
+  std::unique_ptr<SharedBuffer> buffer(new SharedBuffer());
+  buffer->data_ = static_cast<uint8_t*>(addr);
+  buffer->size_ = size;
+  return buffer;
+}
+
+API_Handler::IPC::SharedBuffer::~SharedBuffer() {
+  if (data_) munmap(data_, size_);
+  if (handle_ >= 0) close(static_cast<int>(handle_));
+}
+
+intptr_t API_Handler::IPC::TakeReceivedHandle() const {
+  return std::exchange(impl_->received_handle, -1);
 }
 
 // ---------------------------------------------------------------------------
@@ -157,7 +329,8 @@ API_Handler::IPC::~IPC() {
 // ---------------------------------------------------------------------------
 
 bool API_Handler::IPC::WriteMessage(Channel channel, MessageType message_type,
-                                    std::span<const std::byte> payload) const {
+                                    std::span<const std::byte> payload,
+                                    intptr_t attach) const {
   int fd = impl_->Resolve(channel);
   if (fd < 0) return false;
 
@@ -188,7 +361,28 @@ bool API_Handler::IPC::WriteMessage(Channel channel, MessageType message_type,
     return false;
   }
 
-  return WriteExact(fd, buffer.data(), buffer.size());
+  if (attach < 0) return WriteExact(fd, buffer.data(), buffer.size());
+
+  // The descriptor rides on the first byte; the rest goes out as usual.
+  struct iovec iov = {buffer.data(), buffer.size()};
+  alignas(struct cmsghdr) char control[CMSG_SPACE(sizeof(int))] = {};
+  struct msghdr msg = {};
+  msg.msg_iov = &iov;
+  msg.msg_iovlen = 1;
+  msg.msg_control = control;
+  msg.msg_controllen = sizeof(control);
+  struct cmsghdr* c = CMSG_FIRSTHDR(&msg);
+  c->cmsg_level = SOL_SOCKET;
+  c->cmsg_type = SCM_RIGHTS;
+  c->cmsg_len = CMSG_LEN(sizeof(int));
+  const int handle = static_cast<int>(attach);
+  memcpy(CMSG_DATA(c), &handle, sizeof(handle));
+  ssize_t sent;
+  do {
+    sent = sendmsg(fd, &msg, 0);
+  } while (sent < 0 && errno == EINTR);
+  if (sent <= 0) return false;
+  return WriteExact(fd, buffer.data() + sent, buffer.size() - sent);
 }
 
 std::optional<std::pair<API_Handler::IPC::MessageType, nlohmann::json>>
@@ -199,8 +393,9 @@ API_Handler::IPC::ReadMessage(Channel channel, int timeout_ms) {
   // Stream sockets carry no message boundaries: read the fixed header first,
   // then the payload whose size the header declares.
   MessageHeader header;
-  if (!ReadExact(fd, reinterpret_cast<std::byte*>(&header), sizeof(header),
-                 timeout_ms)) {
+  if (!ReadExactWithHandle(fd, reinterpret_cast<std::byte*>(&header),
+                           sizeof(header), timeout_ms,
+                           impl_->received_handle)) {
     return std::nullopt;
   }
 
@@ -216,6 +411,7 @@ API_Handler::IPC::ReadMessage(Channel channel, int timeout_ms) {
     }
   }
 
+  last_read_ns_ = NowNs();
   return ParseMessage(msg_buf.data(), msg_buf.size(), token_);
 }
 
@@ -313,9 +509,20 @@ bool API_Handler::Server::SpawnProcess(const std::string& executable_path) {
   argv.push_back(token_str.data());
   argv.push_back(nullptr);
 
+  const std::string parent_pid_var =
+      std::string(kParentPidEnv) + "=" + std::to_string(getpid());
+  const std::string parent_pid_prefix = std::string(kParentPidEnv) + "=";
+  std::vector<char*> envp;
+  for (char** e = environ; e && *e; ++e) {
+    if (std::strncmp(*e, parent_pid_prefix.c_str(), parent_pid_prefix.size()) != 0)
+      envp.push_back(*e);
+  }
+  envp.push_back(const_cast<char*>(parent_pid_var.c_str()));
+  envp.push_back(nullptr);
+
   pid_t pid = -1;
   int rc = posix_spawn(&pid, executable_path.c_str(), &actions, nullptr,
-                       argv.data(), environ);
+                       argv.data(), envp.data());
 
   posix_spawn_file_actions_destroy(&actions);
 
@@ -386,30 +593,34 @@ void API_Handler::Server::StopProcess() {
   impl_->child_pid = -1;
 }
 
+void API_Handler::Server::CancelLogRead() {}
+
 void API_Handler::Server::LogReaderThread() {
-  while (!stop_log_reader_ && running_) {
+  while (!stop_log_reader_) {
     struct pollfd pfd;
     pfd.fd = impl_->log_fd;
     pfd.events = POLLIN;
     pfd.revents = 0;
 
     int pr = poll(&pfd, 1, 100);
-    if (pr <= 0) continue;
-    if (!(pfd.revents & POLLIN)) continue;
+    if (pr < 0 && errno == EINTR) continue;
+    if (pr < 0) break;
+    if (pr == 0) continue;
+    if (!(pfd.revents & POLLIN)) break;
 
     MessageHeader header;
     if (!ReadExact(impl_->log_fd, reinterpret_cast<std::byte*>(&header),
-                   sizeof(header), kIPCTimeout)) {
-      continue;
+                   sizeof(header), kIPCTimeout) ||
+        header.length < sizeof(MessageHeader)) {
+      break;
     }
-    if (header.length < sizeof(MessageHeader)) continue;
 
     std::vector<std::byte> buf(header.length);
     memcpy(buf.data(), &header, sizeof(MessageHeader));
     if (header.payload_size > 0 &&
         !ReadExact(impl_->log_fd, buf.data() + sizeof(MessageHeader),
                    header.payload_size, kIPCTimeout)) {
-      continue;
+      break;
     }
 
     HandleLogBytes(buf.data(), buf.size());
@@ -431,6 +642,8 @@ bool API_Handler::Client::Connect() {
   impl_->cmd_fd = kChildCmdFd;
   impl_->resp_fd = kChildRespFd;
   impl_->log_fd = kChildLogFd;
+
+  WatchParent();
 
   // O_NONBLOCK so a full log buffer surfaces as EAGAIN for WriteBounded.
   if (int fl = fcntl(impl_->log_fd, F_GETFL, 0); fl >= 0) {

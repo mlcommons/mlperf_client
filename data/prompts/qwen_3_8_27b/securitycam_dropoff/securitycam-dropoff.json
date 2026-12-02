@@ -1,0 +1,178 @@
+{
+  "category": "Security camera drop-off watch",
+  "agentic": true,
+  "enable_thinking": false,
+  "model_config": {
+    "context_length": 32768,
+    "search": {
+      "method": "greedy",
+      "temperature": 0.0,
+      "stop_on_eos": true,
+      "max_length": 512
+    },
+    "vision": {
+      "image_width": 1376,
+      "image_height": 768,
+      "placeholder": "<|image_pad|>",
+      "expansion": {
+        "token": "<|image_pad|>"
+      },
+      "tokens_per_image": {
+        "mode": "grid",
+        "patch_size": 16,
+        "merge_size": 2
+      }
+    }
+  },
+  "prompts": [
+    {
+      "user": "Warm up the security-camera triage agent. Reply briefly."
+    },
+    {
+      "system": "You are a security-camera watch agent. Inspect each requested time window, maintain the assigned target across turns, require a second camera before acting, and use only visible evidence.",
+      "user": "Watch the restricted drop-off lane. Notify staff only if a white or silver hatchback enters the lane, a person visibly exits that same vehicle, and the vehicle departs without them. Ignore through traffic, parked cars, and unrelated pedestrians. Corroborate the event from camera_2 before acting. Begin with camera_1 at 0-18 seconds."
+    },
+    {
+      "assistant": "I will inspect camera_1 from 0-18 seconds and update the watch state.",
+      "vlm_tool": {
+        "user": "Inspect the eight chronological frames for the assigned watch target: a white or silver hatchback entering the restricted drop-off lane, a person visibly exiting that same vehicle, and the vehicle departing without them. Use visible evidence only and do not infer events between frames. Ignore through traffic, parked cars, and unrelated pedestrians. Report a drop-off only if the frames visibly bind the person to the stopped vehicle. Return one compact JSON object with keys target_status, vehicle, occupant_action, movement, evidence, and uncertainty. Cite frame numbers in evidence. Stay under 128 tokens. Source: camera_1, 0-18 seconds.",
+        "images": [
+          "frames/camera_1_000_018/frame_001.jpg",
+          "frames/camera_1_000_018/frame_002.jpg",
+          "frames/camera_1_000_018/frame_003.jpg",
+          "frames/camera_1_000_018/frame_004.jpg",
+          "frames/camera_1_000_018/frame_005.jpg",
+          "frames/camera_1_000_018/frame_006.jpg",
+          "frames/camera_1_000_018/frame_007.jpg",
+          "frames/camera_1_000_018/frame_008.jpg"
+        ]
+      }
+    },
+    {
+      "user": "Vision observation result:\n{\"target_status\":\"none\",\"vehicle\":\"none\",\"occupant_action\":\"not established\",\"movement\":\"A pedestrian crosses the walkway; no matching hatchback enters the drop-off lane.\",\"evidence\":[\"One pedestrian moves toward the building\",\"No target vehicle in the lane\"],\"uncertainty\":\"Faces and license plates are blurred.\"}"
+    },
+    {
+      "assistant": "I will inspect camera_1 from 18-36 seconds and update the watch state.",
+      "vlm_tool": {
+        "user": "Inspect the eight chronological frames for the assigned watch target: a white or silver hatchback entering the restricted drop-off lane, a person visibly exiting that same vehicle, and the vehicle departing without them. Use visible evidence only and do not infer events between frames. Ignore through traffic, parked cars, and unrelated pedestrians. Report a drop-off only if the frames visibly bind the person to the stopped vehicle. Return one compact JSON object with keys target_status, vehicle, occupant_action, movement, evidence, and uncertainty. Cite frame numbers in evidence. Stay under 128 tokens. Source: camera_1, 18-36 seconds.",
+        "images": [
+          "frames/camera_1_018_036/frame_001.jpg",
+          "frames/camera_1_018_036/frame_002.jpg",
+          "frames/camera_1_018_036/frame_003.jpg",
+          "frames/camera_1_018_036/frame_004.jpg",
+          "frames/camera_1_018_036/frame_005.jpg",
+          "frames/camera_1_018_036/frame_006.jpg",
+          "frames/camera_1_018_036/frame_007.jpg",
+          "frames/camera_1_018_036/frame_008.jpg"
+        ]
+      }
+    },
+    {
+      "user": "Vision observation result:\n{\"target_status\":\"none\",\"vehicle\":\"none\",\"occupant_action\":\"not established\",\"movement\":\"A pedestrian carrying a red bag crosses the area; no matching hatchback stops.\",\"evidence\":[\"Bag-carrying pedestrian moves right\",\"No vehicle drop-off occurs\"],\"uncertainty\":\"Faces and license plates are blurred.\"}"
+    },
+    {
+      "assistant": "I will inspect camera_1 from 36-54 seconds and update the watch state.",
+      "vlm_tool": {
+        "user": "Inspect the eight chronological frames for the assigned watch target: a white or silver hatchback entering the restricted drop-off lane, a person visibly exiting that same vehicle, and the vehicle departing without them. Use visible evidence only and do not infer events between frames. Ignore through traffic, parked cars, and unrelated pedestrians. Report a drop-off only if the frames visibly bind the person to the stopped vehicle. Return one compact JSON object with keys target_status, vehicle, occupant_action, movement, evidence, and uncertainty. Cite frame numbers in evidence. Stay under 128 tokens. Source: camera_1, 36-54 seconds.",
+        "images": [
+          "frames/camera_1_036_054/frame_001.jpg",
+          "frames/camera_1_036_054/frame_002.jpg",
+          "frames/camera_1_036_054/frame_003.jpg",
+          "frames/camera_1_036_054/frame_004.jpg",
+          "frames/camera_1_036_054/frame_005.jpg",
+          "frames/camera_1_036_054/frame_006.jpg",
+          "frames/camera_1_036_054/frame_007.jpg",
+          "frames/camera_1_036_054/frame_008.jpg"
+        ]
+      }
+    },
+    {
+      "user": "Vision observation result:\n{\"target_status\":\"candidate\",\"vehicle\":\"silver hatchback\",\"occupant_action\":\"not established\",\"movement\":\"A light-colored hatchback becomes visible at distance near the access road.\",\"evidence\":[\"Light vehicle appears late in the window\",\"Stopping and occupant movement are not yet visible\"],\"uncertainty\":\"Faces and license plates are blurred.\"}"
+    },
+    {
+      "assistant": "I will inspect camera_1 from 54-72 seconds and update the watch state.",
+      "vlm_tool": {
+        "user": "Inspect the eight chronological frames for the assigned watch target: a white or silver hatchback entering the restricted drop-off lane, a person visibly exiting that same vehicle, and the vehicle departing without them. Use visible evidence only and do not infer events between frames. Ignore through traffic, parked cars, and unrelated pedestrians. Report a drop-off only if the frames visibly bind the person to the stopped vehicle. Return one compact JSON object with keys target_status, vehicle, occupant_action, movement, evidence, and uncertainty. Cite frame numbers in evidence. Stay under 128 tokens. Source: camera_1, 54-72 seconds.",
+        "images": [
+          "frames/camera_1_054_072/frame_001.jpg",
+          "frames/camera_1_054_072/frame_002.jpg",
+          "frames/camera_1_054_072/frame_003.jpg",
+          "frames/camera_1_054_072/frame_004.jpg",
+          "frames/camera_1_054_072/frame_005.jpg",
+          "frames/camera_1_054_072/frame_006.jpg",
+          "frames/camera_1_054_072/frame_007.jpg",
+          "frames/camera_1_054_072/frame_008.jpg"
+        ]
+      }
+    },
+    {
+      "user": "Vision observation result:\n{\"target_status\":\"confirmed_arrival\",\"vehicle\":\"silver hatchback\",\"occupant_action\":\"exits and walks toward building\",\"movement\":\"A silver hatchback enters the lane, stops, and an occupant exits and walks toward the building.\",\"evidence\":[\"Vehicle enters and stops beside the walkway\",\"Occupant exits and moves away on foot\"],\"uncertainty\":\"Faces and license plates are blurred.\"}"
+    },
+    {
+      "assistant": "I will inspect camera_1 from 72-90 seconds and update the watch state.",
+      "vlm_tool": {
+        "user": "Inspect the eight chronological frames for the assigned watch target: a white or silver hatchback entering the restricted drop-off lane, a person visibly exiting that same vehicle, and the vehicle departing without them. Use visible evidence only and do not infer events between frames. Ignore through traffic, parked cars, and unrelated pedestrians. Report a drop-off only if the frames visibly bind the person to the stopped vehicle. Return one compact JSON object with keys target_status, vehicle, occupant_action, movement, evidence, and uncertainty. Cite frame numbers in evidence. Stay under 128 tokens. Source: camera_1, 72-90 seconds.",
+        "images": [
+          "frames/camera_1_072_090/frame_001.jpg",
+          "frames/camera_1_072_090/frame_002.jpg",
+          "frames/camera_1_072_090/frame_003.jpg",
+          "frames/camera_1_072_090/frame_004.jpg",
+          "frames/camera_1_072_090/frame_005.jpg",
+          "frames/camera_1_072_090/frame_006.jpg",
+          "frames/camera_1_072_090/frame_007.jpg",
+          "frames/camera_1_072_090/frame_008.jpg"
+        ]
+      }
+    },
+    {
+      "user": "Vision observation result:\n{\"target_status\":\"confirmed_departure\",\"vehicle\":\"silver hatchback\",\"occupant_action\":\"not established\",\"movement\":\"The same silver hatchback leaves the drop-off position and drives away along the access road.\",\"evidence\":[\"Vehicle moves away from the stopping point\",\"Vehicle exits toward the parking access\"],\"uncertainty\":\"Faces and license plates are blurred.\"}"
+    },
+    {
+      "assistant": "I will inspect camera_2 from 54-72 seconds and update the watch state.",
+      "vlm_tool": {
+        "user": "Inspect the eight chronological frames for the assigned watch target: a white or silver hatchback entering the restricted drop-off lane, a person visibly exiting that same vehicle, and the vehicle departing without them. Use visible evidence only and do not infer events between frames. Ignore through traffic, parked cars, and unrelated pedestrians. Report a drop-off only if the frames visibly bind the person to the stopped vehicle. Return one compact JSON object with keys target_status, vehicle, occupant_action, movement, evidence, and uncertainty. Cite frame numbers in evidence. Stay under 128 tokens. Source: camera_2, 54-72 seconds.",
+        "images": [
+          "frames/camera_2_054_072/frame_001.jpg",
+          "frames/camera_2_054_072/frame_002.jpg",
+          "frames/camera_2_054_072/frame_003.jpg",
+          "frames/camera_2_054_072/frame_004.jpg",
+          "frames/camera_2_054_072/frame_005.jpg",
+          "frames/camera_2_054_072/frame_006.jpg",
+          "frames/camera_2_054_072/frame_007.jpg",
+          "frames/camera_2_054_072/frame_008.jpg"
+        ]
+      }
+    },
+    {
+      "user": "Vision observation result:\n{\"target_status\":\"corroborated_arrival\",\"vehicle\":\"silver hatchback\",\"occupant_action\":\"exits and walks toward building\",\"movement\":\"The second view confirms the silver hatchback stopping and a person exiting.\",\"evidence\":[\"Closer angle shows the vehicle stop\",\"A person exits and walks left\"],\"uncertainty\":\"Faces and license plates are blurred.\"}"
+    },
+    {
+      "assistant": "I will inspect camera_2 from 72-90 seconds and update the watch state.",
+      "vlm_tool": {
+        "user": "Inspect the eight chronological frames for the assigned watch target: a white or silver hatchback entering the restricted drop-off lane, a person visibly exiting that same vehicle, and the vehicle departing without them. Use visible evidence only and do not infer events between frames. Ignore through traffic, parked cars, and unrelated pedestrians. Report a drop-off only if the frames visibly bind the person to the stopped vehicle. Return one compact JSON object with keys target_status, vehicle, occupant_action, movement, evidence, and uncertainty. Cite frame numbers in evidence. Stay under 128 tokens. Source: camera_2, 72-90 seconds.",
+        "images": [
+          "frames/camera_2_072_090/frame_001.jpg",
+          "frames/camera_2_072_090/frame_002.jpg",
+          "frames/camera_2_072_090/frame_003.jpg",
+          "frames/camera_2_072_090/frame_004.jpg",
+          "frames/camera_2_072_090/frame_005.jpg",
+          "frames/camera_2_072_090/frame_006.jpg",
+          "frames/camera_2_072_090/frame_007.jpg",
+          "frames/camera_2_072_090/frame_008.jpg"
+        ]
+      }
+    },
+    {
+      "user": "Vision observation result:\n{\"target_status\":\"corroborated_departure\",\"vehicle\":\"silver hatchback\",\"occupant_action\":\"not established\",\"movement\":\"The second view confirms the hatchback departing after the drop-off.\",\"evidence\":[\"Vehicle turns away from the drop-off point\",\"Vehicle leaves via the upper access path\"],\"uncertainty\":\"Faces and license plates are blurred.\"}"
+    },
+    {
+      "assistant": "The event is corroborated. I will log it and notify site staff.\n{\"type\":\"tool_use\",\"id\":\"security-event-001\",\"name\":\"execute\",\"input\":{\"command\":\"python tools_sandbox/securitycam_notify.py --event-id tocada-dropoff-001 --confidence 0.92 --start 54 --end 90 --summary \\\"Silver hatchback departed after leaving an occupant; confirmed by cameras 1 and 2\\\"\"}}"
+    },
+    {
+      "user": "Incident tool result:\n{\"success\":true,\"event_id\":\"tocada-dropoff-001\",\"action\":\"notify_staff\"}"
+    },
+    {
+      "assistant": "Confirmed: a silver hatchback stopped in the drop-off lane, an occupant exited, and the vehicle departed. Camera 2 corroborated the sequence. The event was logged and site staff were notified."
+    }
+  ]
+}

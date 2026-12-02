@@ -1366,15 +1366,11 @@ class LetterFrequencyChecker(Instruction):
     Returns:
       A string representing the instruction description.
     """
-    if (
-        not letter
-        or len(letter) > 1
-        or ord(letter.lower()) < 97
-        or ord(letter.lower()) > 122
-    ):
+    # Canonical frequency constraints can target literal symbols such as '#'.
+    if not letter or len(letter) > 1:
       self._letter = random.choice(list(string.ascii_letters))
     else:
-      self._letter = letter.strip()
+      self._letter = letter
     self._letter = self._letter.lower()
 
     self._frequency = let_frequency

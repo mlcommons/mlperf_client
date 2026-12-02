@@ -52,8 +52,10 @@ std::unique_ptr<Tokenizer> Tokenizer::Create(const std::string& tokenizer_dir,
   std::string chat_error;
   auto chat = std::make_unique<ChatTemplate>(tokenizer_dir, chat_error);
 
-  return std::unique_ptr<Tokenizer>(
+  auto tokenizer = std::unique_ptr<Tokenizer>(
       new Tokenizer(std::move(impl), std::move(chat)));
+  tokenizer->chat_error_ = std::move(chat_error);
+  return tokenizer;
 }
 
 cil::Expected<std::vector<std::vector<uint32_t>>> Tokenizer::Encode(
@@ -152,11 +154,15 @@ bool Tokenizer::HasChatTemplate() const {
   return chat_ && chat_->HasTemplate();
 }
 
+std::string Tokenizer::GetChatTemplateError() const { return chat_error_; }
+
 std::string Tokenizer::ApplyChatTemplate(
     const std::string& messages_json, bool add_generation_prompt,
-    std::optional<bool> enable_thinking) const {
+    std::optional<bool> enable_thinking,
+    std::optional<bool> preserve_thinking) const {
   if (!chat_) return {};
-  return chat_->Apply(messages_json, add_generation_prompt, enable_thinking);
+  return chat_->Apply(messages_json, add_generation_prompt, enable_thinking,
+                      preserve_thinking);
 }
 
 bool Tokenizer::DetectChatTemplateInText(const std::string& text) const {
@@ -166,13 +172,16 @@ bool Tokenizer::DetectChatTemplateInText(const std::string& text) const {
 
 }  // namespace cil::tools
 
+namespace {
+thread_local std::string last_create_error;
+}
+
 extern "C" {
 
 TOKENIZER_API cil::tools::ITokenizer* create_tokenizer(
     const char* tokenizer_dir, int* out_status) {
-  std::string error;
-
-  auto tokenizer = cil::tools::Tokenizer::Create(tokenizer_dir, error);
+  auto tokenizer =
+      cil::tools::Tokenizer::Create(tokenizer_dir, last_create_error);
 
   if (!tokenizer) {
     if (out_status) *out_status = -1;
@@ -181,6 +190,10 @@ TOKENIZER_API cil::tools::ITokenizer* create_tokenizer(
   if (out_status) *out_status = 0;
 
   return tokenizer.release();
+}
+
+TOKENIZER_API const char* tokenizer_create_error() {
+  return last_create_error.c_str();
 }
 
 TOKENIZER_API void destroy_tokenizer(cil::tools::ITokenizer* ptr) {

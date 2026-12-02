@@ -1,0 +1,22 @@
+{
+  "name": "Phi4mini",
+  "payloads": [
+    {
+      "path": "model.onnx",
+      "bytes": 378638,
+      "sha256": "81b053178de71e92df2bc7a82695f94189feb0c540560e11af5e143c4466388b"
+    },
+    {
+      "path": "model.onnx.data.zip",
+      "bytes": 2823797993,
+      "sha256": "6c828586dd11864409b2d0f0f243e89b40d6f406a0bb8a43d148cc0ca5834ded"
+    },
+    {
+      "path": "tokenizer.zip",
+      "bytes": 5621209,
+      "sha256": "1cbcd663b3029c849240ddf4f2bde6b617f27e9d67f5db1144431d89a4154106"
+    }
+  ],
+  "kind": "public-runtime-payload",
+  "base_recipe": "public-sources.json"
+}

@@ -53,6 +53,11 @@ QVariant ResultsHistoryModel::data(const QModelIndex &index, int role) const {
       return QVariant::fromValue(entry.system_info_);
     case Qt::UserRole + 15:
       return entry.config_file_comment_;
+    case Qt::UserRole + 16:
+      return entry.optimizations_;
+    case Qt::UserRole + 17:
+      if (!entry.config_category_.isEmpty()) return entry.config_category_;
+      return entry.tested_by_ml_commons_ ? QStringLiteral("base") : QString();
     default:
       return QVariant();
   }

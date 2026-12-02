@@ -1,0 +1,54 @@
+{
+  "SystemConfig": {
+    "Comment": "Native QNN, NPU - Gemma 4 E4B IT",
+    "TempPath": "",
+    "EPDependenciesConfigPath": ""
+  },
+  "Scenarios": [
+    {
+      "Name": "gemma4-e4b",
+      "Models": [
+        {
+          "ModelName": "Gemma-4-E4B-qti",
+          "FilePath": "https://client.mlcommons-storage.org/deps/2.5/scenario_files/models/gemma4/e4b-it/NativeQNN/NPU/Gemma-4-E4B-qti/gemma4_npu.bin",
+          "DataFilePath": "https://client.mlcommons-storage.org/deps/2.5/scenario_files/models/gemma4/e4b-it/NativeQNN/NPU/Gemma-4-E4B-qti/gemma4_npu_assets.zip",
+          "TokenizerPath": "https://client.mlcommons-storage.org/deps/2.5/scenario_files/models/gemma4/e4b-it/GGML/tokenizer.zip",
+          "NativeQNNConfigPath": "https://client.mlcommons-storage.org/deps/2.5/scenario_files/models/gemma4/e4b-it/NativeQNN/NPU/Gemma-4-E4B-qti/native_qnn_config_npu.json",
+          "HtpBackendExtConfigPath": "https://client.mlcommons-storage.org/deps/2.5/scenario_files/models/gemma4/e4b-it/NativeQNN/NPU/Gemma-4-E4B-qti/htp_backend_ext_config_npu.json"
+        }
+      ],
+      "InputFilePath": {
+        "base": [
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/gemma4/e4b-it/content_generation/greedy-prompt_cot.39329.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/gemma4/e4b-it/content_generation/greedy-prompt_niv.415874.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/gemma4/e4b-it/content_generation/greedy-prompt_t0.677207.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/gemma4/e4b-it/creative_writing/greedy-prompt_flan.63349.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/gemma4/e4b-it/creative_writing/greedy-prompt_niv.123362.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/gemma4/e4b-it/creative_writing/greedy-prompt_niv.77134.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/gemma4/e4b-it/structured_text/data_csv2json.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/gemma4/e4b-it/structured_text/events_ics2xml.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/gemma4/e4b-it/code_analysis/benchmark_stage_cpp_2k.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/gemma4/e4b-it/code_analysis/command_parser_cpp_2k.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/gemma4/e4b-it/code_analysis/performance_counter_group_cpp_2k.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/gemma4/e4b-it/intermediate4k/booksum_4k.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/gemma4/e4b-it/intermediate4k/downloader_cpp_4k.json"
+        ],
+        "extended": []
+      },
+      "AssetsPath": [],
+      "ResultsVerificationFile": "",
+      "DataVerificationFile": "",
+      "Iterations": 3,
+      "WarmUp": 1,
+      "Delay": 5,
+      "ExecutionProviders": [
+        {
+          "Name": "NativeQNN",
+          "Config": {
+            "device_type": "NPU"
+          }
+        }
+      ]
+    }
+  ]
+}

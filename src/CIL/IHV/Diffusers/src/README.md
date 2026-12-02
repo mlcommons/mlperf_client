@@ -11,9 +11,8 @@ Python interpreter is embedded via pybind11.
 ## Supported platforms
 
 - **Windows** — python-build-standalone at configure time; pip installs CUDA `torch`/torchvision plus dependencies at install step.
+- **Linux ARM64** — python-build-standalone with the stable CUDA 13.2 NVIDIA stack; see [the Linux ARM64 guide](../docs/NVIDIA_Linux_ARM64.md).
 - **macOS** — same.
-
-No other host OS is wired in CMake for this IHV.
 
 ## Config
 
@@ -34,7 +33,7 @@ Minimal schema (additional optional keys allowed by the validator):
 
 | Field           | Values            | Notes |
 |-----------------|--------------------|-------|
-| `backend`       | `CUDA` (Windows), `MPS` (macOS) | Required; selects the torch device |
+| `backend`       | `CUDA` (Windows/Linux ARM64), `MPS` (macOS) | Required; selects the torch device |
 | `device_vendor` | `NVIDIA` (CUDA), `APPLE` (MPS), `AMD` (RYZENAI) | Selects which vendor's `python_env.zip` the harness downloads. The EP-dependency `Condition` matches strictly on this key — a config that omits it downloads nothing on a multi-vendor build. |
 | `device_type`   | `GPU`              | Optional; display only (defaults to `GPU`) |
 | `device_id`     | integer ≥ 0        | Optional; GPU index (CUDA only) |
@@ -55,7 +54,7 @@ At runtime, the embedded tree lives next to the IHV DLL:
 
 ## Development workflow
 
-1. Enable a vendor: `-DMLPERF_IHV_DIFFUSERS_NVIDIA=ON` (Windows) or
+1. Enable a vendor: `-DMLPERF_IHV_DIFFUSERS_NVIDIA=ON` (Windows/Linux ARM64) or
    `-DMLPERF_IHV_DIFFUSERS_APPLE=ON` (macOS). `MLPERF_IHV_DIFFUSERS` is
    derived from these — it cannot be set directly.
 2. Build `ihv_diffusers` — configure downloads PBS (Win/mac dev), installs wheels on `--install`.
@@ -121,6 +120,25 @@ The direct NVIDIA ImageGen Python requirements are also exact:
 | numpy | 2.5.2 |
 | PyInstaller | 6.22.2 |
 | nvidia-modelopt | 0.46.0 |
+| cuda-tile (with tileiras extra) | 1.7.0 |
+| cuda-toolkit | 13.4.2 |
+
+cuTile 1.7.0 supplies Windows x64 and ARM64 wheels for the embedded Python
+3.13 interpreter. Both NVIDIA Windows locks pin its compiler dependency
+closure: `nvidia-cuda-crt`, `nvidia-cuda-nvcc`, `nvidia-cuda-runtime`,
+`nvidia-cuda-tileiras`, `nvidia-nvjitlink`, and `nvidia-nvvm` at `13.4.92`.
+The `tileiras` extra installs this compiler alongside Python, so FP8 Qwen3
+inference does not depend on a system CUDA Toolkit installation. The installer
+requires both a working `cuda.tile` import and a discoverable pip compiler;
+these checks do not require a GPU. GPU execution is validated separately.
+
+After changing the locks, remove `<Diffusers-install>/.packages_installed`
+(or the vendor subdirectory's sentinel in a multi-vendor build), then rebuild
+`CLI` or `ihv_diffusers`. Check the regenerated `pip_freeze.txt` for
+`cuda-tile==1.7.0`. Validate both FP8 and NVFP4 generation and confirm the
+text-encoder log reports `(cuTile)`; the dequantized fallback alone does not
+validate the cuTile packages. ARM64 runtime execution must be tested on ARM64
+hardware, even when an x64 host stages and audits the target wheels.
 
 ### Torch-TensorRT wheel provenance
 
@@ -174,17 +192,42 @@ staging process), and host it at the location referenced by the generated
 This is how the validated all-three build was produced. A native ARM64 build
 host may leave `MLPERF_IHV_DIFFUSERS_INSTALL_PYTHON=ON`.
 
+### Linux ARM64 Triton helper packaging
+
+When packing `linux_arm64`, `pack_python_env.py` builds Triton's NVIDIA
+`cuda_utils` host extension before freezing bytecode and omitting Python
+development headers. The native ARM64 packaging host needs a C compiler,
+the environment's Python headers, and `libcuda.so.1` available for linking.
+The target machine needs its NVIDIA driver, but does not need a host C
+compiler or Python development headers for this helper.
+
+The helper is installed beside Triton's NVIDIA driver with a loader that
+checks the Triton version, Python ABI, architecture, source hash, and binary
+hash. It loads directly from the package, independent of the extraction path
+or user cache, and never falls back to host compilation. Unsupported Triton
+driver layouts fail packaging so upgrades require reviewing this integration.
+GPU kernel compilation still uses the tools shipped with the environment.
+
+To validate a prepared environment, run its Python interpreter with
+`-I tools/check_prebuilt_triton.py` (relative to this Diffusers directory).
+This uses an empty Triton cache and disables Triton's host compiler functions.
+The loader's failure cases can be tested without CUDA using
+`python3 tools/test_triton_prebuilt_runtime.py`.
+
 ### Compatibility rule for existing benchmark targets
 
-The Windows ARM64 pins apply to the Windows ARM64 path only unless a dependency
-is already shared and pinned by checkpoint `c8d2dc0`. Do not update the x64,
-macOS, iOS, or Linux dependency stacks as part of that work. In particular,
-the existing Windows x64 NVIDIA ImageGen path must retain:
+The CUDA/Torch stacks retain their architecture-specific pins. cuTile,
+Transformers, and tokenizers are shared between Windows x64 and ARM64 as
+listed below. The Windows x64 NVIDIA ImageGen path retains:
 
 - PyTorch index `https://download.pytorch.org/whl/nightly/cu130`;
 - `torch==2.14.0.dev20260623+cu130`;
 - `torchvision==0.29.0.dev20260623+cu130`;
 - `torch-tensorrt-rtx==2.14.0.dev20260623+cu130`;
+- `cuda-tile==1.7.0` and `cuda-toolkit==13.4.2`, with `nvidia-cuda-crt`,
+  `nvidia-cuda-nvcc`, `nvidia-cuda-runtime`, `nvidia-cuda-tileiras`,
+  `nvidia-nvjitlink` and `nvidia-nvvm` at `13.4.92`;
+- `transformers==5.16.1` and `tokenizers==0.23.1`, shared with ARM64;
 - ONNX Runtime GenAI WinML `0.14.1`.
 
 The Windows ARM64 selections (`cu134` and ONNX Runtime GenAI WinML `0.15.2`)
@@ -204,3 +247,58 @@ These nightly pins are a compatibility bridge. In a future benchmark version,
 prefer a stable official NVIDIA/PyTorch stack published for both Windows x64
 and Windows ARM64, then revalidate performance and accuracy before changing
 the pins.
+
+### FLUX.2-klein FP8 text encoder
+
+The FP8 and NVFP4 FLUX.2-klein model zips ship `Qwen/Qwen3-4B-FP8` (revision
+`96b30dc1`) as `text_encoder/`, the encoder BFL's reference inference uses for
+all klein variants, in place of the BF16 Qwen3-4B. It is truncated at load to
+the 27 decoder layers needed for hidden states 9/18/27. The shortened prefix
+uses an identity final norm to preserve those raw hidden states. Embedding
+calls bypass the unused vocabulary projection and preserve tied weights.
+On Windows x64 and ARM64, cuTile block-FP8 matmul uses cuda-tile 1.7.0 and
+reads a transposed weight view without copying the checkpoint weights.
+Both architectures use
+Transformers 5.16.1 and its module-global fine-grained FP8 kernel cache; the
+patch preserves the upstream Dynamo loader's None-returning contract.
+It also supplies an empty expert-plan override for dense Qwen3, whose
+Transformers 5.16.1 quantizer otherwise looks up an unset expert backend.
+On Ada (SM89), the pinned compiler rejects the kernel's FP8 tile type, so
+the encoder uses BF16 weights and compute, dequantized once at load. The
+same fallback applies when cuTile is unavailable. Conversion releases each
+replaced FP8 module rather than retaining all FP8 modules until conversion
+finishes. Blackwell uses cuTile FP8; DeepGEMM is disabled on the encoder's
+FP8 linear modules. Load logs identify the selected backend.
+
+Eligible resident, inference-only, batch-one 512-token encoder calls use
+CUDA Graph replay. Each replay uses the current IDs/mask and returns owned
+outputs. Device/dtype changes and state-dict loading invalidate the graph;
+padding or stream changes rebuild it. Offloaded calls and capture failures
+use eager execution with the selected arithmetic. Automatic text-encoder
+offloading applies to cards with 8 GB VRAM or less and to Ada cards with
+more than 8 GB and at most 12 GB running the FP8 configuration in direct mode.
+On the latter path, the BF16 encoder stays on CPU from initial placement,
+while transformer weight streaming and TensorRT CUDA Graphs are disabled.
+The transformer streaming threshold remains 8 GB. Other cards keep the
+encoder resident.
+
+Optional PuLP solver import exceptions have their saved tracebacks detached
+after ModelOpt initialization. This releases obsolete transformer/VAE loader
+frames while preserving the solver exceptions and messages.
+
+Windows NVIDIA package-install sentinels fingerprint the installer,
+architecture requirements and constraints. An old marker or changed input
+triggers installation and refreshes `pip_freeze.txt`.
+
+Regression checks, using a Python with the pinned Transformers 5.16.1:
+
+```powershell
+python -B -m unittest discover -s tests/Diffusers -p "test_*.py" -v
+```
+
+The CUDA Graph check requires CUDA-enabled Torch; CPU checks do not certify
+native cuTile execution or device capacity. Rebuild the x64 and ARM64 clients
+after source changes. Validate both repository FP8/NVFP4 configurations on
+Blackwell and the FP8 configuration with BF16 encoding on physical Ada;
+ARM64 execution requires the target device. A 12 GB fit also depends on
+transformer compilation and TensorRT workspaces.

@@ -42,14 +42,29 @@ bool ExecutionConfig::ValidateAndParse(
                                                << error_string);
       return false;
     }
-
+    FromJson(json_data);
+    optimization_keys_ = nlohmann::json::object();
+    const auto eps_schema = GetEPsConfigSchema(schema_file_path);
+    for (const auto& [ep_name, fields] : eps_schema.items()) {
+      for (const auto& [key, field_schema] : fields.items()) {
+        if (!field_schema.contains("x-optimization")) continue;
+        optimization_keys_[ep_name][key] = {
+            {"optimization", field_schema.at("x-optimization")},
+            {"off", field_schema.value("x-optimization-off",
+                                       nlohmann::json::array())}};
+      }
+    }
+    if (const auto error = FindUndeclaredOptimizations(); !error.empty()) {
+      LOG4CXX_ERROR(loggerExecutionConfig,
+                    "Invalid config file " << json_file_path << ", " << error);
+      return false;
+    }
   } catch (const std::exception& e) {
     std::string error =
         "Failed to parse JSON file: " + json_file_path + ", " + e.what();
     LOG4CXX_ERROR(loggerExecutionConfig, error);
     return false;
   }
-  FromJson(json_data);
 
   config_file_name_ = fs::path(json_file_path).filename().string();
   if (config_verification_files.empty()) return true;
@@ -301,16 +316,33 @@ void ScenarioConfig::from_json(const nlohmann::json& j, ScenarioConfig& obj,
   obj.display_name_ = obj.name_;
   obj.name_ = utils::StringToLowerCase(obj.name_);
 
-  const bool is_llm = BenchmarkRunner::IsLLMScenario(obj.name_);
-  const bool is_image = BenchmarkRunner::IsImageScenario(obj.name_);
   const std::string aliased_base_name =
       BenchmarkRunner::LookupScenarioNameAlias(obj.name_);
+
+  if (j.contains("IsVision")) {
+    const bool is_vision = j.at("IsVision").get<bool>();
+    obj.is_vision_ = is_vision;
+    const bool vision_capable = BenchmarkRunner::IsImg2TxtScenario(obj.name_);
+    if (is_vision && !vision_capable)
+      throw std::invalid_argument("Scenario " + obj.display_name_ +
+                                  " does not support IsVision: true");
+    if (!is_vision && vision_capable) {
+      if (aliased_base_name.empty())
+        throw std::invalid_argument(
+            "Scenario img2txt requires IsVision: true or no IsVision");
+      obj.name_ = "txt2txt";
+    }
+  }
+
+  const bool is_llm = BenchmarkRunner::IsLLMScenario(obj.name_);
+  const bool is_image = BenchmarkRunner::IsImageScenario(obj.name_);
+  const bool is_img2txt = BenchmarkRunner::IsImg2TxtScenario(obj.name_);
 
   const auto& models_json = j.at("Models");
   for (const auto& model_json : models_json) {
     ModelConfig model;
     model.FromJson(model_json, base_dir);
-    if (is_llm) {
+    if (is_llm || is_img2txt) {
       if (model.GetTokenizerPath().empty())
         LOG4CXX_ERROR(
             loggerExecutionConfig,
@@ -360,12 +392,11 @@ void ScenarioConfig::from_json(const nlohmann::json& j, ScenarioConfig& obj,
   if (j.contains("Delay")) {
     j.at("Delay").get_to(obj.inference_delay_);
   } else {
-    obj.inference_delay_ = (BenchmarkRunner::IsLLMScenario(obj.name_) ||
-                            BenchmarkRunner::IsImageScenario(obj.name_))
-                               ? 5.0
-                               : 0.0;
+    obj.inference_delay_ = (is_llm || is_image || is_img2txt) ? 5.0 : 0.0;
   }
   if (j.contains("IsAgentic")) j.at("IsAgentic").get_to(obj.is_agentic_);
+  if (j.contains("Optimizations"))
+    j.at("Optimizations").get_to(obj.optimizations_);
   if (j.contains("ToolsExecution"))
     j.at("ToolsExecution").get_to(obj.tools_execution_);
   if (j.contains("AssetsPath")) j.at("AssetsPath").get_to(obj.assets_);
@@ -402,6 +433,8 @@ nlohmann::json ScenarioConfig::ToJson() const {
   j["DataVerificationFile"] = data_verification_file_;
   j["Iterations"] = iterations_;
   j["IsAgentic"] = is_agentic_;
+  if (!optimizations_.empty()) j["Optimizations"] = optimizations_;
+  if (is_vision_) j["IsVision"] = *is_vision_;
   j["ToolsExecution"] = tools_execution_;
   // we need to serialize the models and execution providers
   j["Models"] = nlohmann::json::array();
@@ -535,6 +568,33 @@ nlohmann::json ExecutionConfig::GetEPsConfigSchema(
   }
 
   return output;
+}
+
+std::string ExecutionConfig::FindUndeclaredOptimizations() const {
+  std::string errors;
+  for (const auto& scenario : scenarios_) {
+    const auto& declared = scenario.GetOptimizations();
+    for (const auto& ep : scenario.GetExecutionProviders()) {
+      const auto keys = optimization_keys_.find(ep.GetName());
+      if (keys == optimization_keys_.end()) continue;
+      const auto& config = ep.GetConfig();
+      for (const auto& [key, tag] : keys->items()) {
+        const auto value = config.find(key);
+        if (value == config.end()) continue;
+        const auto& off = tag.at("off");
+        if (std::find(off.begin(), off.end(), *value) != off.end()) continue;
+        const auto optimization = tag.at("optimization").get<std::string>();
+        if (std::ranges::find(declared, optimization) != declared.end())
+          continue;
+        if (!errors.empty()) errors += "; ";
+        errors += "scenario " + scenario.GetDisplayName() + ", EP " +
+                  ep.GetName() + ": \"" + key + "\": " + value->dump() +
+                  " enables " + optimization +
+                  " which is not listed in the scenario's Optimizations";
+      }
+    }
+  }
+  return errors;
 }
 
 }  // namespace cil

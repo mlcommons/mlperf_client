@@ -21,8 +21,12 @@ elseif(APPLE)
     else()
         set(PBS_TRIPLET "x86_64-apple-darwin")
     endif()
+elseif(UNIX AND NOT APPLE AND
+       CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$")
+    set(PBS_TRIPLET "aarch64-unknown-linux-gnu")
 else()
-    message(FATAL_ERROR "IHV Diffusers: supported platforms are Windows and Apple.")
+    message(FATAL_ERROR
+        "IHV Diffusers: supported platforms are Windows, macOS, and Linux ARM64.")
 endif()
 
 set(PBS_FILENAME "cpython-${PBS_VERSION}+${PBS_TAG}-${PBS_TRIPLET}-install_only.tar.gz")

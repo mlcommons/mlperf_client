@@ -62,6 +62,11 @@ Tokenizer::Tokenizer(const std::string& tokenizer_dir, std::string& error)
 
   if (!raw) {
     error = "create_tokenizer returned null";
+    if (impl_->lib->has_symbol("tokenizer_create_error")) {
+      const char* reason =
+          impl_->lib->get_function<const char*()>("tokenizer_create_error")();
+      if (reason && *reason) error += std::string(": ") + reason;
+    }
     LOG4CXX_ERROR(logger_tools, error);
   } else {
     impl_->tok = {raw, destroy_fn};
@@ -90,6 +95,11 @@ cil::Expected<std::vector<std::string>> Tokenizer::Decode(
   return impl_->tok->Decode(token_ids);
 }
 
+std::string Tokenizer::GetChatTemplateError() const {
+  if (impl_->tok) return impl_->tok->GetChatTemplateError();
+  return {};
+}
+
 bool Tokenizer::HasChatTemplate() const {
   if (impl_->tok) return impl_->tok->HasChatTemplate();
   return false;
@@ -97,10 +107,11 @@ bool Tokenizer::HasChatTemplate() const {
 
 std::string Tokenizer::ApplyChatTemplate(
     const std::string& messages_json, bool add_generation_prompt,
-    std::optional<bool> enable_thinking) const {
+    std::optional<bool> enable_thinking,
+    std::optional<bool> preserve_thinking) const {
   if (!impl_->tok) return {};
   return impl_->tok->ApplyChatTemplate(messages_json, add_generation_prompt,
-                                       enable_thinking);
+                                       enable_thinking, preserve_thinking);
 }
 
 bool Tokenizer::DetectChatTemplateInText(const std::string& text) const {

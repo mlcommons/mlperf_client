@@ -1,7 +1,7 @@
 # MLPerf Client benchmark
 
 MLPerf Client is a benchmark for Windows and macOS, focusing on client form factors in ML inference scenarios like AI chatbots,
-image classification, etc. The benchmark evaluates performance across different hardware and software configurations,
+agentic workflows and image generation. The benchmark evaluates performance across different hardware and software configurations,
 providing command line interface.
 
 ## Table of Contents
@@ -22,16 +22,14 @@ providing command line interface.
   - [2. Run benchmarks on the offline machine](#2-run-benchmarks-on-the-offline-machine)
 - [Supported Execution Providers and Configurations](#supported-execution-providers-and-configurations)
   - [Status Definitions](#status-definitions)
-  - [Notes](#notes)
 - [Supported Platforms by Execution Provider](#supported-platforms-by-execution-provider)
 - [Prompt Generation](#prompt-generation)
-
 
 ## Features
 
 The MLPerf Client benchmark measures the performance of inference tasks on personal computers. It supports the following features:
 
-- The application provides reference models for inference, including support for models such as Llama 2.
+- The application provides reference models for inference, including Qwen 3 8B, Phi 4 Mini Instruct, Llama 3.1 8B Instruct and FLUX.2 Klein 4B and, as experimental models, Gemma 4 E4B IT, Qwen 3.8 27B and Qwen 3.6 35B A3B.
 - Independent Hardware Vendors {IHVs} offer paths as Execution Providers, with their own custom model format and stack dependencies, which adhere to IHV APIs.
 - The client bundles all enabled/active paths from the EP list (see below)
 - Configure hardware and inference parameters using a JSON configuration file.
@@ -84,11 +82,12 @@ Below are the available command line arguments that control the tool's behavior:
 | `-p, --pause`                | Flag to allow pausing the program at the end of execution.                   | No       | `true`        | `true`, `false`             |
 | `-l, --logger`               | Path to the log4cxx configuration file                                       | No       | `log4cxx.xml` | Any valid path              |
 | `-m, --list-models`          | List all the available models supported by the tool                          | No       |               |                             |
-| `-b, --download_behaviour`        | Controls The files download behaviour                                         | No       | `normal`       | `forced`, `prompt`, `skip_all`, `deps_only`, `normal` |
+| `-b, --download_behaviour`        | Controls The files download behaviour                                         | No       | `normal`       | `forced`, `prompt`, `skip_all`, `skip_ep`, `deps_only`, `normal` |
 | `-q, --prompts`              | Select prompts type to run: `base` (default), `ext` (extended), or `both`     | No       | `base`        | `base`, `ext`, `both`       |
 | `-n, --cache-local-files` |  If it is set to false local files specified in the config will not be copied and cached | No | `true` | `true`, `false`|
-| `-i, --device-id` | Overrides device id in the config file for EPs supporting device enumeration. Use `all` to run the benchmark on all devices sequentially. | No |  | `all`, `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9` |
-| `-e, --enumerate-devices` |  Enumerates available devices for all EPs present in the provided config file and exits | No | `false` | `true`, `false` |
+| `-i, --device-id` | Overrides device id in the config file for EPs supporting device enumeration. Use `all` to run the benchmark on all devices sequentially; devices the EP reports as unable to run the configuration are skipped, and naming one explicitly fails with the EP's reason. | No |  | `all`, `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9` |
+| `--ep-param` | Add or override EP config parameters as a comma-separated list of `[EPName.]key=value`. Without the `EPName` prefix the parameter applies to every EP. Values are parsed as JSON when possible, otherwise used as strings. Marks the configuration as not tested by MLCommons. | No | | e.g. `WindowsML.skip_catalog=true` |
+| `-e, --enumerate-devices` |  Enumerates available devices for all EPs present in the provided config file and exits. Devices the EP reports as unable to run the configuration are listed with the reason. | No | `false` | `true`, `false` |
 | `-s, --skip-failed-prompts` | Skip failed prompts during the execution of the application. If set, the application will not stop on failed prompts and will continue execution | No | `false` | `true`, `false` |
 | `-x, --export-csv` | Export benchmark results to a CSV file. Provide the output CSV file path. | No | | Any valid path |
 | `--subprocess-isolate` | Run IHV code in an isolated subprocess to avoid DLL conflicts (Windows only; available when built with `MLPERF_SUBPROCESS_IHV_ISOLATION`). | No | `false` | `true`, `false` | 
@@ -115,8 +114,14 @@ This command runs the benchmark using `NVIDIA_WindowsML-NvTensorRtRtx_GPU.json` 
     - `skip_all`: The application will skip downloading any files.
       If a required file is missing, an error will be displayed, 
       and the operation will be aborted.
+    - `skip_ep`: The application will download files normally, except EP dependencies,
+      which must already be present locally. If one is missing, an error will be displayed,
+      and the operation will be aborted.
     - `deps_only`: The application will download only the required dependencies and exit.
     - `normal` (default): The application will check the local cache first. If files are not cached or their URIs have changed, it will download the missing/updated files and cache them for future use.
+- `--ep-param` Adds or overrides parameters in the EP `Config` blocks of the loaded configuration, taking precedence over the config file.
+  For example, `--ep-param WindowsML.skip_catalog=true` makes WindowsML use the installed EP packages
+  without catalog installation; combine it with `-b skip_ep` to skip all EP acquisition.
 
 
 Now, let's see how to create a configuration file for the tool.
@@ -159,7 +164,7 @@ Where:
 - Scenarios: A list of scenarios to run using the tool. Each scenario has the following format:
     ```json
     {
-      "Name": "Llama2",
+      "Name": "qwen3",
       "Models": [list of models here],
       "InputFilePath": [ "input file path1", "input file path2", ...],
       "AssetsPath": [ "assets path1", "assets path2", ...],
@@ -178,7 +183,7 @@ Where:
       each model has the following format:
       ```json
       {
-          "ModelName": "llama-3.1-8b-instruct-dml",
+          "ModelName": "Llama-3.1-8B-Instruct",
           "FilePath": "https://client.mlcommons-storage.org/deps/2.0/scenario_files/llm/llama3/models/WindowsML/model.onnx",
           "DataFilePath": "https://client.mlcommons-storage.org/deps/2.0/scenario_files/llm/llama3/models/WindowsML/model.onnx.data.zip",
           "TokenizerPath": "https://client.mlcommons-storage.org/deps/2.0/scenario_files/llm/llama3/models/WindowsML/tokenizer.zip"
@@ -231,7 +236,10 @@ Where:
     - `Iterations`: the number of iterations to run the scenario for.
     - `WarmUp`: the number of warmup iterations to run the scenario for.
     - `Delay`: the delay in seconds between each scenario iteration. This is an optional argument, and the default
-      values varies by model. For `llama2`, it is 5 seconds.
+      value is 5 seconds for LLM and image-generation scenarios.
+
+  Image-generation scenarios save every measured image as PNG, named
+  `<timestamp>_<EP>_prompt<P>_iter<N>[_img<K>].png`; warm-up images are not saved.
     - `ExecutionProviders`: a list of execution providers to use for the scenario, the tool will run the scenario using
       each of the execution providers in the list.
       each execution provider has the following format:
@@ -325,16 +333,19 @@ official [ONNX Runtime Documentation](https://onnxruntime.ai/docs/execution-prov
 | WindowsML(✅ **Active**)                   | device_type                          | string                 | True         |                       | ["GPU", "NPU"]                                              |                                                                                   |
 |                                            | device_id                             | integer                | False        | 0                     |                                                             |                                                                                  |
 |                                            | device_vendor                         | string                 | False        |                       | ["Intel", "AMD", "NVIDIA"]                                  |                                                                                  |
-|                                            | device_ep                             | string                | False        |                      | ["OpenVINO", "DirectML", "QNN", "RyzenAI", "NvTensorRtRtx"]  |                                                                                  |
+|                                            | device_ep                             | string                | False        |                      | ["OpenVINO", "QNN", "RyzenAI", "NvTensorRtRtx", "AMDGPUExecutionProvider"] |                                                                                  |
 | NativeQNN(✅ **Active**)                  | device_type                           | string                 | True         |                       | ["NPU", "NPU_CPU"]                                          |                                                                                   |
 | OrtGenAI-RyzenAI(✅ **Active**)           | device_type                           | string                 | True         |                       | ["NPU and GPU", "NPU"]                                             |                                                                                   |
+| OrtGenAI-AMDGPU(✅ **Active**)            | device_type                           | string                 | True         |                       | ["GPU"]                                                     |                                                                                   |
+|                                            | provider_library                      | string                 | False        | hipgpu.dll            |                                                             | AMD GPU provider library, relative to the EP dependencies folder                  |
+|                                            | profile                               | string                 | False        |                       |                                                             | Provider profile passed to AMDGPUExecutionProvider (shipped configs: `hip`)       |
 | MLX(✅ **Active**)                        | device_type                           | string                 | True         |                       | ["GPU"]                                                     |                                                                                   |
 | llama-cpp(✅ **Active**)                  | backend                               | string                 | True         |                       | ["Metal", "CUDA"]                                          | From [llama-cpp](https://github.com/ggml-org/llama.cpp)                           |
 |                                            | device_type                           | string                 | True         |                       | ["GPU"]                                                     |                                                                                  |
 |                                            | gpu_layers                            | integer                | True         |                       | >= 0                                                        |                                                                                  |
 |                                            | fa                                   | integer                | False         | 0                      | CUDA only                                                 |                                                                                   |
 |                                            | no_mmap                              | integer                | False         | 0                       | CUDA only                                                |                                                                                   |
-| Diffusers(🚧 **Experimental**)            | backend                               | string                 | True         |                       | ["CUDA", "MPS", "RYZENAI"]                                  | Image generation only (txt2img)                                                   |
+| Diffusers(✅ **Active**)                  | backend                               | string                 | True         |                       | ["CUDA", "MPS", "RYZENAI"]                                  | Image generation only (txt2img)                                                   |
 |                                            | device_type                           | string                 | False        | GPU                   | ["GPU", "NPU"]                                              |                                                                                  |
 |                                            | device_id                             | integer                | False        | 0                     | >= 0                                                        |                                                                                  |
 |                                            | device_vendor                         | string                 | False        |                       | ["NVIDIA", "APPLE", "AMD"]                                  |                                                                                  |
@@ -348,35 +359,19 @@ official [ONNX Runtime Documentation](https://onnxruntime.ai/docs/execution-prov
 - ✅ **Active**: Enabled for production and development builds.
 - 🚧 **Experimental**: Enabled for production and development builds, might not be stable.
 
-### Notes
-
-- WindowsML:
-    - `device_id` is not required. If not present, the app will use any adapters it finds, unless they are
-      software/default render devices.
-    - `devide_type` - optional; "GPU" and "NPU"(for DirectML only) are valid options. If it is used:
-        - If `device_id` is present, it will determine whether the device is GPU or NPU. If it does not match, it won't
-          run.
-        - If `device_id` is not provided, `device_type` will function as a filter, only running on devices that are "
-          GPU" or "NPU".
-    - `device_vendor`: It can be a vendor name, such as "Nvidia" or "Intel". Devices will be filtered to match the
-      vendor. Case insensitive:
-        - If `device_id` is present, it will check to see if the device vendor matches. If it does not match, it will
-          not run.
-        - If `device_id` is not specified, device_vendor will act as a filter, only running on devices that match the
-          value.
-
 ## Supported Platforms by Execution Provider
 
-| Execution Provider | Windows x64 | Windows ARM | Linux x64 | macOS | iOS |
-|--------------------|-------------|-------------|-----------|-------|-----|
-| NativeOpenVINO     | ✅          | ❌          | ✅        | ❌    | ❌  |
-| WindowsML          | ✅          | ✅          | ❌        | ❌    | ❌  |
-| NativeQNN          | ❌          | ✅          | ❌        | ❌    | ❌  |
-| OrtGenAI-RyzenAI   | ✅          | ❌          | ❌        | ❌    | ❌  |
-| MLX                | ❌          | ❌          | ❌        | ✅    | ✅  |
-| llama-cpp (Metal)  | ❌          | ❌          | ❌        | ✅    | ✅  |
-| llama-cpp (CUDA)   | ✅          | ✅          | ❌        | ❌    | ❌  |
-| Diffusers          | ✅          | ✅          | ❌        | ✅    | ❌  |
+| Execution Provider | Windows x64 | Windows ARM | Linux x64 | Linux ARM64 | macOS | iOS |
+|--------------------|-------------|-------------|-----------|-------------|-------|-----|
+| NativeOpenVINO     | ✅          | ❌          | ✅        | ❌          | ❌    | ❌  |
+| WindowsML          | ✅          | ✅          | ❌        | ❌          | ❌    | ❌  |
+| NativeQNN          | ❌          | ✅          | ❌        | ❌          | ❌    | ❌  |
+| OrtGenAI-RyzenAI   | ✅          | ❌          | ❌        | ❌          | ❌    | ❌  |
+| OrtGenAI-AMDGPU    | ✅          | ❌          | ❌        | ❌          | ❌    | ❌  |
+| MLX                | ❌          | ❌          | ❌        | ❌          | ✅    | ✅  |
+| llama-cpp (Metal)  | ❌          | ❌          | ❌        | ❌          | ✅    | ✅  |
+| llama-cpp (CUDA)   | ✅          | ✅          | ❌        | ✅          | ❌    | ❌  |
+| Diffusers          | ✅          | ✅          | ❌        | ✅ (CUDA)   | ✅    | ❌  |
 
 _____________________________________________
 _____________________________________________
@@ -384,3 +379,5 @@ _____________________________________________
 ## Prompt Generation
 
 To create prompt templates for benchmarking language models, see [docs/LLM_PROMPTS_GENERATION.md](docs/LLM_PROMPTS_GENERATION.md). This guide explains how to use the provided `generate_prompt.py` script, describes all parameters, and provides examples for prompt generation.
+
+For the `img2txt` (VLM) scenario's config and input files, see [docs/VLM_CONFIG.md](docs/VLM_CONFIG.md); [tools/vlm/README.md](tools/vlm/README.md) covers downloading the example models and running them.

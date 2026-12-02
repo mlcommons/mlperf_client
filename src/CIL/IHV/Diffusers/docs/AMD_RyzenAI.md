@@ -6,7 +6,7 @@ decoder run on the NPU via ONNX Runtime + the RyzenAI plugin EP
 
 ## Runtime Requirements
 - Install the [AMD NPU driver `NPU_RAI_376_WHQL`](https://download.amd.com/opendownload/RyzenAI/1.8.0b0/NPU_RAI_376_WHQL.zip) (version `32.0.20101.3760`). This is the only manual install; the RyzenAI runtime DLLs download automatically at run time. `xrt_coreutil.dll` is supplied by the driver and must match it — a mismatch fails at session init with `invalid unordered_map<K, T> key` (see [Troubleshooting](#troubleshooting)).
-- Install Python deps: `tools/install_python_deps.py --vendor amd` (installs `onnxruntime==1.25.1`, CPU `torch`, `diffusers>=0.38`; **not** `onnxruntime-directml`, which is incompatible with the RyzenAI DLLs).
+- Install Python deps: `tools/install_python_deps.py --vendor amd` (installs `onnxruntime==1.30.0`, CPU `torch`, `diffusers==0.39.0`; **not** `onnxruntime-directml`, which is incompatible with the RyzenAI DLLs).
 - Verify the NPU: `& "C:\Windows\System32\AMD\xrt-smi.exe" examine`
 
 ## Build
@@ -29,7 +29,7 @@ xrt-smi configure --pmode turbo
 ## Run benchmark
 No environment variables are needed once the driver is installed. From the binary directory:
 ```
-mlperf-windows.exe -c data/configs/vendors_default/image-gen/experimental/flux2klein/AMD_Diffusers-RyzenAI_NPU.json --pause false
+mlperf-windows.exe -c data/configs/vendors_default/image-gen/flux2klein/AMD_Diffusers-RyzenAI_NPU.json --pause false
 ```
 The config auto-downloads the model and RyzenAI runtime DLLs; no manual model prep. Default run: 4 iterations, 1 warm-up. Add `-b skip_all` to reuse already-downloaded dependencies.
 

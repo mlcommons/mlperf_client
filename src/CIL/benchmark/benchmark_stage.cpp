@@ -29,6 +29,8 @@ bool BenchmargStage::Run(const ScenarioConfig& scenario_config,
   const std::string& schema_path =
       BenchmarkRunner::IsImageScenario(scenario_config.GetName())
           ? image_input_file_schema_path_
+      : BenchmarkRunner::IsImg2TxtScenario(scenario_config.GetName())
+          ? img2txt_input_file_schema_path_
           : input_file_schema_path_;
 
   auto scenario_data_providers = std::make_shared<ScenarioDataProvider>(
@@ -126,7 +128,8 @@ bool BenchmargStage::Run(const ScenarioConfig& scenario_config,
           ep_config, scenario_config.GetIterations(),
           scenario_config.GetIterationsWarmUp(),
           scenario_config.GetInferenceDelay(), skip_failed_prompts_,
-          scenario_config.IsAgentic(), scenario_config.GetToolsExecution());
+          scenario_config.IsAgentic(), scenario_config.GetToolsExecution(),
+          scenario_config.GetOptimizations());
 
       if (!executor) {
         LOG4CXX_ERROR(logger_, "Failed to run benchmark for "
@@ -207,6 +210,7 @@ void BenchmargStage::BenchmarkTask(
   task_executed = true;
 
   auto res = executor->GetBenchmarkResult();
+  if (!res.benchmark_success) any_benchmark_failed_ = true;
   results_logger_.SetConfigVerified(config_.IsConfigVerified());
   results_logger_.SetConfigCategory(config_.GetConfigCategory());
   results_logger_.SetApplicationVersionString(
@@ -223,6 +227,7 @@ void BenchmargStage::BenchmarkTask(
   res.asset_paths = scenario_config.GetAssets();
   res.data_paths = scenario_config.GetInputs();
   res.has_non_base_prompts = scenario_config.HasNonBasePrompts();
+  res.optimizations = scenario_config.GetOptimizations();
   res.results_file = scenario_config.GetResultsFile();
   auto end_time = std::chrono::high_resolution_clock::now();
   res.benchmark_duration = utils::FormatDuration(end_time - start_time);

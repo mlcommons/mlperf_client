@@ -38,19 +38,6 @@ COMMENT "Copying DLLs from ihv_native_qnn..."
 )
 endif()
 
-if(MLPERF_IHV_ORT_GENAI)
-add_subdirectory(OrtGenAI)
-add_dependencies(${PROJECT_NAME} ihv_ort_genai)
-
-add_custom_command(
-	TARGET ${PROJECT_NAME} POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_directory
-            ${CMAKE_BINARY_DIR}/IHV/OrtGenAI/bin/$<CONFIG> ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/IHV/OrtGenAI/
-    BYPRODUCTS ${CMAKE_BINARY_DIR}/IHV/OrtGenAI/bin/$<CONFIG>/IHV_OrtGenAI.dll
-COMMENT "Copying DLLs from ihv_ort_genai..."
-)
-endif()
-
 if(MLPERF_IHV_ORT_GENAI_RYZENAI)
 add_subdirectory(OrtGenAI-RyzenAI)
 add_dependencies(${PROJECT_NAME} ihv_ort_genai_ryzenai)
@@ -61,6 +48,20 @@ add_custom_command(
             ${CMAKE_BINARY_DIR}/IHV/OrtGenAI-RyzenAI/bin/$<CONFIG> ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/IHV/OrtGenAI-RyzenAI/
     BYPRODUCTS ${CMAKE_BINARY_DIR}/IHV/OrtGenAI-RyzenAI/bin/$<CONFIG>/IHV_OrtGenAI_RyzenAI.dll
 COMMENT "Copying DLLs from ihv_ort_genai_ryzenai..."
+)
+endif()
+
+if(MLPERF_IHV_ORT_GENAI_AMDGPU)
+add_subdirectory(OrtGenAI-AMDGPU)
+add_dependencies(${PROJECT_NAME} IHV_OrtGenAI_amdgpu)
+
+add_custom_command(
+    TARGET ${PROJECT_NAME} POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+            ${CMAKE_BINARY_DIR}/IHV/OrtGenAI-AMDGPU/bin/$<CONFIG>
+            ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/IHV/OrtGenAI-AMDGPU/
+    BYPRODUCTS ${CMAKE_BINARY_DIR}/IHV/OrtGenAI-AMDGPU/bin/$<CONFIG>/IHV_OrtGenAI_amdgpu.dll
+    COMMENT "Copying DLLs from OrtGenAI-AMDGPU..."
 )
 endif()
 
@@ -192,10 +193,14 @@ endif()
 
 if(MLPERF_IHV_WINDOWSML)
     add_subdirectory(WindowsML)
-    add_dependencies(${PROJECT_NAME} ihv_win_ml)
+    add_dependencies(${PROJECT_NAME} ihv_win_ml tokenizer)
 
+    # FLUX loads tokenizer.dll from beside the adapter, so LibraryPath runs find it.
     add_custom_command(
         TARGET ${PROJECT_NAME} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                ${CMAKE_BINARY_DIR}/tokenizer/bin/$<CONFIG>/tokenizer.dll
+                ${CMAKE_BINARY_DIR}/IHV/WindowsML/bin/$<CONFIG>/
         COMMAND ${CMAKE_COMMAND} -E copy_directory
                 ${CMAKE_BINARY_DIR}/IHV/WindowsML/bin/$<CONFIG> ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/IHV/WindowsML/
         BYPRODUCTS ${CMAKE_BINARY_DIR}/IHV/WindowsML/bin/$<CONFIG>/IHV_WindowsML.dll

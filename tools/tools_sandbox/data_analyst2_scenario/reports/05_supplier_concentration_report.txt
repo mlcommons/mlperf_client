@@ -1,0 +1,61 @@
+=== Schema summary ===
+input: tools_sandbox\data_analyst2_scenario\datasets\Warehouse_and_Retail_Sales_Extended.csv
+product-only: False
+top_n: 10
+output: tools_sandbox\temp\05_supplier_concentration_report.txt
+rows_scanned: 1088057
+total_units: 61762224.33
+
+concentration:
+  share_top1: 8.52%
+  share_top5: 33.91%
+
+=== Top 10 suppliers by total_units ===
+SUPPLIER                                                    units   share%
+DIAGEO AMERICAS                                        5261501.38    8.52%
+SAZERAC COMPANY  INC                                   5145639.22    8.33%
+CROWN IMPORTS                                          3925944.24    6.36%
+MILLER BREWING COMPANY                                 3343921.31    5.41%
+ANHEUSER BUSCH INC                                     3263779.17    5.28%
+JIM BEAM BRANDS                                        2466161.62    3.99%
+HEAVEN HILL BRANDS                                     2140141.03    3.47%
+HEINEKEN USA                                           1964561.01    3.18%
+LUXCO INC                                              1947873.67    3.15%
+E & J GALLO WINERY                                     1750147.41    2.83%
+
+=== ITEM TYPE mix for top 5 suppliers ===
+
+--- DIAGEO AMERICAS (total 5261501.38) ---
+  LIQUOR                 5261501.38  (100.0%)
+
+--- SAZERAC COMPANY  INC (total 5145639.22) ---
+  LIQUOR                 5145639.22  (100.0%)
+
+--- CROWN IMPORTS (total 3925944.24) ---
+  BEER                   3915795.87  (99.7%)
+  KEGS                      9123.00  (0.2%)
+  NON-ALCOHOL               1025.37  (0.0%)
+
+--- MILLER BREWING COMPANY (total 3343921.31) ---
+  BEER                   3295096.24  (98.5%)
+  KEGS                     45608.00  (1.4%)
+  NON-ALCOHOL               3217.07  (0.1%)
+
+--- ANHEUSER BUSCH INC (total 3263779.17) ---
+  BEER                   3260692.75  (99.9%)
+  KEGS                     68736.00  (2.1%)
+  NON-ALCOHOL              53310.03  (1.6%)
+  LIQUOR                   17542.83  (0.5%)
+  WINE                      1850.56  (0.1%)
+  DUNNAGE                -138353.00  (-4.2%)
+
+=== Supplier name consolidation (weighted token >= 0.65, trigram >= 0.6) ===
+suppliers_raw: 1180  suppliers_consolidated: 1049  merged_groups: 119
+consolidated share_top1: 10.09% (DIAGEO AMERICAS, 2 name variants)  share_top5: 36.95%
+
+=== Concentration by YEAR (consolidated suppliers) ===
+  top5_share: min 35.17% (2018)  max 60.31% (2025)  first 51.51% (2012) -> last 46.18% (2026)
+  hhi: min 414 (2020)  max 1171 (2025)  first 756 (2012) -> last 649 (2026)
+
+=== Supplier rank stability (consecutive years) ===
+  year_pairs: 14  mean_spearman: 0.917  mean_kendall_tau_b: 0.790  min_spearman: 0.844 (2016->2017)

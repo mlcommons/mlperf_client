@@ -564,7 +564,20 @@ EPExpandableWidget{
     line-height: 25.2px;
 }
 
-#ep_name_label:disabled, #ep_short_description_label:disabled {
+#ep_tasks_label{
+    color: #9FBBD4;
+    font-size: 11px;
+    font-weight: 400;
+}
+
+#ep_progress_tasks_label{
+    color: #C9DDEE;
+    font-size: 12px;
+    font-weight: 400;
+}
+
+#ep_name_label:disabled, #ep_short_description_label:disabled,
+#ep_tasks_label:disabled {
     color: #5B829F;
 }
 
@@ -603,6 +616,11 @@ QWidget[class="scenario_kind_widget"]{
     max-height: 26px;
     border-radius: 6px;
 }
+QWidget[class="scenario_kind_widget"][compact="true"]{
+    min-height: 18px;
+    max-height: 18px;
+    border-radius: 4px;
+}
 QWidget[class="scenario_kind_widget"][scenario_kind="LLM"]{
     background-color: #2960C9C9;
 }
@@ -615,11 +633,28 @@ QWidget[class="scenario_kind_widget"][scenario_kind="Agentic"]{
 QWidget[class="scenario_kind_widget"][scenario_kind="Agentic"] QLabel{
     color: #E5C7F5;
 }
+QWidget[class="scenario_kind_widget"][scenario_kind="VLM"]{
+    background-color: #296BC97A;
+}
+QWidget[class="scenario_kind_widget"][scenario_kind="VLM"] QLabel{
+    color: #C4F0CD;
+}
 QWidget[class="scenario_kind_widget"][scenario_kind="Image gen"]{
     background-color: #29E07A5C;
 }
 QWidget[class="scenario_kind_widget"][scenario_kind="Image gen"] QLabel{
     color: #FFD0BD;
+}
+
+QLabel[class="optimizations_label"]{
+    min-height: 26px;
+    max-height: 26px;
+    border-radius: 6px;
+    padding: 0px 10px;
+    font-weight: 400;
+    font-size: 14px;
+    background-color: #29E0C25C;
+    color: #FFE9A8;
 }
 
 QWidget[class="status_label"]{

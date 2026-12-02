@@ -113,6 +113,7 @@ void AppController::InitConfigs() {
 
   bool has_llm_scenario = false;
   bool has_image_scenario = false;
+  bool has_img2txt_scenario = false;
   for (const auto& entry : config_paths) {
     auto config = std::make_shared<cil::ExecutionConfig>();
     bool json_loaded = config->ValidateAndParse(
@@ -135,6 +136,8 @@ void AppController::InitConfigs() {
           has_llm_scenario = true;
         if (cil::BenchmarkRunner::IsImageScenario(scenario.GetName()))
           has_image_scenario = true;
+        if (cil::BenchmarkRunner::IsImg2TxtScenario(scenario.GetName()))
+          has_img2txt_scenario = true;
       }
     } else {
       LOG4CXX_ERROR(loggerAppController,
@@ -162,6 +165,13 @@ void AppController::InitConfigs() {
     LOG4CXX_ERROR(loggerAppController,
                   "Failed to unpack image input file schema!");
   }
+  std::string img2txt_input_file_schema_path;
+  if (has_img2txt_scenario &&
+      !unpacker_->UnpackAsset(Asset::kImg2TxtInputFileSchema,
+                              img2txt_input_file_schema_path)) {
+    LOG4CXX_ERROR(loggerAppController,
+                  "Failed to unpack img2txt input file schema!");
+  }
   std::string output_results_schema_path;
   if (!unpacker_->UnpackAsset(Asset::kOutputResultsSchema,
                               output_results_schema_path)) {
@@ -178,7 +188,8 @@ void AppController::InitConfigs() {
   benchmark_controller_->SetRunnerConfigs(
       ep_dependencies_config_path, ep_dependencies_config_schema_path,
       input_file_schema_path, image_input_file_schema_path,
-      output_results_schema_path, data_verification_file_schema_path);
+      img2txt_input_file_schema_path, output_results_schema_path,
+      data_verification_file_schema_path);
 }
 
 void AppController::InitStartPage() {
@@ -198,18 +209,31 @@ void AppController::InitStartPage() {
     QString file_name =
         QString::fromStdString(config->GetConfigFileName()).split('.').first();
     QString card_name = gui::utils::EPCardName(file_name, name);
+    QString device_type = gui::utils::EPCardDeviceType(file_name);
+    if (device_type.isEmpty()) device_type = card_name.split(' ').back();
     QString scenario_kind = "LLM";
     if (cil::BenchmarkRunner::IsImageScenario(scenario.GetName()))
       scenario_kind = "Image gen";
     else if (scenario.IsAgentic())
       scenario_kind = "Agentic";
+    else if (cil::BenchmarkRunner::IsImg2TxtScenario(scenario.GetName()))
+      scenario_kind = "VLM";
+    QStringList optimizations;
+    for (const auto& optimization : scenario.GetOptimizations())
+      optimizations << QString::fromStdString(optimization);
     QStringList prompt_types;
     for (const auto& input_type : scenario.GetInputTypes())
       prompt_types << QString::fromStdString(input_type);
+    QMap<QString, QStringList> prompt_group_tasks;
+    for (const auto& [group, path] : scenario.GetAllInputs()) {
+      QStringList& tasks = prompt_group_tasks[QString::fromStdString(group)];
+      const QString task = gui::utils::PromptTaskName(path);
+      if (!tasks.contains(task)) tasks << task;
+    }
     all_eps.push_back({
         name,
         card_name,
-        card_name.split(' ').back(),
+        device_type,
         QString::fromStdString(config->GetSystemConfig().GetComment()),
         gui::utils::ModelDisplayName(scenario.GetDisplayName()),
         {},
@@ -219,6 +243,9 @@ void AppController::InitStartPage() {
         ep_display_name,
         scenario_kind,
         prompt_types,
+        {},
+        optimizations,
+        prompt_group_tasks,
     });
   }
 
@@ -456,9 +483,11 @@ void AppController::RunBenchmark(bool download_deps_only) {
               .at(device_index)["device_name"];
     }
 
-    auto& scenario = config->GetScenarios().front();
-    scenario.SetExecutionProviderConfig(0, ep_config.second.config_);
-    scenario.SetAllowedInputType(ep_config.second.prompts_type_.toStdString());
+    auto& scenarios = config->GetScenarios();
+    scenarios.front().SetExecutionProviderConfig(0, ep_config.second.config_);
+    for (auto& scenario : scenarios)
+      scenario.SetAllowedInputType(
+          ep_config.second.prompts_type_.toStdString());
     configs_.push_back(config);
     eps.append(ep_config.second);
   }

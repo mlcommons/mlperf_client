@@ -1,0 +1,73 @@
+{
+  "npu_bin_pattern": "qwen3_npu_*_of_*.bin",
+  "dialog": {
+    "version": 1,
+    "type": "basic",
+    "stop-sequence": [
+      ""
+    ],
+    "engine": {
+      "version": 1,
+      "n-threads": 3,
+      "backend": {
+        "version": 1,
+        "type": "QnnHtp",
+        "QnnHtp": {
+          "version": 1,
+          "spill-fill-bufsize": 0,
+          "use-mmap": true,
+          "mmap-budget": 0,
+          "poll": true,
+          "cpu-mask": "0xe0",
+          "kv-dim": 128,
+          "allow-async-init": false,
+          "enable-graph-switching": false
+        },
+        "extensions": "${MODEL_FOLDER}/htp_backend_ext_config_npu_agentic.json"
+      },
+      "model": {
+        "version": 1,
+        "type": "binary",
+        "positional-encoding": {
+          "type": "rope",
+          "rope-dim": 64,
+          "rope-theta": 1000000.0,
+          "rope-scaling": {
+            "rope-type": "default"
+          }
+        },
+        "binary": {
+          "version": 1,
+          "ctx-bins": "${NPU_BINS}"
+        }
+      }
+    },
+    "context": {
+      "version": 1,
+      "size": 4096,
+      "n-vocab": 151936,
+      "bos-token": -1,
+      "eos-token": 151645
+    },
+    "sampler": {
+      "version": 1,
+      "seed": 20,
+      "temp": 0,
+      "top-k": 1,
+      "top-p": 0.95,
+      "greedy": true,
+      "token-penalty": {
+        "version": 1,
+        "penalize-last-n": 128,
+        "repetition-penalty": 1.2,
+        "presence-penalty": 0.0,
+        "frequency-penalty": 0.0
+      }
+    },
+    "tokenizer": {
+      "version": 1,
+      "path": "${MODEL_FOLDER}/tokenizer.json"
+    },
+    "max-num-tokens": 256
+  }
+}

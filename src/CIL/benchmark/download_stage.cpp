@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <iostream>
+#include <mutex>
+#include <optional>
 #include <string>
 #include <unordered_map>
 
@@ -21,6 +23,40 @@ namespace fs = std::filesystem;
 
 namespace cil {
 namespace {
+
+// ZIPs already unpacked by this process, keyed by path + size + mtime, so
+// configs sharing an archive don't re-walk it on every Download stage.
+class UnpackedZipMemo {
+ public:
+  static std::optional<std::vector<std::string>> Get(const fs::path& zip) {
+    const auto key = Key(zip);
+    std::lock_guard lock(mutex_);
+    auto it = files_.find(key);
+    if (it == files_.end() || it->second.empty() ||
+        !fs::exists(it->second.front()))
+      return std::nullopt;
+    return it->second;
+  }
+
+  static void Set(const fs::path& zip, const std::vector<std::string>& files) {
+    const auto key = Key(zip);
+    std::lock_guard lock(mutex_);
+    files_[key] = files;
+  }
+
+ private:
+  static std::string Key(const fs::path& zip) {
+    std::error_code ec;
+    const auto size = fs::file_size(zip, ec);
+    const auto mtime = fs::last_write_time(zip, ec).time_since_epoch().count();
+    return zip.string() + '|' + std::to_string(size) + '|' +
+           std::to_string(static_cast<long long>(mtime));
+  }
+
+  static inline std::mutex mutex_;
+  static inline std::unordered_map<std::string, std::vector<std::string>>
+      files_;
+};
 
 template <typename Container>
 std::unordered_map<std::string, std::string> ContainerToMap(
@@ -54,6 +90,7 @@ bool DownloadStage::Run(const ScenarioConfig& scenario_config,
   const bool skip_space_check =
       download_behavior == "skip_all" || download_behavior == "prompt" ||
       download_behavior == "deps_only_enumeration" ||
+      download_behavior == "skip_ep_enumeration" ||
       download_behavior == "collect_file_sizes_only" ||
       download_behavior == "collect_file_sizes_deps_only";
   if (!skip_space_check &&
@@ -119,7 +156,10 @@ bool DownloadStage::RunStorageTasks(const ScenarioConfig& scenario_config,
 
   bool dependencies_only = download_behavior == "deps_only" ||
                            download_behavior == "deps_only_enumeration" ||
+                           download_behavior == "skip_ep_enumeration" ||
                            download_behavior == "collect_file_sizes_deps_only";
+  const bool skip_ep_downloads = download_behavior == "skip_ep" ||
+                                 download_behavior == "skip_ep_enumeration";
   // A sizes-only sweep is driven either by the caller (the pre-flight disk
   // space check), by a standalone "collect_file_sizes_only" run, or by the
   // combined deps-only sizing pre-pass used to size enumeration downloads.
@@ -249,6 +289,7 @@ bool DownloadStage::RunStorageTasks(const ScenarioConfig& scenario_config,
   StorageTaskVector assets_storage_tasks;
   StorageTaskVector other_storage_tasks;
   StorageTaskVector ep_dependencies_storage_tasks;
+  StorageTaskVector ep_internal_storage_tasks;
 
   if (!dependencies_only) {
     addStorageTasks(data_storage, scenario_config.GetModelFiles(),
@@ -270,7 +311,9 @@ bool DownloadStage::RunStorageTasks(const ScenarioConfig& scenario_config,
       continue;
 
     const auto& ep_external_dependencies = ep.GetDependencies();
-    if (ep_external_dependencies.empty()) continue;
+    if (ep_external_dependencies.empty() ||
+        (skip_ep_downloads && get_sizes_only))
+      continue;
 
     // create path variable to store the destination directory
     fs::path dest_dir =
@@ -304,14 +347,35 @@ bool DownloadStage::RunStorageTasks(const ScenarioConfig& scenario_config,
   // Internal EPs dependencies
   const auto& ep_storage_files = ep_dependencies_manager_.GetEpsStorageFiles();
   for (const auto& [ep_deps_dir, files] : ep_storage_files) {
+    if (skip_ep_downloads && get_sizes_only) break;
     ep_dependencies_storages.push_back(std::make_shared<Storage>(
         ep_deps_dir, url_cache_manager, force_download, true, get_sizes_only,
         include_local_sizes));
     addStorageTasks(ep_dependencies_storages.back(), ContainerToMap(files),
-                    other_storage_tasks, "");
+                    ep_internal_storage_tasks, "");
   }
+  other_storage_tasks.insert(other_storage_tasks.end(),
+                             ep_internal_storage_tasks.begin(),
+                             ep_internal_storage_tasks.end());
 
   int total_num_tasks = storage_tasks_progress_tracker.GetTaskCount();
+  if (skip_ep_downloads) {
+    for (const auto* tasks :
+         {&ep_dependencies_storage_tasks, &ep_internal_storage_tasks}) {
+      for (const auto& task : *tasks) {
+        if (!task->CheckIfTaskCanBeSkipped()) {
+          LOG4CXX_ERROR(logger_, task->GetDescription()
+                                     << " Can not be skipped, the EP "
+                                        "dependency does not exist");
+          return false;
+        }
+        total_num_tasks--;
+      }
+    }
+    storage_tasks_progress_tracker.RemoveSkippedTasks();
+    if (total_num_tasks == 0)
+      LOG4CXX_INFO(logger_, "Downloading files skipped.");
+  }
   if (download_behavior == "skip_all" || download_behavior == "prompt" ||
       download_behavior == "deps_only_enumeration") {
     for (auto& task : storage_tasks_progress_tracker.GetTasks()) {
@@ -438,7 +502,7 @@ std::string DownloadStage::ComputeModelDir(
     const ScenarioConfig& scenario_config, const std::string& model_base_name) {
   const std::string& name = scenario_config.GetName();
   const std::string& display = scenario_config.GetDisplayName();
-  if (name != "txt2txt") return display;
+  if (name != "txt2txt" && name != "img2txt") return display;
   return model_base_name.empty() ? name : name + "/" + model_base_name;
 }
 
@@ -474,8 +538,14 @@ std::vector<std::filesystem::path> DownloadStage::UnpackFileIfNecessary(
       unpacking_files_logged_ = true;
     }
 
-    auto unpacked = Unpacker::UnpackFilesFromZIP(
-        file_path.string(), file_path.parent_path().string());
+    std::vector<std::string> unpacked;
+    if (auto memo = UnpackedZipMemo::Get(file_path)) {
+      unpacked = std::move(*memo);
+    } else {
+      unpacked = Unpacker::UnpackFilesFromZIP(file_path.string(),
+                                              file_path.parent_path().string());
+      if (!unpacked.empty()) UnpackedZipMemo::Set(file_path, unpacked);
+    }
 
     if (unpacked.empty()) return {};
 

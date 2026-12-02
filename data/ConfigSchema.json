@@ -34,6 +34,7 @@
             "forced",
             "prompt",
             "skip_all",
+            "skip_ep",
             "deps_only",
             "normal"
           ]
@@ -65,6 +66,8 @@
             "WarmUp",
             "Delay",
             "IsAgentic",
+            "Optimizations",
+            "IsVision",
             "ToolsExecution",
             "ExecutionProviders"
           ]
@@ -153,6 +156,17 @@
           "IsAgentic": {
             "type": "boolean"
           },
+          "Optimizations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [ "speculative-decoding" ]
+            },
+            "uniqueItems": true
+          },
+          "IsVision": {
+            "type": "boolean"
+          },
           "ToolsExecution": {
             "type": "boolean"
           },
@@ -165,8 +179,8 @@
                   "type": "string",
                   "enum": [
                     "NativeOpenVINO",
-                    "OrtGenAI",
                     "OrtGenAI-RyzenAI",
+                    "OrtGenAI-AMDGPU",
                     "llama-cpp",
                     "Vulkan",
                     "CUDA",
@@ -254,6 +268,15 @@
                           "num_streams": {
                             "type": "integer",
                             "minimum": 1
+                          },
+                          "mtp": {
+                            "type": "boolean",
+                            "x-optimization": "speculative-decoding",
+                            "x-optimization-off": [false]
+                          },
+                          "num_assistant_tokens": {
+                            "type": "integer",
+                            "minimum": 1
                           }
                         },
                         "required": [ "device_type" ]
@@ -271,7 +294,7 @@
                   "if": {
                     "properties": {
                       "Name": {
-                        "const": "OrtGenAI"
+                        "const": "OrtGenAI-AMDGPU"
                       }
                     }
                   },
@@ -281,17 +304,20 @@
                         "type": "object",
                         "properties": {
                           "device_type": {
-                            "type": "string",
-                            "enum": [
-                              "GPU",
-                              "NPU"
-                            ]
+                            "const": "GPU"
+                          },
+                          "provider_library": {
+                            "type": "string"
+                          },
+                          "profile": {
+                            "type": "string"
                           }
-                        }
+                        },
+                        "required": [ "device_type" ]
+                      },
+                      "LibraryPath": {
+                        "type": "string"
                       }
-                    },
-                    "LibraryPath": {
-                      "type": "string"
                     },
                     "required": [
                       "Config"
@@ -348,6 +374,15 @@
                               "GPU",
                               "NPU"
                             ]
+                          },
+                          "skip_catalog": {
+                            "type": "boolean"
+                          },
+                          "device_io": {
+                            "type": "boolean"
+                          },
+                          "dx_aux_compute": {
+                            "type": "boolean"
                           }
                         }
                       }
@@ -405,6 +440,26 @@
                           },
                           "no_mmap": {
                             "type": "integer"
+                          },
+                          "batch_size": {
+                            "type": "integer", "minimum": 1
+                          },
+                          "ubatch_size": {
+                            "type": "integer", "minimum": 1
+                          },
+                          "spec_type": {
+                            "type": "string", "enum": ["none", "draft-dflash", "draft-mtp"],
+                            "x-optimization": "speculative-decoding",
+                            "x-optimization-off": ["none"]
+                          },
+                          "spec_draft_model": {
+                            "type": "string", "minLength": 1
+                          },
+                          "spec_draft_n_max": {
+                            "type": "integer", "minimum": 1, "maximum": 64
+                          },
+                          "spec_draft_backend_sampling": {
+                            "type": "boolean"
                           }
                         },
                         "required": [ "backend" ],
@@ -516,6 +571,23 @@
             "if": {
               "properties": {
                 "Name": { "pattern": "^[Tt][Xx][Tt]2[Ii][Mm][Gg]$" }
+              },
+              "required": [ "Name" ]
+            },
+            "then": {
+              "properties": {
+                "Models": {
+                  "items": {
+                    "required": [ "ModelName", "FilePath", "ModelBaseName" ]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "Name": { "pattern": "^[Ii][Mm][Gg]2[Tt][Xx][Tt]$" }
               },
               "required": [ "Name" ]
             },

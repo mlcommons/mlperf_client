@@ -60,7 +60,49 @@
               "type": "integer",
               "minimum": 2
             }
-          }
+          },
+          "required": [
+            "method",
+            "temperature",
+            "stop_on_eos",
+            "max_length"
+          ],
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "method": {
+                    "const": "top_k"
+                  }
+                },
+                "required": [
+                  "method"
+                ]
+              },
+              "then": {
+                "required": [
+                  "top_k"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "method": {
+                    "const": "top_p"
+                  }
+                },
+                "required": [
+                  "method"
+                ]
+              },
+              "then": {
+                "required": [
+                  "top_p"
+                ]
+              }
+            }
+          ]
         }
       },
       "required": [
@@ -91,6 +133,9 @@
               },
               "enable_thinking": {
                 "type": "boolean"
+              },
+              "preserve_thinking": {
+                "type": "boolean"
               }
             },
             "minProperties": 1,
@@ -107,6 +152,9 @@
       "default": false
     },
     "enable_thinking": {
+      "type": "boolean"
+    },
+    "preserve_thinking": {
       "type": "boolean"
     },
     "prompt_files": {

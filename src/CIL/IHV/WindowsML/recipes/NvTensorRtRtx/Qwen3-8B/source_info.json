@@ -1,0 +1,57 @@
+{
+  "model": "Qwen3-8B",
+  "execution_provider": "NvTensorRtRtx",
+  "recipe": "RECIPE.md",
+  "generator": "build.py",
+  "input_contract": "sources.json",
+  "model_layout": "model.json",
+  "source_model": "Qwen/Qwen3-8B",
+  "source_revision": "b968826d9c46dd6066d109eabc6255188de91218",
+  "build_environment": {
+    "platform": "Windows x64",
+    "python": "3.12",
+    "onnxruntime_genai": "0.17.1",
+    "nvidia_modelopt": "0.47.0",
+    "onnxruntime_gpu": "1.30.0",
+    "cuda": "13",
+    "cudnn": "9"
+  },
+  "export": {
+    "precision": "FP16",
+    "attention_operator": "GroupQueryAttention"
+  },
+  "runtime": {
+    "context_length": 16384,
+    "max_length": 16384,
+    "tokenizer_class": "PreTrainedTokenizerFast"
+  },
+  "quantization": {
+    "method": "awq_lite",
+    "bits": 4,
+    "block_size": 128,
+    "zero_point": false,
+    "signed": true,
+    "symmetric": true,
+    "head_dimension": 128,
+    "device": "cuda:0",
+    "exclude_nodes": [],
+    "mixed_precision": false
+  },
+  "calibration": {
+    "dataset": "Salesforce/wikitext",
+    "revision": "b08601e04326c79dfdd32d625aee71d232d685c3",
+    "configuration": "wikitext-2-raw-v1",
+    "split": "train",
+    "source_sha256": "e83889baabc497075506f91975be5fac0d45c5290b6b20582c8cd1e853d0c9f7",
+    "examples": 32,
+    "sequence_length": 512,
+    "selection": "Join nonempty text with two newlines; tokenize without added special tokens; first contiguous token sequences; no random sampling."
+  },
+  "genai_chunking": "GenAI chunking was used.",
+  "genai_chunk_size": 2048,
+  "output_files": [
+    "model.onnx",
+    "model.onnx.data.zip",
+    "tokenizer.zip"
+  ]
+}

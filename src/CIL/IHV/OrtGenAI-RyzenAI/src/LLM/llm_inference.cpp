@@ -1,5 +1,6 @@
 #include "llm_inference.h"
 
+#include <algorithm>
 #include <filesystem>
 
 #include "../mlp_ort_genai_ryzenai_config.h"
@@ -30,7 +31,9 @@ LLMInference::LLMInference(const std::string& model_path,
                            cil::Logger logger)
     : BaseInference(model_path, model_name, ep_name, deps_dir, ep_settings,
                     logger),
-      config_(logger) {}
+      config_(logger) {
+  enable_kv_reuse_ = ep_settings.IsAgentic();
+}
 
 void LLMInference::Init(const nlohmann::json& model_config,
                         std::optional<API_IHV_DeviceID_t> device_id) {
@@ -120,15 +123,55 @@ const std::vector<int32_t>& LLMInference::Run(
   }
 
   output_data_.clear();
+
+  // Short shared prefixes can change output because NPU attention is not
+  // bit-exact across different chunk boundaries.
+  constexpr size_t kMinimumReusablePrefixLength = 512;
+
+  size_t reusable_prefix_length = 0;
+  if (enable_kv_reuse_ && !cached_sequence_.empty()) {
+    const size_t comparable_prefix_length =
+        std::min<size_t>(cached_sequence_.size(), token_count);
+    while (reusable_prefix_length < comparable_prefix_length &&
+           cached_sequence_[reusable_prefix_length] ==
+               token_ptr[reusable_prefix_length]) {
+      ++reusable_prefix_length;
+    }
+    if (reusable_prefix_length < kMinimumReusablePrefixLength || reusable_prefix_length == token_count) {
+      reusable_prefix_length = 0;
+    }
+  }
+
   try {
-    // Custom ORT GenAI function, original API
-    // does not support adding your own tokens
+    bool prefix_reused = false;
+    if (reusable_prefix_length > 0) {
+      try {
+        CheckResult(OgaGenerator_RewindTo(oga_bench_generator_,
+                                          reusable_prefix_length));
+        CheckResult(OgaGenerator_AppendTokens(
+            oga_bench_generator_, token_ptr + reusable_prefix_length,
+            token_count - reusable_prefix_length));
+        prefix_reused = true;
+      } catch (const std::exception& reuse_error) {
+        logger_(LogLevel::kWarning,
+                "KV reuse failed, falling back to full prefill: " +
+                    std::string(reuse_error.what()));
+        ResetGeneratorState();
+      }
+    }
 
-    CheckResult(OgaAppendTokenSequence(token_ptr, token_count,
-                                       oga_benchmark_sequences_));
+    if (!prefix_reused) {
+      if (generator_reset_required_before_prefill_) ResetGeneratorState();
 
-    CheckResult(OgaGenerator_AppendTokenSequences(oga_bench_generator_,
-                                                  oga_benchmark_sequences_));
+      // Custom ORT GenAI function, original API
+      // does not support adding your own tokens
+
+      CheckResult(OgaAppendTokenSequence(token_ptr, token_count,
+                                         oga_benchmark_sequences_));
+
+      CheckResult(OgaGenerator_AppendTokenSequences(oga_bench_generator_,
+                                                    oga_benchmark_sequences_));
+    }
 
     // Run Benchmark
     {
@@ -150,12 +193,16 @@ const std::vector<int32_t>& LLMInference::Run(
         }
       }
     }
-    // Clean up locals
-    if (oga_bench_generator_) {
-      OgaDestroyGenerator(oga_bench_generator_);
-      CheckResult(OgaCreateGenerator(oga_model_, oga_gen_params_,
-                                     &oga_bench_generator_));
-    }
+    // Keep the generator alive for the next turn. Read the sequence back rather
+    // than reconstructing it so the record cannot drift from the real cache.
+    const size_t current_sequence_length =
+        OgaGenerator_GetSequenceCount(oga_bench_generator_, 0);
+    const int32_t* current_sequence =
+        OgaGenerator_GetSequenceData(oga_bench_generator_, 0);
+    cached_sequence_.assign(current_sequence,
+                            current_sequence + current_sequence_length);
+    generator_reset_required_before_prefill_ = true;
+
     if (oga_benchmark_sequences_) {
       OgaDestroySequences(oga_benchmark_sequences_);
       CheckResult(OgaCreateSequences(&oga_benchmark_sequences_));
@@ -164,10 +211,33 @@ const std::vector<int32_t>& LLMInference::Run(
   } catch (const std::exception& e) {
     error_message_ = e.what();
     output_data_.clear();
+    // Generator state is now unknown; force a rebuild on the next Run.
+    cached_sequence_.clear();
+    generator_reset_required_before_prefill_ = true;
     return output_data_;
   }
 
   return output_data_;
+}
+
+void LLMInference::ResetGeneratorState() {
+  cached_sequence_.clear();
+  generator_reset_required_before_prefill_ = false;
+
+  // Null before recreating: OgaCreateGenerator leaves the out-parameter
+  // untouched on failure, which would leave Deinit() a dangling pointer.
+  if (oga_bench_generator_) {
+    OgaDestroyGenerator(oga_bench_generator_);
+    oga_bench_generator_ = nullptr;
+  }
+  CheckResult(
+      OgaCreateGenerator(oga_model_, oga_gen_params_, &oga_bench_generator_));
+
+  if (oga_benchmark_sequences_) {
+    OgaDestroySequences(oga_benchmark_sequences_);
+    oga_benchmark_sequences_ = nullptr;
+  }
+  CheckResult(OgaCreateSequences(&oga_benchmark_sequences_));
 }
 
 void LLMInference::Deinit() {
@@ -177,6 +247,8 @@ void LLMInference::Deinit() {
     return;
   }
   output_data_.clear();
+  cached_sequence_.clear();
+  generator_reset_required_before_prefill_ = false;
 
   if (oga_gen_params_) {
     OgaDestroyGeneratorParams(oga_gen_params_);

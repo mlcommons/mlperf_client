@@ -50,10 +50,6 @@ bool EPDependenciesManager::Initialize() {
     if (ep == "NativeOpenVINO" || ep == "IHV NativeOpenVINO") continue;
 #endif
 
-#if !WITH_IHV_ORT_GENAI
-    if (ep == "IHV OrtGenAi" || ep == "OrtGenAi") continue;
-#endif
-
 #if !WITH_IHV_GGML_METAL && !WITH_IHV_GGML_VULKAN && !WITH_IHV_GGML_CUDA && \
     !WITH_IHV_GGML_ROCM
     if (ep == "llama-cpp" || ep == "IHV LlamaCpp") continue;

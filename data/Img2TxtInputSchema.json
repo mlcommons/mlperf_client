@@ -1,0 +1,485 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "model_config": {
+      "properties": {
+        "context_length": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "model": {
+          "properties": {
+            "bos_token_id": {
+              "type": "integer"
+            },
+            "eos_token_id": {
+              "type": "integer"
+            },
+            "vocab_size": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "context_length": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "search": {
+          "properties": {
+            "method": {
+              "type": "string",
+              "enum": [
+                "greedy",
+                "top_k",
+                "top_p"
+              ]
+            },
+            "temperature": {
+              "type": "number",
+              "minimum": 0
+            },
+            "top_k": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "top_p": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "stop_on_eos": {
+              "type": "boolean"
+            },
+            "max_length": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "max_total_length": {
+              "type": "integer",
+              "minimum": 2
+            }
+          },
+          "required": [
+            "method",
+            "temperature",
+            "stop_on_eos",
+            "max_length"
+          ],
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "method": {
+                    "const": "top_k"
+                  }
+                },
+                "required": [
+                  "method"
+                ]
+              },
+              "then": {
+                "required": [
+                  "top_k"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "method": {
+                    "const": "top_p"
+                  }
+                },
+                "required": [
+                  "method"
+                ]
+              },
+              "then": {
+                "required": [
+                  "top_p"
+                ]
+              }
+            }
+          ]
+        },
+        "vision": {
+          "type": "object",
+          "properties": {
+            "image_width": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "image_height": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "placeholder": {
+              "type": "string"
+            },
+            "expansion": {
+              "type": "object",
+              "properties": {
+                "prefix": {
+                  "type": "string"
+                },
+                "token": {
+                  "type": "string"
+                },
+                "suffix": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "token"
+              ],
+              "additionalProperties": false
+            },
+            "tokens_per_image": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "mode": {
+                      "const": "fixed"
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "required": [
+                    "mode",
+                    "count"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "mode": {
+                      "const": "grid"
+                    },
+                    "patch_size": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "merge_size": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "required": [
+                    "mode",
+                    "patch_size",
+                    "merge_size"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "video": {
+              "type": "object",
+              "properties": {
+                "placeholder": {
+                  "type": "string"
+                },
+                "expansion": {
+                  "type": "object",
+                  "properties": {
+                    "prefix": {
+                      "type": "string"
+                    },
+                    "token": {
+                      "type": "string"
+                    },
+                    "suffix": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "token"
+                  ],
+                  "additionalProperties": false
+                },
+                "tokens_per_frame": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "mode": {
+                          "const": "fixed"
+                        },
+                        "count": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      },
+                      "required": [
+                        "mode",
+                        "count"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "mode": {
+                          "const": "grid"
+                        },
+                        "patch_size": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "merge_size": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      },
+                      "required": [
+                        "mode",
+                        "patch_size",
+                        "merge_size"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "frames_per_span": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "default": 1
+                },
+                "frame_text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "placeholder",
+                "expansion",
+                "tokens_per_frame"
+              ],
+              "additionalProperties": false
+            },
+            "prompt_style": {
+              "enum": [
+                "content_parts",
+                "inline"
+              ],
+              "default": "content_parts"
+            },
+            "inline_separator": {
+              "type": "string",
+              "default": "\n"
+            }
+          },
+          "required": [
+            "image_width",
+            "image_height",
+            "placeholder",
+            "expansion",
+            "tokens_per_image"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "search"
+      ]
+    },
+    "prompts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "system": {
+            "type": "string"
+          },
+          "user": {
+            "type": "string"
+          },
+          "assistant": {
+            "type": "string"
+          },
+          "agent": {
+            "type": "string"
+          },
+          "enable_thinking": {
+            "type": "boolean"
+          },
+          "preserve_thinking": {
+            "type": "boolean"
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "video": {
+            "type": "object",
+            "properties": {
+              "frames": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              },
+              "fps": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "recipe": {
+                "enum": [
+                  "images",
+                  "video"
+                ],
+                "default": "images"
+              }
+            },
+            "required": [
+              "frames",
+              "fps"
+            ],
+            "additionalProperties": false
+          },
+          "vlm_tool": {
+            "type": "object",
+            "properties": {
+              "system": {
+                "type": "string"
+              },
+              "user": {
+                "type": "string"
+              },
+              "enable_thinking": {
+                "type": "boolean"
+              },
+              "preserve_thinking": {
+                "type": "boolean"
+              },
+              "images": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              },
+              "video": {
+                "$ref": "#/properties/prompts/items/properties/video"
+              }
+            },
+            "required": [
+              "user"
+            ],
+            "oneOf": [
+              {
+                "required": [
+                  "images"
+                ]
+              },
+              {
+                "required": [
+                  "video"
+                ]
+              }
+            ],
+            "additionalProperties": false
+          }
+        },
+        "anyOf": [
+          {
+            "required": [
+              "user",
+              "images"
+            ]
+          },
+          {
+            "required": [
+              "user",
+              "video"
+            ]
+          },
+          {
+            "required": [
+              "system"
+            ]
+          },
+          {
+            "required": [
+              "assistant"
+            ]
+          },
+          {
+            "required": [
+              "agent"
+            ]
+          },
+          {
+            "required": [
+              "user"
+            ]
+          }
+        ],
+        "additionalProperties": false
+      }
+    },
+    "category": {
+      "type": "string"
+    },
+    "enable_thinking": {
+      "type": "boolean"
+    },
+    "preserve_thinking": {
+      "type": "boolean"
+    },
+    "agentic": {
+      "type": "boolean"
+    },
+    "prompt_files": {
+      "type": "boolean"
+    },
+    "apply_chat_template": {
+      "const": true
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "agentic": {
+            "const": true
+          }
+        },
+        "required": [
+          "agentic"
+        ]
+      },
+      "else": {
+        "properties": {
+          "prompts": {
+            "items": {
+              "required": [
+                "user"
+              ],
+              "not": {
+                "required": [
+                  "images",
+                  "video"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "required": [
+    "model_config",
+    "prompts"
+  ],
+  "additionalProperties": false
+}

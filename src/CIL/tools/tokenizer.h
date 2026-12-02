@@ -33,9 +33,13 @@ class Tokenizer {
 
   bool HasChatTemplate() const;
 
+  /// Why the chat template failed to load; empty if it loaded or is absent.
+  std::string GetChatTemplateError() const;
+
   std::string ApplyChatTemplate(
       const std::string& messages_json, bool add_generation_prompt = true,
-      std::optional<bool> enable_thinking = std::nullopt) const;
+      std::optional<bool> enable_thinking = std::nullopt,
+      std::optional<bool> preserve_thinking = std::nullopt) const;
 
   bool DetectChatTemplateInText(const std::string& text) const;
 

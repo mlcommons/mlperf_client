@@ -9,7 +9,7 @@
     "FewShotPromptsNumber": 5,
     "PromptFormat": "raw",
     "InputConfigPath": null,
-    "RunConfigPath": "../../../Llama3.1/NVIDIA_llamacpp-CUDA_GPU.json",
+    "RunConfigPath": "../../../data/configs/vendors_default/llm/phi4mini/NVIDIA_llamacpp-CUDA_GPU.json",
     "InputConfigTemplate": {
         "model_config": {
             "model": {

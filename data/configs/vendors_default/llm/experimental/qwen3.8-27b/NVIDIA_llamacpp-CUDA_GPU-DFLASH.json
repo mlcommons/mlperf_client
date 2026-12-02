@@ -1,0 +1,66 @@
+{
+  "SystemConfig": {
+    "Comment": "llama.cpp CUDA, GPU - Qwen 3.8 27B, Q4_0, DFlash2 Q4_K_M draft, speculative decoding (up to 7 draft tokens)",
+    "TempPath": "",
+    "EPDependenciesConfigPath": ""
+  },
+  "Scenarios": [
+    {
+      "Name": "qwen3.8-27b",
+      "Models": [
+        {
+          "ModelName": "Qwen3.8-27B-Q4_0",
+          "FilePath": "https://client.mlcommons-storage.org/deps/2.5/scenario_files/models/qwen3.8/27b/GGML/Qwen3.8-27B-Q4_0.gguf",
+          "MMProjPath": "https://client.mlcommons-storage.org/deps/2.5/scenario_files/models/qwen3.8/27b/GGML/mmproj-F16.gguf",
+          "DraftModelPath": "https://client.mlcommons-storage.org/deps/2.5/scenario_files/models/qwen3.8/27b/GGML/Qwen3.8-27B-DFlash2-Q4_K_M.gguf",
+          "TokenizerPath": "https://client.mlcommons-storage.org/deps/2.5/scenario_files/models/qwen3.8/27b/GGML/tokenizer.zip"
+        }
+      ],
+      "InputFilePath": {
+        "base": [
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/qwen3.8/27b/content_generation/greedy-prompt_cot.39329.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/qwen3.8/27b/content_generation/greedy-prompt_niv.415874.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/qwen3.8/27b/content_generation/greedy-prompt_t0.677207.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/qwen3.8/27b/creative_writing/greedy-prompt_flan.63349.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/qwen3.8/27b/creative_writing/greedy-prompt_niv.123362.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/qwen3.8/27b/creative_writing/greedy-prompt_niv.77134.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/qwen3.8/27b/structured_text/data_csv2json.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/qwen3.8/27b/structured_text/events_ics2xml.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/qwen3.8/27b/code_analysis/benchmark_stage_cpp_2k.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/qwen3.8/27b/code_analysis/command_parser_cpp_2k.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/qwen3.8/27b/code_analysis/performance_counter_group_cpp_2k.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/qwen3.8/27b/intermediate4k/booksum_4k.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/qwen3.8/27b/intermediate4k/downloader_cpp_4k.json"
+        ],
+        "extended": [
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/qwen3.8/27b/substantial8k/booksum_8k.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/qwen3.8/27b/substantial8k/gov_report_train_infrastructure.json"
+        ]
+      },
+      "ResultsVerificationFile": "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/generation-greedy-results.json",
+      "AssetsPath": [],
+      "DataVerificationFile": "",
+      "Iterations": 3,
+      "Delay": 0,
+      "Optimizations": ["speculative-decoding"],
+      "ExecutionProviders": [
+        {
+          "Name": "llama-cpp",
+          "Config": {
+            "backend": "CUDA",
+            "device_type": "GPU",
+            "gpu_layers": 999,
+            "fa": 1,
+            "no_mmap": 0,
+            "batch_size": 4096,
+            "ubatch_size": 2048,
+            "spec_type": "draft-dflash",
+            "spec_draft_model": "Qwen3.8-27B-DFlash2-Q4_K_M.gguf",
+            "spec_draft_n_max": 7,
+            "spec_draft_backend_sampling": true
+          }
+        }
+      ]
+    }
+  ]
+}

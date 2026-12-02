@@ -1,6 +1,7 @@
 #ifndef EP_EXPANDABLE_WIDGET_H_
 #define EP_EXPANDABLE_WIDGET_H_
 
+#include <QMap>
 #include <nlohmann/json.hpp>
 
 #include "expandable_widget.h"
@@ -9,6 +10,7 @@ class QGridLayout;
 class QLabel;
 class QCheckBox;
 class QComboBox;
+class ElidedLabel;
 class JsonSchemaPair;
 
 /**
@@ -28,6 +30,8 @@ class ContentWidget : public QWidget {
  private:
   QGridLayout *main_layout_;
   QList<JsonSchemaPair *> m_json_schema_pairs;
+  nlohmann::json original_values_;
+  nlohmann::json initial_widget_values_;
 
   void SetupUi(const nlohmann::json &fields, const nlohmann::json &values,
                const QStringList &devices);
@@ -41,18 +45,17 @@ class EPExpandableHeaderWidget : public QWidget {
   Q_OBJECT
 
  public:
-  explicit EPExpandableHeaderWidget(const QString &ep_name,
-                                    const QString &short_description,
-                                    const QString &help_text,
-                                    const QString &category,
-                                    const QString &scenario_kind,
-                                    const QStringList &prompt_types,
-                                    QWidget *parent = nullptr);
+  explicit EPExpandableHeaderWidget(
+      const QString &ep_name, const QString &short_description,
+      const QString &help_text, const QString &category,
+      const QString &scenario_kind, const QStringList &prompt_types,
+      const QStringList &optimizations, QWidget *parent = nullptr);
 
   void SetDeletable(bool b);
   bool IsSelected() const;
 
   QString GetPromptsType() const;
+  void SetPromptGroupTasks(const QMap<QString, QStringList> &group_tasks);
 
   void SetChecked(bool checked) const;
   int GetEPNameWidthHint() const;
@@ -67,6 +70,8 @@ class EPExpandableHeaderWidget : public QWidget {
  private:
   QCheckBox *m_select_button;
   QLabel *m_ep_name;
+  QLabel *m_info_icon;
+  ElidedLabel *m_tasks_label;
   QWidget *m_prompts_widget;
   QComboBox *m_prompts_box;
   QPushButton *m_add_button;
@@ -74,7 +79,8 @@ class EPExpandableHeaderWidget : public QWidget {
 
   void SetupUi(const QString &ep_name, const QString &short_description,
                const QString &help_text, const QString &category,
-               const QString &scenario_kind, const QStringList &prompt_types);
+               const QString &scenario_kind, const QStringList &prompt_types,
+               const QStringList &optimizations);
   void SetupConnections();
 
  private slots:
@@ -89,20 +95,20 @@ class EPExpandableWidget : public ExpandableWidget {
   Q_OBJECT
 
  public:
-  explicit EPExpandableWidget(const QString &ep_name,
-                              const QString &short_description,
-                              const QString &help_text, const QString &category,
-                              const QString &scenario_kind,
-                              const QStringList &prompt_types,
-                              const QStringList &devices,
-                              const nlohmann::json &fields,
-                              const nlohmann::json &values, QWidget *parent);
+  explicit EPExpandableWidget(
+      const QString &ep_name, const QString &short_description,
+      const QString &help_text, const QString &category,
+      const QString &scenario_kind, const QStringList &prompt_types,
+      const QStringList &optimizations, const QStringList &devices,
+      const nlohmann::json &fields, const nlohmann::json &values,
+      const QString &unsupported_reason, QWidget *parent);
 
   void SetDeletable(bool b);
   bool IsSelected() const;
   void SetSelected(bool selected) const;
 
   QString GetPromptsType() const;
+  void SetPromptGroupTasks(const QMap<QString, QStringList> &group_tasks);
 
   int GetEPNameWidthHint() const;
   int GetEPNameWidth() const;
@@ -122,8 +128,9 @@ class EPExpandableWidget : public ExpandableWidget {
   void SetupUi(const QString &ep_name, const QString &short_description,
                const QString &help_text, const QString &category,
                const QString &scenario_kind, const QStringList &prompt_types,
-               const QStringList &devices, const nlohmann::json &fields,
-               const nlohmann::json &values);
+               const QStringList &optimizations, const QStringList &devices,
+               const nlohmann::json &fields, const nlohmann::json &values,
+               const QString &unsupported_reason);
   void SetupConnections();
 
  private slots:

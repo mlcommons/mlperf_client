@@ -275,11 +275,9 @@ def apply_gpu_mode(
 
 
 def log_component_devices(pipe: Any) -> None:
-    """Print one row per pipeline component: name, class, device, dtype, params.
-
-    Goes to stderr so the output is visible in the harness logs even when
-    stdout is captured by the parent process.
-    """
+    """Log component placement and sizes when debug logging is enabled."""
+    if not log.isEnabledFor(logging.DEBUG):
+        return
     if pipe is None:
         return
     components = getattr(pipe, "components", None) or {}
@@ -308,7 +306,36 @@ def log_component_devices(pipe: Any) -> None:
     if not rows:
         return
     width = max(len(r[0]) for r in rows)
-    print("[diffusers] pipeline components:", file=sys.stderr, flush=True)
+    log.debug("[diffusers] pipeline components:")
     for name, cls, dev, dt, n in rows:
-        print(f"  {name:<{width}}  {cls:<32}  {dev:<10}  {dt:<16}  {n}",
-              file=sys.stderr, flush=True)
+        log.debug(f"  {name:<{width}}  {cls:<32}  {dev:<10}  {dt:<16}  {n}")
+
+
+def truncate_text_encoder(
+    te: Any,
+    out_layers: tuple[int, ...] = (9, 18, 27),
+) -> None:
+    """Drop decoder layers above ``max(out_layers)``; stub lm_head (unused for embeds)."""
+    import gc
+
+    n_keep = max(out_layers) + 1
+    n_full = len(te.model.layers)
+    if n_keep > n_full:
+        raise ValueError(f"Need {n_keep} layers but model has {n_full}")
+    if n_keep >= n_full:
+        return
+
+    te.model.layers = torch.nn.ModuleList(list(te.model.layers[:n_keep]))
+    for cfg in (te.config, te.model.config):
+        cfg.num_hidden_layers = n_keep
+        if cfg.layer_types is not None:
+            cfg.layer_types = cfg.layer_types[:n_keep]
+
+    if not te.config.tie_word_embeddings:
+        p = next(te.parameters())
+        te.lm_head = torch.nn.Linear(te.config.hidden_size, 1, bias=False).to(
+            device=p.device, dtype=p.dtype
+        )
+        torch.nn.init.zeros_(te.lm_head.weight)
+
+    gc.collect()

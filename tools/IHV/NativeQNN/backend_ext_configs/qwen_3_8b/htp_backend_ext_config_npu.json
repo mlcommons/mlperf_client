@@ -1,0 +1,20 @@
+{
+    "context": {
+        "extended_udma": true
+    },
+    "graphs": [
+        {
+            "vtcm_mb": 8
+        }
+    ],
+    "devices": [
+        {
+            "cores": [
+                {
+                    "perf_profile": "burst",
+                    "rpc_control_latency": 100
+                }
+            ]
+        }
+    ]
+}

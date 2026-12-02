@@ -1,0 +1,1 @@
+The working dataset is ready. Now profile it to understand its overall structure and distribution -- row counts, distinct suppliers and item codes, time coverage, totals by item type, and the top selling SKUs -- before moving on to deeper analysis.

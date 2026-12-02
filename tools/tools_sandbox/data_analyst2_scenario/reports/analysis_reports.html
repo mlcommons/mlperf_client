@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Data Analysis Reports</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 2rem auto; max-width: 1100px; padding: 0 1rem; color: #202124; }
+    h1 { border-bottom: 2px solid #1a73e8; padding-bottom: 0.5rem; }
+    .report { margin: 2rem 0; page-break-before: always; }
+    .report:first-of-type { page-break-before: auto; }
+    pre { background: #f6f8fa; border: 1px solid #d0d7de; border-radius: 6px; padding: 1rem; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+    @media print { body { max-width: none; } pre { break-inside: avoid; } }
+  </style>
+</head>
+<body>
+  <h1>Data Analysis Reports</h1>
+<section class="report">
+  <h2>03_profile_csv_report.txt</h2>
+  <pre>=== Schema summary ===
+input:     tools_sandbox\data_analyst2_scenario\datasets\Warehouse_and_Retail_Sales_Extended.csv
+delimiter: &#x27;,&#x27;
+encoding:  utf-8-sig
+period:    ALL
+product-only: False
+top_n_skus: 10
+output:    tools_sandbox\temp\03_profile_csv_report.txt
+columns:   YEAR, MONTH, SUPPLIER, ITEM CODE, ITEM DESCRIPTION, ITEM TYPE, RETAIL SALES, RETAIL TRANSFERS, WAREHOUSE SALES
+
+=== Row counts ===
+rows_scanned (after filters): 1088057
+distinct_suppliers: 1180
+distinct_item_codes: 57716
+distinct_item_types: 9
+year_range: 2012 .. 2026
+month_range: 1 .. 12
+zero_activity_rows: 4455
+single_channel_rows: 804047
+parse_or_negative_flags: 3769
+
+=== Total units by ITEM TYPE ===
+  LIQUOR                   39894604.68
+  BEER                     16184637.68
+  WINE                      5496815.02
+  KEGS                       248199.00
+  NON-ALCOHOL                202226.54
+  STR_SUPPLIES                28973.31
+  (blank)                         2.00
+  REF                        -38940.90
+  DUNNAGE                   -254293.00
+
+=== Top 10 SKUs by total_units ===
+  IA-11788      1298947.27  BLACK VELVET
+  23445          743541.34  CORONA EXTRA LOOSE NR - 12OZ
+  IA-36308       668083.70  HAWKEYE VODKA
+  IA-64858       570732.00  FIREBALL CINNAMON WHISKEY MINI DISPENSER
+  96750          557303.33  CORONA EXTRA 2/12 NR - 12OZ
+  IA-38178       544024.44  TITOS HANDMADE VODKA
+  23886          429918.88  HEINEKEN LOOSE NR - 12OZ
+  96970          351949.05  HEINEKEN 2/12 NR - 12OZ
+  IA-38177       347312.73  TITOS HANDMADE VODKA
+  90590          340531.67  MILLER LITE 30PK CAN - 12OZ
+
+=== Measure distribution (exact) ===
+  measure             min         p25      median         p75         p95         max        mean         std
+  retail            -6.49        0.00        0.00        0.66       19.04     2923.00        4.17       24.37
+  transfers        -38.49        0.00        0.00        0.00       20.00     1990.83        4.13       23.52
+  warehouse      -7800.00        1.00        4.00       21.00      183.22    21228.17       48.47      275.12
+  total_units    -7800.00        1.58        7.00       30.63      216.70    21228.17       56.76      294.00
+
+=== IQR outliers on total_units by ITEM TYPE (k=1.5) ===
+outlier_rows: 142579
+  LIQUOR=70609, WINE=55902, BEER=12731, KEGS=2738, NON-ALCOHOL=453, STR_SUPPLIES=64, REF=44, DUNNAGE=38
+
+=== Description consistency (per ITEM CODE) ===
+codes_with_multiple_descriptions: raw=4261 normalized=4080
+max_variants: 7 (ITEM CODE IA-22219)
+</pre>
+</section>
+<section class="report">
+  <h2>04_channel_mix_report.txt</h2>
+  <pre>=== Schema summary ===
+input: tools_sandbox\data_analyst2_scenario\datasets\Warehouse_and_Retail_Sales_Extended.csv
+period: ALL
+thresholds: persona_dominance=0.6, transfer_heavy=0.5
+output: tools_sandbox\temp\04_channel_mix_report.txt
+
+rows_scanned: 1088057
+
+=== Channel totals by ITEM TYPE ===
+ITEM TYPE                  retail    transfers    warehouse        total      %R      %T      %W
+(blank)                      0.00         0.00         2.00         2.00   0.00%   0.00% 100.00%
+BEER                   1194501.92   1185964.41  13804171.35  16184637.68   7.38%   7.33%  85.29%
+DUNNAGE                      0.00         0.00   -254293.00   -254293.00   0.00%   0.00%   0.00%
+KEGS                         0.00        -2.00    248201.00    248199.00   0.00%  -0.00% 100.00%
+LIQUOR                 1707617.81   1697042.10  36489944.77  39894604.68   4.28%   4.25%  91.47%
+NON-ALCOHOL              81794.24     59594.08     60838.22    202226.54  40.45%  29.47%  30.08%
+REF                       1327.26       777.84    -41046.00    -38940.90   0.00%   0.00%   0.00%
+STR_SUPPLIES              5815.15     23158.16         0.00     28973.31  20.07%  79.93%   0.00%
+WINE                   1540866.97   1523085.65   2432862.40   5496815.02  28.03%  27.71%  44.26%
+
+=== Persona counts by ITEM TYPE ===
+  (blank): warehouse_led=2
+  BEER: balanced=8718, inactive=475, retail_led=4804, transfer_heavy=1186, warehouse_led=74681
+  DUNNAGE: inactive=202
+  KEGS: inactive=502, warehouse_led=20695
+  LIQUOR: balanced=32672, inactive=563, retail_led=61148, transfer_heavy=40414, warehouse_led=443839
+  NON-ALCOHOL: balanced=1603, inactive=35, retail_led=875, transfer_heavy=890, warehouse_led=1113
+  REF: balanced=10, inactive=103, retail_led=126, transfer_heavy=18, warehouse_led=2
+  STR_SUPPLIES: balanced=72, inactive=1, retail_led=334, transfer_heavy=469
+  WINE: balanced=81884, inactive=2574, retail_led=62508, transfer_heavy=25468, warehouse_led=220071
+
+=== Persona threshold sensitivity (% rows relabeled vs current thresholds) ===
+dominance \ transfer_heavy     0.40    0.45    0.50    0.55    0.60
+0.50                          7.10%   5.78%   4.65%   6.56%   7.66%
+0.55                          5.79%   4.26%   1.77%   3.76%   4.86%
+0.60                          4.74%   2.49%   0.00%   1.98%   3.09%
+0.65                          6.17%   3.92%   1.43%   3.41%   4.52%
+0.70                          7.37%   5.12%   2.63%   4.61%   5.72%
+
+=== Persona transitions between observed months (per SUPPLIER + ITEM CODE) ===
+skus_tracked (&gt;=2 months): 51982  month_steps: 713668
+persona_changes: 81740 (11.45% of steps)  skus_with_change: 14920
+top_transitions: transfer_heavy-&gt;retail_led=12289, retail_led-&gt;transfer_heavy=11029, transfer_heavy-&gt;balanced=10590
+</pre>
+</section>
+<section class="report">
+  <h2>05_supplier_concentration_report.txt</h2>
+  <pre>=== Schema summary ===
+input: tools_sandbox\data_analyst2_scenario\datasets\Warehouse_and_Retail_Sales_Extended.csv
+product-only: False
+top_n: 10
+output: tools_sandbox\temp\05_supplier_concentration_report.txt
+rows_scanned: 1088057
+total_units: 61762224.33
+
+concentration:
+  share_top1: 8.52%
+  share_top5: 33.91%
+
+=== Top 10 suppliers by total_units ===
+SUPPLIER                                                    units   share%
+DIAGEO AMERICAS                                        5261501.38    8.52%
+SAZERAC COMPANY  INC                                   5145639.22    8.33%
+CROWN IMPORTS                                          3925944.24    6.36%
+MILLER BREWING COMPANY                                 3343921.31    5.41%
+ANHEUSER BUSCH INC                                     3263779.17    5.28%
+JIM BEAM BRANDS                                        2466161.62    3.99%
+HEAVEN HILL BRANDS                                     2140141.03    3.47%
+HEINEKEN USA                                           1964561.01    3.18%
+LUXCO INC                                              1947873.67    3.15%
+E &amp; J GALLO WINERY                                     1750147.41    2.83%
+
+=== ITEM TYPE mix for top 5 suppliers ===
+
+--- DIAGEO AMERICAS (total 5261501.38) ---
+  LIQUOR                 5261501.38  (100.0%)
+
+--- SAZERAC COMPANY  INC (total 5145639.22) ---
+  LIQUOR                 5145639.22  (100.0%)
+
+--- CROWN IMPORTS (total 3925944.24) ---
+  BEER                   3915795.87  (99.7%)
+  KEGS                      9123.00  (0.2%)
+  NON-ALCOHOL               1025.37  (0.0%)
+
+--- MILLER BREWING COMPANY (total 3343921.31) ---
+  BEER                   3295096.24  (98.5%)
+  KEGS                     45608.00  (1.4%)
+  NON-ALCOHOL               3217.07  (0.1%)
+
+--- ANHEUSER BUSCH INC (total 3263779.17) ---
+  BEER                   3260692.75  (99.9%)
+  KEGS                     68736.00  (2.1%)
+  NON-ALCOHOL              53310.03  (1.6%)
+  LIQUOR                   17542.83  (0.5%)
+  WINE                      1850.56  (0.1%)
+  DUNNAGE                -138353.00  (-4.2%)
+
+=== Supplier name consolidation (weighted token &gt;= 0.65, trigram &gt;= 0.6) ===
+suppliers_raw: 1180  suppliers_consolidated: 1049  merged_groups: 119
+consolidated share_top1: 10.09% (DIAGEO AMERICAS, 2 name variants)  share_top5: 36.95%
+
+=== Concentration by YEAR (consolidated suppliers) ===
+  top5_share: min 35.17% (2018)  max 60.31% (2025)  first 51.51% (2012) -&gt; last 46.18% (2026)
+  hhi: min 414 (2020)  max 1171 (2025)  first 756 (2012) -&gt; last 649 (2026)
+
+=== Supplier rank stability (consecutive years) ===
+  year_pairs: 14  mean_spearman: 0.917  mean_kendall_tau_b: 0.790  min_spearman: 0.844 (2016-&gt;2017)
+</pre>
+</section>
+<section class="report">
+  <h2>06_anomalies_report.txt</h2>
+  <pre>=== Schema summary ===
+input: tools_sandbox\data_analyst2_scenario\datasets\Warehouse_and_Retail_Sales_Extended.csv
+warehouse_spike_min: 50.0
+low_other_max: 5.0
+output: tools_sandbox\temp\06_anomalies_report.txt
+rows_in_scope: 1088057
+duplicate_keys: 307645
+anomaly_rows: 739085
+
+=== Reason counts (row may have multiple) ===
+  duplicate_key: 615290
+  warehouse_spike: 129794
+  retail_only: 110770
+  inactive: 4455
+  negative_qty: 3769
+
+=== Per-SKU time-series outliers (rolling median/MAD, window=6, |z|&gt;3.5) ===
+  skus_with_history: 27290  points_evaluated: 503670  flat_windows_skipped: 17055
+  outlier_points: 52465 (10.42%)  up=37643 down=14822  skus_flagged: 15300
+
+=== warehouse_spike sensitivity (% rows changing flag vs current thresholds) ===
+spike_min \ low_other_max      0.0     2.5     5.0    10.0    20.0
+25.0                         7.08%   7.08%   7.08%   7.37%   7.85%
+37.5                         2.85%   2.78%   2.72%   2.91%   3.21%
+50.0                         0.19%   0.09%   0.00%   0.14%   0.36%
+75.0                         3.25%   3.17%   3.11%   3.21%   3.35%
+100.0                        5.04%   4.98%   4.93%   5.00%   5.10%
+
+=== Benford first-digit test (non-zero values, MAD vs expected) ===
+  WAREHOUSE SALES: n=884524  mad=0.0211 (nonconformity)  most_over-represented_digit=1 (38.4% vs 30.1%)
+  RETAIL SALES: n=389561  mad=0.0128 (marginal)  most_over-represented_digit=8 (10.4% vs 5.1%)
+</pre>
+</section>
+<section class="report">
+  <h2>07_trend_by_month_report.txt</h2>
+  <pre>=== Schema summary ===
+input: tools_sandbox\data_analyst2_scenario\datasets\Warehouse_and_Retail_Sales_Extended.csv
+year_filter: 2026
+product-only: False
+output: tools_sandbox\temp\07_trend_by_month_report.txt
+
+periods: 8 (from (2026, 1) to (2026, 8))
+
+=== total_units by period and ITEM TYPE ===
+YEAR   MONTH  BEER       DUNNAGE    KEGS       LIQUOR     NON-ALCOHOL REF        STR_SUPPLIES WINE       TOTAL       
+2026   1      0.00       0.00       0.00       196305.20  0.00        0.00       0.00         0.00       196305.20   
+2026   2      0.00       0.00       0.00       202156.46  0.00        0.00       0.00         0.00       202156.46   
+2026   3      0.00       0.00       0.00       222768.75  0.00        0.00       0.00         0.00       222768.75   
+2026   4      0.00       0.00       0.00       227268.52  0.00        0.00       0.00         0.00       227268.52   
+2026   5      0.00       0.00       0.00       243485.34  0.00        0.00       0.00         0.00       243485.34   
+2026   6      312908.22  -4103.00   4168.00    330650.80  10062.32    -36.00     638.60       78290.98   732579.92   
+2026   7      288244.70  -3804.00   3882.00    329252.74  9715.14     -11.00     556.19       74424.07   702259.84   
+2026   8      247142.68  -3478.00   3289.00    308791.37  8648.52     -1.00      603.60       67896.89   632893.06   
+
+=== trend_by_month (TSV) ===
+YEAR	MONTH	BEER	DUNNAGE	KEGS	LIQUOR	NON-ALCOHOL	REF	STR_SUPPLIES	WINE	TOTAL
+2026	1	0.0000	0.0000	0.0000	196305.2000	0.0000	0.0000	0.0000	0.0000	196305.2000
+2026	2	0.0000	0.0000	0.0000	202156.4600	0.0000	0.0000	0.0000	0.0000	202156.4600
+2026	3	0.0000	0.0000	0.0000	222768.7500	0.0000	0.0000	0.0000	0.0000	222768.7500
+2026	4	0.0000	0.0000	0.0000	227268.5200	0.0000	0.0000	0.0000	0.0000	227268.5200
+2026	5	0.0000	0.0000	0.0000	243485.3400	0.0000	0.0000	0.0000	0.0000	243485.3400
+2026	6	312908.2200	-4103.0000	4168.0000	330650.8000	10062.3200	-36.0000	638.6000	78290.9800	732579.9200
+2026	7	288244.7000	-3804.0000	3882.0000	329252.7400	9715.1400	-11.0000	556.1900	74424.0700	702259.8400
+2026	8	247142.6800	-3478.0000	3289.0000	308791.3700	8648.5200	-1.0000	603.6000	67896.8900	632893.0600
+</pre>
+</section>
+</body>
+</html>

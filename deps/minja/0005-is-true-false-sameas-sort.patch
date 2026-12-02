@@ -1,0 +1,121 @@
+diff --git a/include/minja/minja.hpp b/include/minja/minja.hpp
+index 65ec6f2..d4ba937 100644
+--- a/include/minja/minja.hpp
++++ b/include/minja/minja.hpp
+@@ -1328,7 +1328,7 @@ static bool in(const Value & value, const Value & container) {
+ 
+ class BinaryOpExpr : public Expression {
+ public:
+-    enum class Op { StrConcat, Add, Sub, Mul, MulMul, Div, DivDiv, Mod, Eq, Ne, Lt, Gt, Le, Ge, And, Or, In, NotIn, Is, IsNot };
++    enum class Op { StrConcat, Add, Sub, Mul, MulMul, Div, DivDiv, Mod, Eq, Ne, Lt, Gt, Le, Ge, And, Or, In, NotIn, Is, IsNot, SameAs, SameAsNot };
+ private:
+     std::shared_ptr<Expression> left;
+     std::shared_ptr<Expression> right;
+@@ -1342,12 +1342,15 @@ public:
+         auto l = left->evaluate(context);
+ 
+         auto do_eval = [&](const Value & l) -> Value {
+-          if (op == Op::Is || op == Op::IsNot) {
++          if (op == Op::Is || op == Op::IsNot || op == Op::SameAs || op == Op::SameAsNot) {
+             auto t = dynamic_cast<VariableExpr*>(right.get());
+             if (!t) throw std::runtime_error("Right side of 'is' operator must be a variable");
+ 
+             auto eval = [&]() {
+               const auto & name = t->get_name();
++              if ((op == Op::SameAs || op == Op::SameAsNot) &&
++                  name != "none" && name != "true" && name != "false")
++                throw std::runtime_error("'sameas' expects one of: true, false, none");
+               if (name == "none") return l.is_null();
+               if (name == "boolean") return l.is_boolean();
+               if (name == "integer") return l.is_number_integer();
+@@ -1359,12 +1362,12 @@ public:
+               if (name == "sequence") return l.is_array();
+               if (name == "defined") return !l.is_null();
+               if (name == "undefined") return l.is_null();
+-              if (name == "true") return l.to_bool();
+-              if (name == "false") return !l.to_bool();
++              if (name == "true") return l.is_boolean() && l.get<bool>();
++              if (name == "false") return l.is_boolean() && !l.get<bool>();
+               throw std::runtime_error("Unknown type for 'is' operator: " + name);
+             };
+             auto value = eval();
+-            return Value(op == Op::Is ? value : !value);
++            return Value(op == Op::Is || op == Op::SameAs ? value : !value);
+           }
+ 
+           if (op == Op::And) {
+@@ -1398,7 +1401,7 @@ public:
+           throw std::runtime_error("Unknown binary operator");
+         };
+ 
+-        if (l.is_callable()) {
++        if (l.is_callable() && op != Op::SameAs && op != Op::SameAsNot) {
+           return Value::callable([l, do_eval](const std::shared_ptr<Context> & context, ArgumentsValue & args) {
+             auto ll = l.call(context, args);
+             return do_eval(ll); //args[0].second);
+@@ -2017,6 +2020,22 @@ private:
+               auto identifier = parseIdentifier();
+               if (!identifier) throw std::runtime_error("Expected identifier after 'is' keyword");
+ 
++              auto test = dynamic_cast<VariableExpr*>(identifier.get());
++              if (test && test->get_name() == "sameas") {
++                auto singleton = parseIdentifier();
++                auto singleton_identifier = dynamic_cast<VariableExpr*>(singleton.get());
++                if (!singleton_identifier ||
++                    (singleton_identifier->get_name() != "true" &&
++                     singleton_identifier->get_name() != "false" &&
++                     singleton_identifier->get_name() != "none"))
++                  throw std::runtime_error("'sameas' expects one of: true, false, none");
++
++                return std::make_shared<BinaryOpExpr>(
++                    left->location,
++                    std::move(left), std::move(singleton),
++                    negated ? BinaryOpExpr::Op::SameAsNot : BinaryOpExpr::Op::SameAs);
++              }
++
+               return std::make_shared<BinaryOpExpr>(
+                   left->location,
+                   std::move(left), std::move(identifier),
+@@ -2855,6 +2874,42 @@ inline std::shared_ptr<Context> Context::builtins() {
+     }
+     return res;
+   }));
++  globals.set("sort", simple_function("sort", { "items", "reverse", "case_sensitive", "attribute" }, [](const std::shared_ptr<Context> &, Value & args) {
++    auto & items = args.at("items");
++    if (!items.is_array()) throw std::runtime_error("sort expects an array, got: " + items.dump());
++    std::vector<Value> result;
++    result.reserve(items.size());
++    for (size_t i = 0; i < items.size(); ++i) {
++      result.push_back(items.at(i));
++    }
++    auto attribute = args.get<std::string>("attribute", "");
++    auto reverse = args.get<bool>("reverse", false);
++    auto case_sensitive = args.get<bool>("case_sensitive", false);
++    std::stable_sort(result.begin(), result.end(), [attribute, reverse, case_sensitive](const Value & left, const Value & right) {
++      Value left_item = left;
++      Value right_item = right;
++      Value left_key = attribute.empty() ? left_item : left_item.get(attribute);
++      Value right_key = attribute.empty() ? right_item : right_item.get(attribute);
++      const auto left_missing = left_key.is_null();
++      const auto right_missing = right_key.is_null();
++      if (left_missing || right_missing) {
++        if (left_missing && right_missing) return false;
++        return reverse ? right_missing : left_missing;
++      }
++      if (!case_sensitive && left_key.is_string() && right_key.is_string()) {
++        auto normalize = [](std::string value) {
++          std::transform(value.begin(), value.end(), value.begin(), [](unsigned char c) {
++            return static_cast<char>(std::tolower(c));
++          });
++          return value;
++        };
++        left_key = normalize(left_key.get<std::string>());
++        right_key = normalize(right_key.get<std::string>());
++      }
++      return reverse ? right_key < left_key : left_key < right_key;
++    });
++    return Value::array(result);
++  }));
+   globals.set("join", simple_function("join", { "items", "d" }, [](const std::shared_ptr<Context> &, Value & args) {
+     auto do_join = [](Value & items, const std::string & sep) {
+       if (!items.is_array()) throw std::runtime_error("object is not iterable: " + items.dump());

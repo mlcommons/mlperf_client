@@ -54,7 +54,9 @@ class Unpacker {
                                           // the config is extended or not
     kLLMInputFileSchema,    // This file is used to validate LLM input files.
     kImageInputFileSchema,  // This file is used to validate image input files.
-    kEPDependenciesConfig,  // This file is used to define the dependencies of
+    kImg2TxtInputFileSchema,  // This file is used to validate img2txt input
+                              // files.
+    kEPDependenciesConfig,    // This file is used to define the dependencies of
     // the execution providers.
     kEPDependenciesConfigSchema,  // This file is used to validate the execution
     // provider dependencies configuration file.
@@ -62,20 +64,21 @@ class Unpacker {
                       // configurations
     kNativeOpenVINO,  // This file is used to run benchmarks with Native
                       // OpenVINO DLLs.
-    kOrtGenAI,  // This file is used to run benchmarks with ORT Gen-AI DLLs.
     kOrtGenAIRyzenAI,  // This file is used to run benchmarks with ORT Gen-AI
                        // RyzenAI DLLs.
-    kWindowsML,    // This file is used to run benchmarks with WindowsML DLLs.
-    kGGML_EPs,           // Shared GGML dispatcher (llama.cpp)
+    kOrtGenAIAMDGPU,   // Direct ORT GenAI AMD GPU adapter.
+    kWindowsML,  // This file is used to run benchmarks with WindowsML DLLs.
+    kWindowsMLTokenizer,  // tokenizer.dll beside the WindowsML DLL.
+    kGGML_EPs,   // Shared GGML dispatcher (llama.cpp)
     kLlama_cpp_Vulkan,  // llama.cpp Vulkan backend
     kLlama_cpp_CUDA,    // llama.cpp CUDA backend
     kLlama_cpp_Metal,   // llama.cpp Metal backend
     kLlama_cpp_ROCm,    // llama.cpp ROCm backend
-    kNativeQNN,    // This file is used to run benchmarks with Native QNN
-    kMLX,          // This file is used to run benchmarks with MLX
-    kDiffusers,    // In single-vendor builds this is the sub-EP renamed
-                   // to IHV_Diffusers.dll; in multi-vendor (dispatcher)
-                   // builds it's the pure-C++ dispatcher DLL.
+    kNativeQNN,         // This file is used to run benchmarks with Native QNN
+    kMLX,               // This file is used to run benchmarks with MLX
+    kDiffusers,         // In single-vendor builds this is the sub-EP renamed
+                        // to IHV_Diffusers.dll; in multi-vendor (dispatcher)
+                        // builds it's the pure-C++ dispatcher DLL.
     kDiffusers_NVIDIA,  // Per-vendor sub-EP, multi-vendor builds only.
     kDiffusers_APPLE,   // Per-vendor sub-EP, multi-vendor builds only.
     kDiffusers_AMD,     // Per-vendor sub-EP, multi-vendor builds only.

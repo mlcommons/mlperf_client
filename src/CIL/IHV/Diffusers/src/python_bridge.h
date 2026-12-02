@@ -30,7 +30,8 @@ class PythonBridge {
       const std::map<std::string, std::string>& component_files = {},
       const std::string& pipeline_class = "",
       const std::string& hf_base_id = "",
-      const std::string& optimizations_json = "");
+      const std::string& optimizations_json = "",
+      const std::string& image_config_json = "");
 
   struct DeviceInfo {
     int device_id = 0;

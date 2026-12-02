@@ -103,13 +103,17 @@ bool ChatTemplate::HasTemplate() const { return impl_ != nullptr; }
 
 std::string ChatTemplate::Apply(const std::string& messages_json,
                                 bool add_generation_prompt,
-                                std::optional<bool> enable_thinking) const {
+                                std::optional<bool> enable_thinking,
+                                std::optional<bool> preserve_thinking) const {
   if (!impl_) return {};
 
   try {
     nlohmann::ordered_json extra_context;
     if (enable_thinking.has_value()) {
-      extra_context = {{"enable_thinking", *enable_thinking}};
+      extra_context["enable_thinking"] = *enable_thinking;
+    }
+    if (preserve_thinking.has_value()) {
+      extra_context["preserve_thinking"] = *preserve_thinking;
     }
     return impl_->apply({
         .messages = nlohmann::ordered_json::parse(messages_json),

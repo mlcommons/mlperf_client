@@ -42,6 +42,7 @@ class BenchmarkController : public QObject {
                         const std::string& ep_deps_config_schema_path,
                         const std::string& input_schema_path,
                         const std::string& image_input_schema_path,
+                        const std::string& img2txt_input_schema_path,
                         const std::string& output_schema_path,
                         const std::string& verification_file_schema_path);
 
@@ -100,6 +101,7 @@ class BenchmarkController : public QObject {
   QList<EPInformationCard> eps_overridden_;
   QList<EPInformationCard> eps_to_enumerate_;
   std::vector<std::vector<nlohmann::json>> prepared_eps_configs_;
+  std::vector<std::string> unsupported_reasons_;
   // Per-file size + planned destination for everything the enumeration
   // download will fetch, populated by CollectEnumerationDownloadSize().
   std::map<std::string, cil::FileInfo> enumeration_file_infos_;
@@ -111,6 +113,7 @@ class BenchmarkController : public QObject {
   std::string ep_dependencies_config_schema_path_;
   std::string input_file_schema_path_;
   std::string image_input_file_schema_path_;
+  std::string img2txt_input_file_schema_path_;
   std::string output_results_schema_path_;
   std::string data_verification_file_schema_path_;
 

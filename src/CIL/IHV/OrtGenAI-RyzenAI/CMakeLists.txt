@@ -8,12 +8,16 @@ set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
 set(ORT_GENAI_PREBUILT_INSTALL_DIR)
 
-if(WIN32 AND MSVC)
-	if(CMAKE_GENERATOR_PLATFORM MATCHES "ARM64")
-		set(ORT_GENAI_PREBUILT_INSTALL_DIR "${CMAKE_SOURCE_DIR}/deps/ONNXRuntimeGenAi/Windows/MSVC/ARM")
-	else()
-		set(ORT_GENAI_PREBUILT_INSTALL_DIR "${CMAKE_SOURCE_DIR}/deps/ONNXRuntimeGenAi/Windows/MSVC/x64")
-	endif()
+if(WIN32 AND MSVC AND NOT CMAKE_GENERATOR_PLATFORM MATCHES "ARM64")
+	set(OGA_RYZENAI_VERSION "0.14.0")
+	include(FetchContent)
+	FetchContent_Declare(
+		oga_ryzenai
+		URL https://client.mlcommons-storage.org/deps/2.5/binaries/OrtGenAI/${OGA_RYZENAI_VERSION}/onnxruntime-genai-${OGA_RYZENAI_VERSION}-win-x64.zip
+		URL_HASH SHA256=8a303e52dc7be8fb2a5331929af451a25ac59774102d7fd09ef673adc85c5ebf
+	)
+	FetchContent_MakeAvailable(oga_ryzenai)
+	set(ORT_GENAI_PREBUILT_INSTALL_DIR "${oga_ryzenai_SOURCE_DIR}")
 else()
     message(FATAL_ERROR "Unsupported platform.")
 endif()

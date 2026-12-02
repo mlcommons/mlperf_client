@@ -7,12 +7,43 @@
 #include <array>
 #include <chrono>
 #include <cstring>
+#include <format>
 #include <iostream>
 #include <thread>
 #include <vector>
 
 namespace cil {
 
+namespace {
+
+// Overlapped read of exactly `count` bytes; false on EOF, error or `stop`.
+bool ReadPipeExact(HANDLE pipe, HANDLE stop, HANDLE event, std::byte* dst,
+                   size_t count) {
+  size_t got = 0;
+  while (got < count) {
+    OVERLAPPED ol = {};
+    ol.hEvent = event;
+    ResetEvent(event);
+    DWORD bytes_read = 0;
+    BOOL ok = ReadFile(pipe, dst + got, static_cast<DWORD>(count - got),
+                       &bytes_read, &ol);
+    if (!ok && GetLastError() == ERROR_IO_PENDING) {
+      if (const std::array<HANDLE, 2> waits = {event, stop};
+          WaitForMultipleObjects(static_cast<DWORD>(waits.size()), waits.data(),
+                                 FALSE, INFINITE) != WAIT_OBJECT_0) {
+        CancelIoEx(pipe, &ol);
+        GetOverlappedResult(pipe, &ol, &bytes_read, TRUE);
+        return false;
+      }
+      ok = GetOverlappedResult(pipe, &ol, &bytes_read, FALSE);
+    }
+    if (!ok || bytes_read == 0) return false;
+    got += bytes_read;
+  }
+  return true;
+}
+
+}  // namespace
 
 // ---------------------------------------------------------------------------
 // Pimpl - Windows transport state.
@@ -23,10 +54,14 @@ struct API_Handler::IPC::Impl {
   HANDLE resp_pipe = INVALID_HANDLE_VALUE;
   HANDLE log_pipe = INVALID_HANDLE_VALUE;
   HANDLE read_event = INVALID_HANDLE_VALUE;
+  HANDLE log_stop_event = nullptr;
 
   // Server-side only.
   HANDLE process_handle = INVALID_HANDLE_VALUE;
   HANDLE thread_handle = INVALID_HANDLE_VALUE;
+  // Kill-on-close job: the OS terminates the child when this handle closes,
+  // including when the parent dies without an orderly shutdown.
+  HANDLE job = nullptr;
   HANDLE stdout_pipe_read = INVALID_HANDLE_VALUE;
 
   HANDLE Resolve(Channel channel) const {
@@ -50,6 +85,7 @@ API_Handler::IPC::IPC(uint64_t token)
 
 API_Handler::IPC::~IPC() {
   if (impl_->read_event != INVALID_HANDLE_VALUE) CloseHandle(impl_->read_event);
+  if (impl_->log_stop_event != nullptr) CloseHandle(impl_->log_stop_event);
   if (impl_->cmd_pipe != INVALID_HANDLE_VALUE) CloseHandle(impl_->cmd_pipe);
   if (impl_->resp_pipe != INVALID_HANDLE_VALUE) CloseHandle(impl_->resp_pipe);
   if (impl_->log_pipe != INVALID_HANDLE_VALUE) CloseHandle(impl_->log_pipe);
@@ -59,6 +95,65 @@ API_Handler::IPC::~IPC() {
     CloseHandle(impl_->thread_handle);
   if (impl_->stdout_pipe_read != INVALID_HANDLE_VALUE)
     CloseHandle(impl_->stdout_pipe_read);
+  if (impl_->job != nullptr) CloseHandle(impl_->job);
+}
+
+// ---------------------------------------------------------------------------
+// IPC - shared memory (named file mapping in the session namespace).
+// ---------------------------------------------------------------------------
+
+std::unique_ptr<API_Handler::IPC::SharedBuffer>
+API_Handler::IPC::SharedBuffer::Create(uint64_t token, uint32_t generation,
+                                       size_t size) {
+  const std::string name = std::format(R"(Local\MLPerf_IHV_{}_{})",
+                                       TokenToString(token), generation);
+  const auto size64 = static_cast<uint64_t>(size);
+  HANDLE mapping = CreateFileMappingA(
+      INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE,
+      static_cast<DWORD>(size64 >> 32), static_cast<DWORD>(size64), name.c_str());
+  if (mapping == nullptr) return nullptr;
+  if (GetLastError() == ERROR_ALREADY_EXISTS) {
+    CloseHandle(mapping);
+    return nullptr;
+  }
+  void* view = MapViewOfFile(mapping, FILE_MAP_WRITE, 0, 0, size);
+  if (view == nullptr) {
+    CloseHandle(mapping);
+    return nullptr;
+  }
+  std::unique_ptr<SharedBuffer> buffer(new SharedBuffer());
+  buffer->name_ = name;
+  buffer->data_ = static_cast<uint8_t*>(view);
+  buffer->size_ = size;
+  buffer->handle_ = reinterpret_cast<intptr_t>(mapping);
+  return buffer;
+}
+
+std::unique_ptr<API_Handler::IPC::SharedBuffer>
+API_Handler::IPC::SharedBuffer::OpenReadOnly(const std::string& name,
+                                             intptr_t) {
+  HANDLE mapping = OpenFileMappingA(FILE_MAP_READ, FALSE, name.c_str());
+  if (mapping == nullptr) return nullptr;
+  void* view = MapViewOfFile(mapping, FILE_MAP_READ, 0, 0, 0);
+  MEMORY_BASIC_INFORMATION info = {};
+  if (view == nullptr || VirtualQuery(view, &info, sizeof(info)) == 0) {
+    if (view) UnmapViewOfFile(view);
+    CloseHandle(mapping);
+    return nullptr;
+  }
+  std::unique_ptr<SharedBuffer> buffer(new SharedBuffer());
+  buffer->name_ = name;
+  buffer->data_ = static_cast<uint8_t*>(view);
+  buffer->size_ = info.RegionSize;
+  buffer->handle_ = reinterpret_cast<intptr_t>(mapping);
+  return buffer;
+}
+
+intptr_t API_Handler::IPC::TakeReceivedHandle() const { return -1; }
+
+API_Handler::IPC::SharedBuffer::~SharedBuffer() {
+  if (data_) UnmapViewOfFile(data_);
+  if (handle_ != -1) CloseHandle(reinterpret_cast<HANDLE>(handle_));
 }
 
 // ---------------------------------------------------------------------------
@@ -66,7 +161,8 @@ API_Handler::IPC::~IPC() {
 // ---------------------------------------------------------------------------
 
 bool API_Handler::IPC::WriteMessage(Channel channel, MessageType message_type,
-                                    std::span<const std::byte> payload) const {
+                                    std::span<const std::byte> payload,
+                                    intptr_t) const {
   HANDLE pipe = impl_->Resolve(channel);
 
   MessageHeader header;
@@ -146,6 +242,7 @@ API_Handler::IPC::ReadMessage(Channel channel, int timeout_ms) {
                   header.length - sizeof(MessageHeader)))
     return std::nullopt;
 
+  last_read_ns_ = NowNs();
   return ParseMessage(msg_buf.data(), header.length, token_);
 }
 
@@ -154,6 +251,10 @@ API_Handler::IPC::ReadMessage(Channel channel, int timeout_ms) {
 // ---------------------------------------------------------------------------
 
 bool API_Handler::Server::CreatePipes() {
+  if (impl_->log_stop_event == nullptr)
+    impl_->log_stop_event = CreateEvent(nullptr, TRUE, FALSE, nullptr);
+  else
+    ResetEvent(impl_->log_stop_event);
   SECURITY_ATTRIBUTES sa = {sizeof(SECURITY_ATTRIBUTES), nullptr, TRUE};
   std::string pipe_name_base =
       R"(\\.\pipe\MLPerf_IHV_)" + TokenToString(token_);
@@ -251,11 +352,26 @@ bool API_Handler::Server::SpawnProcess(const std::string& executable_path) {
   cmd_buf.push_back('\0');
 
   BOOL success = CreateProcessA(nullptr, cmd_buf.data(), nullptr, nullptr, TRUE,
-                                CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi);
+                                CREATE_NO_WINDOW | CREATE_SUSPENDED, nullptr,
+                                nullptr, &si, &pi);
 
   CloseHandle(stdout_write);
 
   if (success) {
+    impl_->job = CreateJobObjectA(nullptr, nullptr);
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits = {};
+    limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+    if (impl_->job == nullptr ||
+        !SetInformationJobObject(impl_->job, JobObjectExtendedLimitInformation,
+                                 &limits, sizeof(limits)) ||
+        !AssignProcessToJobObject(impl_->job, pi.hProcess)) {
+      logger_(LogLevel::kWarning,
+              "Failed to tie the IHV subprocess to this process (error " +
+                  std::to_string(GetLastError()) +
+                  "); it may outlive an abnormal exit");
+    }
+    ResumeThread(pi.hThread);
+
     impl_->process_handle = pi.hProcess;
     impl_->thread_handle = pi.hThread;
     stdout_reader_thread_ =
@@ -334,35 +450,43 @@ void API_Handler::Server::StopProcess() {
     CloseHandle(impl_->thread_handle);
     impl_->thread_handle = INVALID_HANDLE_VALUE;
   }
+
+  if (impl_->job != nullptr) {
+    CloseHandle(impl_->job);
+    impl_->job = nullptr;
+  }
 }
 
 void API_Handler::Server::LogReaderThread() {
-  while (!stop_log_reader_ && running_) {
-    std::array<std::byte, sizeof(MessageHeader)> header_buf;
-    DWORD peeked = 0;
-    DWORD available = 0;
-    // Byte-mode pipe: peek the header, then consume the framed message only
-    // once all `length` bytes are buffered.
-    if (PeekNamedPipe(impl_->log_pipe, header_buf.data(),
-                      static_cast<DWORD>(sizeof(MessageHeader)), &peeked,
-                      &available, nullptr) &&
-        peeked == sizeof(MessageHeader)) {
-      MessageHeader header;
-      memcpy(&header, header_buf.data(), sizeof(MessageHeader));
-      if (header.length >= sizeof(MessageHeader) &&
-          available >= header.length) {
-        std::vector<std::byte> msg_buf(header.length);
-        if (DWORD bytes_read = 0;
-            ReadFile(impl_->log_pipe, msg_buf.data(), header.length,
-                     &bytes_read, nullptr) &&
-            bytes_read == header.length) {
-          HandleLogBytes(msg_buf.data(), bytes_read);
-        }
-        continue;
-      }
+  // Reads until the child closes the pipe or log_stop_event is signalled.
+  HANDLE event = CreateEvent(nullptr, TRUE, FALSE, nullptr);
+  if (event == nullptr) return;
+
+  auto read_exact = [&](std::byte* dst, size_t count) {
+    return ReadPipeExact(impl_->log_pipe, impl_->log_stop_event, event, dst,
+                         count);
+  };
+  auto read_message = [&](std::vector<std::byte>& msg) {
+    MessageHeader header;
+    if (!read_exact(reinterpret_cast<std::byte*>(&header), sizeof(header)) ||
+        header.length < sizeof(MessageHeader)) {
+      return false;
     }
-    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    msg.resize(header.length);
+    memcpy(msg.data(), &header, sizeof(MessageHeader));
+    return read_exact(msg.data() + sizeof(MessageHeader),
+                      header.length - sizeof(MessageHeader));
+  };
+
+  std::vector<std::byte> msg_buf;
+  while (!stop_log_reader_ && read_message(msg_buf)) {
+    HandleLogBytes(msg_buf.data(), msg_buf.size());
   }
+  CloseHandle(event);
+}
+
+void API_Handler::Server::CancelLogRead() {
+  if (impl_->log_stop_event != nullptr) SetEvent(impl_->log_stop_event);
 }
 
 void API_Handler::Server::StdoutReaderThread() {

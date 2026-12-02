@@ -27,9 +27,13 @@ class ITokenizer {
 
   virtual std::string ApplyChatTemplate(
       const std::string& messages_json, bool add_generation_prompt = true,
-      std::optional<bool> enable_thinking = std::nullopt) const = 0;
+      std::optional<bool> enable_thinking = std::nullopt,
+      std::optional<bool> preserve_thinking = std::nullopt) const = 0;
 
   virtual bool DetectChatTemplateInText(const std::string& text) const = 0;
+
+  /// Why the chat template failed to load; empty if it loaded or is absent.
+  virtual std::string GetChatTemplateError() const = 0;
 };
 
 }  // namespace cil::tools

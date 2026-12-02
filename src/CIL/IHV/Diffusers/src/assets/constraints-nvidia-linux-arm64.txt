@@ -1,0 +1,8 @@
+# Linux ARM64 / stable CUDA 13.2 environment for the Diffusers benchmark.
+# Keep the CUDA-enabled torch stack pinned while the general requirements are
+# resolved; otherwise pip may replace it with the latest CPU-only PyPI torch.
+bitsandbytes==0.50.0
+tensorrt-rtx==1.6.1.120
+torch==2.14.1+cu132
+torch-tensorrt-rtx==2.14.0+cu132
+torchvision==0.29.1+cu132

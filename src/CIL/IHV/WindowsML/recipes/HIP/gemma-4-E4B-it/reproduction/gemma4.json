@@ -1,0 +1,668 @@
+{
+  "schema_version": 1,
+  "model": "gemma4",
+  "public_source": {
+    "kind": "bucket",
+    "id": "edelaye/gemma-4-E4B-it-fp16-int4-kquant",
+    "revision": null,
+    "anonymous_access_verified": true
+  },
+  "inputs": [
+    {
+      "path": ".gitattributes",
+      "bytes": 1825,
+      "sha256": null,
+      "xet_hash": "12976f9e60fb4bc8b962a126d276f7164ceb6aa6c14da6c600494ce3a0c665cd"
+    },
+    {
+      "path": "README.md",
+      "bytes": 536,
+      "sha256": "4bf7aac0d626bc7515b11e4e42e6828fe98901b26cc2839764174f873786f9b4",
+      "xet_hash": "eacf375c465b2392358acdd1568987a9d620acee3358e3bb6fe7e2a745e0f1c0"
+    },
+    {
+      "path": "audio_encoder/model.onnx",
+      "bytes": 1215852,
+      "sha256": "5222e0d3127bf6a5b92e9c5817567a634a4b6485f37f08c40e05621923d01712",
+      "xet_hash": "bdd2d82c20037f62ef4f259efdd32d270c497f6b68e254ed4b5217dc67c63eb2"
+    },
+    {
+      "path": "audio_encoder/model.onnx.data",
+      "bytes": 179175424,
+      "sha256": "e38350a470e6b9442a131a24937ccc3073560880f1ccea95345025e785dee0ac",
+      "xet_hash": "92bff006b9a53d15ba33ed3d78ca03984fba0664d45b24a98d580d746a48e1b0"
+    },
+    {
+      "path": "audio_feature_extraction.json",
+      "bytes": 952,
+      "sha256": "092637a5c78f8d912568107951dde5a7a3e929c203c17c06b8c972eaf50e8a42",
+      "xet_hash": "ad58375a2b848e3cf5b0d2069842d114610693f00c344eb4c3422e6d6e755e55"
+    },
+    {
+      "path": "chat_template.jinja",
+      "bytes": 17336,
+      "sha256": "2f1b4d75d067bae3fe44e676721c7f077d243bc007156cb9c2f8b5836613d082",
+      "xet_hash": "3f85e62065de05ffd471d953c3e17bc80c14b65b46f9f76a5c2fed1d9182b8a7"
+    },
+    {
+      "path": "decoder/model.onnx",
+      "bytes": 1103213,
+      "sha256": "b0d8a0fea8756facb4a2f33f9a66fc006cf49a050a58efb218997292d2471cc0",
+      "xet_hash": "31628f05750865cd7f8f0fe19d2521514ecf98823e3b7eb08e890ed769a8a3d6"
+    },
+    {
+      "path": "decoder/model.onnx.data",
+      "bytes": 2871328768,
+      "sha256": "ab8cbd379983f4a5f476ce5040b255192baa5eaecc64d4b15015e957cf286c7b",
+      "xet_hash": "1a679d2a771bd617a5394b1d36ea9bae01ee23fb1c48cbeb7d6f5f470491abbd"
+    },
+    {
+      "path": "embedding/model.onnx",
+      "bytes": 15218,
+      "sha256": "80b24d37ca0990f893c7c7a7077a4edd96887f074a038f594070e6553e9b76ee",
+      "xet_hash": "3b2b27852ff04a9a0f9a1094ccaa721769012f01c680edd6c4860f49f633165f"
+    },
+    {
+      "path": "embedding/model.onnx.data",
+      "bytes": 6995312640,
+      "sha256": "c9a45c423f3b082514e87953b7a86a25bf7afa5a524bd97349a25a966ec0a47d",
+      "xet_hash": "4de993700eff53d8939a2e6aff0b93bcb547b2d8b60761c752306feb0d2dd1ab"
+    },
+    {
+      "path": "footprint.json",
+      "bytes": 33579,
+      "sha256": "ae25e2d806d6fecda163c18f8794ccc46ad4b448f26d4c5d15e321ac17c16bd2",
+      "xet_hash": "4b251827eb5bf4f571ca4cb2988d6cc0236f8042595061cf24e51a66bfb17399"
+    },
+    {
+      "path": "genai_config.json",
+      "bytes": 3329,
+      "sha256": "ccb365d8226999895b83308163544142913e52c84f0aae9ea03f29994d139768",
+      "xet_hash": "0fe0551eecdb9313cc4971872e46775a404359815fef02b7c94e12d038cb7ad1"
+    },
+    {
+      "path": "image_processor.json",
+      "bytes": 770,
+      "sha256": "11a1658a552746e37e5e7912736dae9957d5d54de396fde42864d4672f4cb32b",
+      "xet_hash": "aa9b233c3ecbc5d292701d77c0f764b2c810d508d4e85cab03875606b40322b7"
+    },
+    {
+      "path": "model_config.json",
+      "bytes": 13564,
+      "sha256": "0d0cb9a88755d69337c6db9692842935fb06062d749e4e0b9bd9864e618672d3",
+      "xet_hash": "3087ce526e2b21b360aefd1d909bc37da4c5b0c3c7c46b1845b970a0356ce9e1"
+    },
+    {
+      "path": "output_footprint.json",
+      "bytes": 33579,
+      "sha256": "ae25e2d806d6fecda163c18f8794ccc46ad4b448f26d4c5d15e321ac17c16bd2",
+      "xet_hash": "4b251827eb5bf4f571ca4cb2988d6cc0236f8042595061cf24e51a66bfb17399"
+    },
+    {
+      "path": "run_history.txt",
+      "bytes": 808,
+      "sha256": "93efee119fcba1156c864bde4c208343621cb8c856e526096d9170a5f9aaeb41",
+      "xet_hash": "98a4e93e06eedc13b7a254229e5ee436f9258aae6fb994b58bab86b8386b55e7"
+    },
+    {
+      "path": "tokenizer.json",
+      "bytes": 32169626,
+      "sha256": "cc8d3a0ce36466ccc1278bf987df5f71db1719b9ca6b4118264f45cb627bfe0f",
+      "xet_hash": "c62336ad134cad6f154d84eb0e5a5fa9ca17cd665ef3ba5ac4fd02b1486760b4"
+    },
+    {
+      "path": "tokenizer_config.json",
+      "bytes": 19916,
+      "sha256": "fcb6fe88eccd01082c73076911a65a5e5e91c78caf1526f093314013c590e7ae",
+      "xet_hash": "8563c237a01244e7591ebb2dc2c224cb105ff42a395a0dbf3a69107585db8968"
+    },
+    {
+      "path": "vision_encoder/model.onnx",
+      "bytes": 1186092,
+      "sha256": "3f4898e67d3f37d03cd06681893e3a57b48d78cef7074649339fd61e827e7a67",
+      "xet_hash": "0d479e0498a422da7cdf953cc45e567c57f9aa191b7872c07d4ae1ed84707d15"
+    },
+    {
+      "path": "vision_encoder/model.onnx.data",
+      "bytes": 141361152,
+      "sha256": "b29b762e6fb5483069ee086b9ae68653802079d743a50b4f6c543a02db18458c",
+      "xet_hash": "638597ac1c8a3f0be9ec2fcaae7d2ae4e682497e7ca5955f0d644b16a1a20d57"
+    }
+  ],
+  "outputs": [
+    {
+      "target": "model.onnx",
+      "validated_sha256": "33060c6e228e5f12554ac41a44e576bacf7ce3a9a74b7c8b553ad3cf7de914bc",
+      "source": "decoder/model.onnx",
+      "operation": "gemma-hip-decoder",
+      "external_renames": {
+        "model.onnx.data": "model.onnx.data"
+      }
+    },
+    {
+      "target": "model.onnx.data",
+      "source": "decoder/model.onnx.data",
+      "operation": "copy",
+      "validated_sha256": "ab8cbd379983f4a5f476ce5040b255192baa5eaecc64d4b15015e957cf286c7b"
+    },
+    {
+      "target": "embedding.onnx.data",
+      "source": "embedding/model.onnx.data",
+      "operation": "copy",
+      "validated_sha256": "c9a45c423f3b082514e87953b7a86a25bf7afa5a524bd97349a25a966ec0a47d"
+    },
+    {
+      "target": "embedding.onnx",
+      "validated_sha256": "a8534fba4f65c28e677d0e32529d8134aaab83a4e223860fd4d81d7c79abea65",
+      "source": "embedding/model.onnx",
+      "operation": "external-data-rename",
+      "external_renames": {
+        "model.onnx.data": "embedding.onnx.data"
+      }
+    },
+    {
+      "target": "vision.onnx.data",
+      "source": "vision_encoder/model.onnx.data",
+      "operation": "copy",
+      "validated_sha256": "b29b762e6fb5483069ee086b9ae68653802079d743a50b4f6c543a02db18458c"
+    },
+    {
+      "target": "vision.onnx",
+      "validated_sha256": "b6c522f872457db159263b9befac4acaa3429ce07f18c21ea1bed372ae91f102",
+      "source": "vision_encoder/model.onnx",
+      "operation": "external-data-rename",
+      "external_renames": {
+        "model.onnx.data": "vision.onnx.data"
+      }
+    },
+    {
+      "target": "audio.onnx.data",
+      "source": "audio_encoder/model.onnx.data",
+      "operation": "copy",
+      "validated_sha256": "e38350a470e6b9442a131a24937ccc3073560880f1ccea95345025e785dee0ac"
+    },
+    {
+      "target": "audio.onnx",
+      "validated_sha256": "611e293f780246e21852a5f0e1bc1cf18079ccdefa7d9c2834b14234331834c8",
+      "source": "audio_encoder/model.onnx",
+      "operation": "external-data-rename",
+      "external_renames": {
+        "model.onnx.data": "audio.onnx.data"
+      }
+    },
+    {
+      "target": "genai_config.json",
+      "operation": "json-transform",
+      "validated_sha256": "a27afd79e3017f816bf0e324984951f6d9b0ac33bf40d05473e5feb8de87be2f",
+      "source": "genai_config.json",
+      "changes": [
+        {
+          "op": "replace",
+          "path": [
+            "model",
+            "context_length"
+          ],
+          "value": 16384
+        },
+        {
+          "op": "replace",
+          "path": [
+            "model",
+            "decoder",
+            "session_options",
+            "provider_options"
+          ],
+          "value": [
+            {
+              "AMDGPUExecutionProvider": {
+                "profile": "hip"
+              }
+            }
+          ]
+        },
+        {
+          "op": "add",
+          "path": [
+            "model",
+            "decoder",
+            "session_options",
+            "graph_optimization_level"
+          ],
+          "value": "ORT_ENABLE_ALL"
+        },
+        {
+          "op": "replace",
+          "path": [
+            "model",
+            "decoder",
+            "filename"
+          ],
+          "value": "model.onnx"
+        },
+        {
+          "op": "replace",
+          "path": [
+            "model",
+            "vision",
+            "filename"
+          ],
+          "value": "vision.onnx"
+        },
+        {
+          "op": "replace",
+          "path": [
+            "model",
+            "embedding",
+            "filename"
+          ],
+          "value": "embedding.onnx"
+        },
+        {
+          "op": "replace",
+          "path": [
+            "model",
+            "speech",
+            "filename"
+          ],
+          "value": "audio.onnx"
+        },
+        {
+          "op": "replace",
+          "path": [
+            "search",
+            "do_sample"
+          ],
+          "value": false
+        },
+        {
+          "op": "replace",
+          "path": [
+            "search",
+            "max_length"
+          ],
+          "value": 16384
+        },
+        {
+          "op": "replace",
+          "path": [
+            "search",
+            "past_present_share_buffer"
+          ],
+          "value": true
+        }
+      ],
+      "rendering": {
+        "engine": "windows-powershell-5.1",
+        "depth": 100,
+        "trailing_newline": true
+      }
+    },
+    {
+      "target": "model_config.json",
+      "operation": "copy",
+      "validated_sha256": "0d0cb9a88755d69337c6db9692842935fb06062d749e4e0b9bd9864e618672d3",
+      "source": "model_config.json"
+    },
+    {
+      "target": "image_processor.json",
+      "operation": "copy",
+      "validated_sha256": "11a1658a552746e37e5e7912736dae9957d5d54de396fde42864d4672f4cb32b",
+      "source": "image_processor.json"
+    },
+    {
+      "target": "audio_feature_extraction.json",
+      "operation": "copy",
+      "validated_sha256": "092637a5c78f8d912568107951dde5a7a3e929c203c17c06b8c972eaf50e8a42",
+      "source": "audio_feature_extraction.json"
+    },
+    {
+      "target": "tokenizer.json",
+      "operation": "copy",
+      "validated_sha256": "cc8d3a0ce36466ccc1278bf987df5f71db1719b9ca6b4118264f45cb627bfe0f",
+      "source": "tokenizer.json"
+    },
+    {
+      "target": "tokenizer_config.json",
+      "operation": "json-transform",
+      "validated_sha256": "3f00e65d75e1466ada10dbe7cacd79e97cba1a595442df0ffb3d1ca6e9a84d82",
+      "source": "tokenizer_config.json",
+      "changes": [
+        {
+          "op": "remove",
+          "path": [
+            "backend"
+          ]
+        },
+        {
+          "op": "replace",
+          "path": [
+            "tokenizer_class"
+          ],
+          "value": "PreTrainedTokenizerFast"
+        }
+      ],
+      "rendering": {
+        "indent": 2,
+        "ensure_ascii": false,
+        "trailing_newline": true,
+        "newline": "CRLF"
+      }
+    },
+    {
+      "target": "chat_template.jinja",
+      "operation": "copy",
+      "validated_sha256": "2f1b4d75d067bae3fe44e676721c7f077d243bc007156cb9c2f8b5836613d082",
+      "source": "chat_template.jinja"
+    }
+  ],
+  "archives": {
+    "model.onnx.data.zip": {
+      "validated_archive_sha256": "c29f91141532d28ae6c1183d6dde90cfc4c0bae34d65f91742d96d88a6533151",
+      "compression_level": 1,
+      "entries": [
+        {
+          "path": "model.onnx.data",
+          "bytes": 2871328768,
+          "zip_date_time": [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "compress_type": 8,
+          "create_system": 0,
+          "external_attr": 25165824,
+          "internal_attr": 0,
+          "create_version": 45,
+          "extract_version": 45,
+          "flag_bits": 0
+        },
+        {
+          "path": "embedding.onnx.data",
+          "bytes": 6995312640,
+          "zip_date_time": [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "compress_type": 8,
+          "create_system": 0,
+          "external_attr": 25165824,
+          "internal_attr": 0,
+          "create_version": 45,
+          "extract_version": 45,
+          "flag_bits": 0
+        },
+        {
+          "path": "embedding.onnx",
+          "bytes": 15251,
+          "zip_date_time": [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "compress_type": 8,
+          "create_system": 0,
+          "external_attr": 25165824,
+          "internal_attr": 0,
+          "create_version": 45,
+          "extract_version": 45,
+          "flag_bits": 0
+        },
+        {
+          "path": "vision.onnx.data",
+          "bytes": 141361152,
+          "zip_date_time": [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "compress_type": 8,
+          "create_system": 0,
+          "external_attr": 25165824,
+          "internal_attr": 0,
+          "create_version": 45,
+          "extract_version": 45,
+          "flag_bits": 0
+        },
+        {
+          "path": "vision.onnx",
+          "bytes": 1186532,
+          "zip_date_time": [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "compress_type": 8,
+          "create_system": 0,
+          "external_attr": 25165824,
+          "internal_attr": 0,
+          "create_version": 45,
+          "extract_version": 45,
+          "flag_bits": 0
+        },
+        {
+          "path": "audio.onnx.data",
+          "bytes": 179175424,
+          "zip_date_time": [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "compress_type": 8,
+          "create_system": 0,
+          "external_attr": 25165824,
+          "internal_attr": 0,
+          "create_version": 45,
+          "extract_version": 45,
+          "flag_bits": 0
+        },
+        {
+          "path": "audio.onnx",
+          "bytes": 1215852,
+          "zip_date_time": [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "compress_type": 8,
+          "create_system": 0,
+          "external_attr": 25165824,
+          "internal_attr": 0,
+          "create_version": 45,
+          "extract_version": 45,
+          "flag_bits": 0
+        },
+        {
+          "path": "genai_config.json",
+          "bytes": 6755,
+          "zip_date_time": [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "compress_type": 8,
+          "create_system": 0,
+          "external_attr": 25165824,
+          "internal_attr": 0,
+          "create_version": 45,
+          "extract_version": 45,
+          "flag_bits": 0
+        },
+        {
+          "path": "model_config.json",
+          "bytes": 13564,
+          "zip_date_time": [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "compress_type": 8,
+          "create_system": 0,
+          "external_attr": 25165824,
+          "internal_attr": 0,
+          "create_version": 45,
+          "extract_version": 45,
+          "flag_bits": 0
+        },
+        {
+          "path": "image_processor.json",
+          "bytes": 770,
+          "zip_date_time": [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "compress_type": 8,
+          "create_system": 0,
+          "external_attr": 25165824,
+          "internal_attr": 0,
+          "create_version": 45,
+          "extract_version": 45,
+          "flag_bits": 0
+        },
+        {
+          "path": "audio_feature_extraction.json",
+          "bytes": 952,
+          "zip_date_time": [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "compress_type": 8,
+          "create_system": 0,
+          "external_attr": 25165824,
+          "internal_attr": 0,
+          "create_version": 45,
+          "extract_version": 45,
+          "flag_bits": 0
+        }
+      ]
+    },
+    "tokenizer.zip": {
+      "validated_archive_sha256": "99b401039ceaf290984097f91850018625b30603a8c2b728c24464325d08216c",
+      "compression_level": 1,
+      "entries": [
+        {
+          "path": "tokenizer.json",
+          "bytes": 32169626,
+          "zip_date_time": [
+            2026,
+            10,
+            23,
+            15,
+            3,
+            56
+          ],
+          "compress_type": 8,
+          "create_system": 0,
+          "external_attr": 2176188416,
+          "internal_attr": 0,
+          "create_version": 20,
+          "extract_version": 20,
+          "flag_bits": 0
+        },
+        {
+          "path": "tokenizer_config.json",
+          "bytes": 19899,
+          "zip_date_time": [
+            2026,
+            10,
+            23,
+            15,
+            3,
+            56
+          ],
+          "compress_type": 8,
+          "create_system": 0,
+          "external_attr": 2176188416,
+          "internal_attr": 0,
+          "create_version": 20,
+          "extract_version": 20,
+          "flag_bits": 0
+        },
+        {
+          "path": "chat_template.jinja",
+          "bytes": 17336,
+          "zip_date_time": [
+            2026,
+            10,
+            23,
+            15,
+            3,
+            56
+          ],
+          "compress_type": 8,
+          "create_system": 0,
+          "external_attr": 2176188416,
+          "internal_attr": 0,
+          "create_version": 20,
+          "extract_version": 20,
+          "flag_bits": 0
+        }
+      ]
+    }
+  },
+  "graph_tool_versions": {
+    "onnx": "1.23.2",
+    "protobuf": "7.36.2",
+    "onnx_ir": "1.1.0",
+    "onnxscript": "0.7.2",
+    "mobius-onnx": "0.1.0"
+  },
+  "full_validated_weight_identity_complete": true,
+  "pending_independent_validated_member_hashes": [],
+  "public_upstream": {
+    "base_model": "google/gemma-4-E4B-it",
+    "olive_recipe": "https://github.com/microsoft/olive-recipes/tree/080cb4c8986dd4e01ae58f49281f00e6eedcd34f/google-gemma-4-E2B-it/cpu/int4",
+    "source_export_changes": {
+      "input_model": "google/gemma-4-E4B-it",
+      "MobiusBuilder.precision": "fp16"
+    },
+    "retained_export_passes": {
+      "MobiusBuilder": {
+        "precision": "fp16"
+      },
+      "OnnxKQuantQuantization": {
+        "bits": 4,
+        "block_size": 32,
+        "accuracy_level": 0
+      }
+    },
+    "exact_post_export_mobius_commit": "d69efe03a9f4c1ada744bc31dd01077a710b3c39",
+    "original_raw_export_tool_commits_recorded": false
+  },
+  "scope": "Exact computational-file reconstruction from the specified public ONNX export. Graphs-only is incomplete; distribution archive byte identity is checked separately. No private model package is an input dependency."
+}

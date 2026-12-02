@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "model": "qwen3-8b",
+  "scope": "Unchanged publicly hosted MLPerf runtime payloads, pinned by SHA-256.",
+  "files": [
+    {
+      "path": "model.onnx",
+      "url": "https://mlperf-public-files.s3-accelerate.amazonaws.com/scenario_files/llm/qwen3/8b/models/WindowsML/GPU/HIP/model.onnx",
+      "bytes": 459622,
+      "sha256": "d244e8f899e3c0da520ecf72e02b5dacb2357912687c964180e6eb410dbf60d9"
+    },
+    {
+      "path": "model.onnx.data.zip",
+      "url": "https://mlperf-public-files.s3-accelerate.amazonaws.com/scenario_files/llm/qwen3/8b/models/WindowsML/GPU/HIP/model.onnx.data.zip",
+      "bytes": 4552931077,
+      "sha256": "62144ab252ca24d5173c423d011b43584371ffa3883e00838bebb72a58adf7b8"
+    },
+    {
+      "path": "tokenizer.zip",
+      "url": "https://mlperf-public-files.s3-accelerate.amazonaws.com/scenario_files/llm/qwen3/8b/models/WindowsML/GPU/HIP/tokenizer.zip",
+      "bytes": 1982980,
+      "sha256": "40589f515cf32869a93b8b9fa6f84b3d4644aa57fed6d10962d7adf42a2198ef"
+    }
+  ]
+}

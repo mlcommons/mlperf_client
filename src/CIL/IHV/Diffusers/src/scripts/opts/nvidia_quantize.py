@@ -15,10 +15,14 @@ ModelOpt quant config + pre-quantized loader patch fed into the shared
 `_load_modelopt_transformer`.
 
 Adapted from the flux2_trt_sample torch_tensorrt_rtx workflows.
+
+Both paths also share the Qwen3-4B-FP8 text encoder (`load_fp8_text_encoder`),
+use cuTile FP8 with BF16 fallback and eligible CUDA Graph replay.
 """
 from __future__ import annotations
 
 import logging
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable, TYPE_CHECKING
 
@@ -413,6 +417,21 @@ def disable_uncalibrated_activation_quantizers(model: torch.nn.Module) -> dict[s
 # --------------------------------------------------------------------------- #
 # Shared ModelOpt transformer loader + per-format wrappers
 # --------------------------------------------------------------------------- #
+def _release_optional_solver_import_tracebacks() -> None:
+    """Release loader frames retained by optional PuLP solver import errors."""
+    import sys
+
+    for module_name, class_name in (
+        ("pulp.apis.copt_api", "COPT_DLL"),
+        ("pulp.apis.cplex_api", "CPLEX_PY"),
+    ):
+        module = sys.modules.get(module_name)
+        solver = getattr(module, class_name, None)
+        error = getattr(solver, "err", None)
+        if isinstance(error, Exception):
+            error.__traceback__ = None
+
+
 def _load_modelopt_transformer(
     checkpoint_path: str | Path,
     *,
@@ -437,6 +456,7 @@ def _load_modelopt_transformer(
     from modelopt.torch.opt import enable_huggingface_checkpointing
     from safetensors.torch import load_file
 
+    _release_optional_solver_import_tracebacks()
     patch_fn()
     enable_huggingface_checkpointing()
 
@@ -539,6 +559,510 @@ def load_nvfp4_transformer(
         convert_fn=convert_flux2_nvfp4_state_dict,
         patch_fn=patch_modelopt_prequantized_loader,
     )
+
+
+# --------------------------------------------------------------------------- #
+# Qwen3-4B-FP8 text encoder (128x128 block FP8 W8A8 matmul via cuTile)
+# --------------------------------------------------------------------------- #
+# transformers' finegrained-fp8 kernel is replaced by a cuTile kernel, so the
+# official FP8 checkpoint runs eager without the `kernels` hub package.
+FP8_BLOCK_SIZE = (128, 128)
+ct = None
+ConstInt = None
+
+
+@lru_cache(maxsize=1)
+def cutile_available() -> bool:
+    try:
+        import cuda.tile  # noqa: F401
+    except ImportError as exc:
+        log.warning("cuda.tile unavailable (%s); FP8 text encoder is "
+                    "dequantized at load", exc)
+        return False
+    return True
+
+
+def _use_cutile_text_encoder() -> bool:
+    if not cutile_available() or not torch.cuda.is_available():
+        return False
+    # The pinned compiler rejects FP8 tiles on SM8x, including Ada SM89.
+    if torch.cuda.get_device_capability()[0] < 9:
+        log.info("Qwen3: using dequantized text encoder on SM8x")
+        return False
+    return True
+
+
+def _cutile():
+    global ct, ConstInt
+    if ct is None:
+        import cuda.tile as _ct
+        import cuda.tile._compile as _compile
+
+        ct = _ct
+        ConstInt = _ct.Constant[int]
+        major, minor = torch.cuda.get_device_capability(torch.cuda.current_device())
+        _compile.get_sm_arch = lambda: f"sm_{major}{minor}"
+    return ct
+
+
+def _ceil_div(a: int, b: int) -> int:
+    return (a + b - 1) // b
+
+
+def _flatten_input(x: torch.Tensor) -> tuple[torch.Tensor, torch.Size]:
+    leading = x.shape[:-1]
+    x2 = x.reshape(-1, x.shape[-1]) if x.dim() > 2 else x
+    return x2.contiguous(), leading
+
+
+def _restore_output(out: torch.Tensor, leading: torch.Size) -> torch.Tensor:
+    if len(leading) > 1 or (len(leading) == 1 and leading[0] != out.shape[0]):
+        return out.reshape(*leading, out.shape[-1])
+    return out
+
+
+def _dequant_fp8_weight(
+    weight: torch.Tensor,
+    scale_inv: torch.Tensor,
+    *,
+    block_size: tuple[int, int] = FP8_BLOCK_SIZE,
+    dtype: torch.dtype,
+) -> torch.Tensor:
+    block_n, block_k = block_size
+    n, k = weight.shape
+    sf = scale_inv.float().reshape(_ceil_div(n, block_n), _ceil_div(k, block_k))
+    sf = sf.repeat_interleave(block_n, 0)[:n].repeat_interleave(block_k, 1)[:, :k]
+    return (weight.float() * sf).to(dtype)
+
+
+def _dq_linear_fallback(
+    x: torch.Tensor,
+    weight: torch.Tensor,
+    weight_scale_inv: torch.Tensor,
+    *,
+    block_size: tuple[int, int],
+    bias: torch.Tensor | None,
+    output_dtype: torch.dtype | None,
+) -> torch.Tensor:
+    import torch.nn.functional as F
+
+    x2, leading = _flatten_input(x)
+    w = _dequant_fp8_weight(
+        weight,
+        weight_scale_inv,
+        block_size=block_size,
+        dtype=x.dtype,
+    )
+    out = F.linear(x2, w, bias).to(output_dtype or x.dtype)
+    return _restore_output(out, leading)
+
+
+@lru_cache(maxsize=1)
+def _fp8_block_dynamic_kernel():
+    _cutile()
+
+    def swizzle_2d_from_bid(m, n, tm, tn, group_size_m, bid):
+        num_bid_m = ct.cdiv(m, tm)
+        num_bid_n = ct.cdiv(n, tn)
+        num_bid_in_group = group_size_m * num_bid_n
+        group_id = bid // num_bid_in_group
+        first_bid_m = group_id * group_size_m
+        group_size = min(num_bid_m - first_bid_m, group_size_m)
+        bid_m = first_bid_m + (bid % group_size)
+        bid_n = (bid % num_bid_in_group) // group_size
+        return bid_m, bid_n
+
+    @ct.kernel
+    def kernel(A, B_T, C, Bs, tm: ConstInt, tn: ConstInt, tk: ConstInt):
+        group_size_m = 8
+        m = A.shape[0]
+        n = B_T.shape[1]
+        bid_m, bid_n = swizzle_2d_from_bid(m, n, tm, tn, group_size_m, ct.bid(0))
+        num_tiles_k = ct.num_tiles(A, axis=1, shape=(tm, tk))
+        zero = ct.PaddingMode.ZERO
+        acc = ct.full((tm, tn), 0, dtype=ct.float32)
+        for k_tile in range(num_tiles_k):
+            a_raw = ct.load(
+                A, index=(bid_m, k_tile), shape=(tm, tk), padding_mode=zero
+            ).astype(ct.float32)
+            a_scale = ct.max(ct.abs(a_raw), axis=1) / FP8_E4M3_MAX
+            a = (a_raw / ct.maximum(a_scale[:, None], 1e-12)).astype(ct.float8_e4m3fn)
+            b = ct.load(B_T, index=(k_tile, bid_n), shape=(tk, tn), padding_mode=zero)
+            b_scale = ct.load(
+                Bs, index=(bid_n, k_tile), shape=(1, 1), padding_mode=zero
+            )
+            acc = (
+                acc
+                + ct.mma(a, b, ct.full((tm, tn), 0, dtype=ct.float32))
+                * a_scale[:, None]
+                * b_scale
+            )
+        ct.store(C, index=(bid_m, bid_n), tile=ct.astype(acc, C.dtype))
+
+    return kernel
+
+
+def cutile_block_dynamic_fp8_linear(
+    x: torch.Tensor,
+    weight: torch.Tensor,
+    weight_scale_inv: torch.Tensor,
+    *,
+    block_size: tuple[int, int] = FP8_BLOCK_SIZE,
+    bias: torch.Tensor | None = None,
+    output_dtype: torch.dtype | None = None,
+) -> torch.Tensor:
+    if block_size != FP8_BLOCK_SIZE:
+        raise NotImplementedError("only 128x128 FP8 blocks are supported")
+    x2, leading = _flatten_input(x)
+    n, k = weight.shape
+    if x2.shape[1] != k:
+        raise ValueError(f"incompatible shapes: input K={x2.shape[1]}, weight K={k}")
+    expected = (_ceil_div(n, 128), _ceil_div(k, 128))
+    if tuple(weight_scale_inv.shape) != expected:
+        raise ValueError(f"scale shape {tuple(weight_scale_inv.shape)} != {expected}")
+
+    torch.cuda.set_device(x.device)
+    _ct = _cutile()
+    tm, tn, tk = min(max(1 << (x2.shape[0] - 1).bit_length(), 16), 128), 128, 128
+    out = torch.empty((x2.shape[0], n), device=x.device, dtype=output_dtype or x.dtype)
+    grid = (_ceil_div(x2.shape[0], tm) * _ceil_div(n, tn), 1, 1)
+    _ct.launch(
+        torch.cuda.current_stream(x.device),
+        grid,
+        _fp8_block_dynamic_kernel(),
+        (
+            x2.contiguous(),
+            weight.t(),
+            out,
+            weight_scale_inv.float().contiguous(),
+            tm,
+            tn,
+            tk,
+        ),
+    )
+    if bias is not None:
+        out.add_(bias)
+    return _restore_output(out, leading)
+
+
+def cutile_fp8_matmul(
+    x: torch.Tensor,
+    weight: torch.Tensor,
+    weight_scale_inv: torch.Tensor,
+    block_size: list[int] | tuple[int, int] | None,
+    output_dtype: torch.dtype | None = None,
+    *,
+    activation_scale: torch.Tensor | None = None,
+) -> torch.Tensor:
+    if activation_scale is not None:
+        raise NotImplementedError("static activation_scale is not supported")
+    block = tuple(block_size or FP8_BLOCK_SIZE)
+    try:
+        return cutile_block_dynamic_fp8_linear(
+            x,
+            weight,
+            weight_scale_inv,
+            block_size=block,
+            output_dtype=output_dtype,
+        )
+    except Exception as exc:
+        if "float8_e4m3fn is not supported" not in str(exc):
+            raise
+        return _dq_linear_fallback(
+            x,
+            weight,
+            weight_scale_inv,
+            block_size=block,
+            bias=None,
+            output_dtype=output_dtype,
+        )
+
+
+def patch_transformers_fp8_kernel() -> None:
+    from transformers.integrations import finegrained_fp8
+
+    # Both Windows architectures use Transformers 5.16.1. Its Dynamo loader
+    # returns None and reads this module-global bundle, so keep it intact.
+    finegrained_fp8._FINEGRAINED_FP8 = finegrained_fp8.FineGrainedFP8(
+        matmul=cutile_fp8_matmul,
+        batched_matmul=None,
+        grouped_matmul=None,
+    )
+    # 5.16.1 rewrites dense Qwen3's parallel plan before an expert backend
+    # is selected. A missing backend has no plan overrides.
+    finegrained_fp8.FP8Experts._impl_tp_layer_overrides.setdefault(None, {})
+
+
+def truncate_text_encoder(
+    te: Any,
+    out_layers: tuple[int, ...] = (9, 18, 27),
+) -> None:
+    """Keep the raw hidden-state prefix FLUX reads; preserve tied embeddings.
+
+    Hidden state i precedes decoder i. A shortened prefix uses an identity
+    final norm so its last requested hidden state retains the original value.
+    """
+    import gc
+
+    n_keep = max(out_layers)
+    n_full = len(te.model.layers)
+    if n_keep > n_full:
+        raise ValueError(f"Need {n_keep} layers but model has {n_full}")
+    if n_keep >= n_full:
+        return
+
+    te.model.layers = torch.nn.ModuleList(list(te.model.layers[:n_keep]))
+    te.model.norm = torch.nn.Identity()
+    for cfg in (te.config, te.model.config):
+        cfg.num_hidden_layers = n_keep
+        if cfg.layer_types is not None:
+            cfg.layer_types = cfg.layer_types[:n_keep]
+
+    if not te.config.tie_word_embeddings:
+        p = next(te.parameters())
+        te.lm_head = torch.nn.Linear(te.config.hidden_size, 1, bias=False).to(
+            device=p.device, dtype=p.dtype
+        )
+        torch.nn.init.zeros_(te.lm_head.weight)
+
+    gc.collect()
+
+
+
+def _attach_encoder_graph(model: Any) -> None:
+    """Replay one graph for eligible resident encoders, independent of GPU model.
+
+    Every replay executes the encoder with current inputs. Unsupported calls
+    and capture failures use eager execution; outputs remain caller-owned.
+    """
+    from functools import wraps
+    import threading
+    import time
+
+    eager_forward = model.forward
+    cache = {}
+    lock = threading.RLock()
+    stats = {"captures": 0, "replays": 0, "failures": [], "build_ms": [],
+             "allocated_bytes": [], "reserved_bytes": []}
+    model._encoder_graph_stats = stats
+    original_apply = model._apply
+
+    def invalidate(*_):
+        with lock:
+            if cache:
+                torch.cuda.synchronize(cache["ids"].device)
+                cache.clear()
+
+    @wraps(original_apply)
+    def apply(*args, **kwargs):
+        with lock:
+            invalidate()
+            return original_apply(*args, **kwargs)
+
+    model._apply = apply
+    model.register_load_state_dict_pre_hook(invalidate)
+
+    def clone_value(value, memo):
+        if isinstance(value, torch.Tensor):
+            if id(value) not in memo:
+                memo[id(value)] = value.clone()
+            return memo[id(value)]
+        if isinstance(value, tuple):
+            return tuple(clone_value(item, memo) for item in value)
+        return value
+
+    def capture(ids, mask, unpadded, stream, key):
+        # Warm and capture in a helper so failed setup releases its tensors
+        # before falling back, including on GPUs with less free memory.
+        tick = time.perf_counter()
+        capture_stream = torch.cuda.Stream(device=ids.device)
+        capture_stream.wait_stream(stream)
+        with torch.cuda.stream(capture_stream):
+            static_ids, static_mask = ids.clone(), mask.clone()
+
+            def run():
+                if unpadded:
+                    causal = None
+                else:
+                    positions = torch.arange(512, device=ids.device)
+                    causal = (positions[:, None] >= positions[None, :])[None, None, :, :]
+                    causal = causal & static_mask[:, None, None, :].to(torch.bool)
+                return eager_forward(
+                    input_ids=static_ids, attention_mask={"full_attention": causal},
+                    output_hidden_states=True, use_cache=False,
+                )
+
+            for _ in range(3):
+                warm = run()
+            del warm
+        stream.wait_stream(capture_stream)
+        torch.cuda.synchronize(ids.device)
+        allocated = torch.cuda.memory_allocated(ids.device)
+        reserved = torch.cuda.memory_reserved(ids.device)
+        graph = torch.cuda.CUDAGraph()
+        with torch.cuda.graph(graph, stream=capture_stream):
+            output = run()
+        entry = dict(key=key, ids=static_ids, mask=static_mask, graph=graph,
+                     output=output, parameters=tuple(model.parameters()))
+        stats["captures"] += 1
+        stats["build_ms"].append((time.perf_counter() - tick) * 1000)
+        stats["allocated_bytes"].append(torch.cuda.memory_allocated(ids.device) - allocated)
+        stats["reserved_bytes"].append(torch.cuda.memory_reserved(ids.device) - reserved)
+        return entry
+
+    @wraps(eager_forward)
+    def forward(*args, **kwargs):
+        ids = args[0] if len(args) == 1 else kwargs.get("input_ids")
+        mask = kwargs.get("attention_mask")
+        supported = (
+            len(args) <= 1 and isinstance(ids, torch.Tensor) and ids.is_cuda
+            and tuple(ids.shape) == (1, 512) and ids.dtype == torch.long
+            and isinstance(mask, torch.Tensor) and mask.device == ids.device
+            and tuple(mask.shape) == tuple(ids.shape)
+            and not model.training and not torch.is_grad_enabled()
+            and kwargs.get("use_cache") is False
+            and kwargs.get("output_hidden_states") is True
+            and not (set(kwargs) - {"input_ids", "attention_mask", "use_cache", "output_hidden_states"})
+            and not getattr(model.model, "has_sliding_layers", True)
+            and getattr(model.config, "return_dict", True)
+            and next(model.parameters()).device == ids.device
+            and not getattr(model, "_hf_hook", None)
+            and not getattr(model.model, "_hf_hook", None)
+        )
+        # Serialize eager calls too: another thread must not launch work on
+        # this model while its resident path is being captured.
+        with lock:
+            if not supported or stats["failures"]:
+                return eager_forward(*args, **kwargs)
+            with torch.cuda.device(ids.device):
+                if torch.cuda.is_current_stream_capturing():
+                    return eager_forward(*args, **kwargs)
+                # Preserve upstream SDPA's padded/unpadded backend choice.
+                unpadded = bool(mask.all())
+                stream = torch.cuda.current_stream(ids.device)
+                parameter = next(model.parameters())
+                key = (ids.device, ids.dtype, mask.dtype, parameter.dtype,
+                       parameter.data_ptr(), stream.cuda_stream, unpadded)
+                if cache and cache["key"] != key:
+                    invalidate()
+                if not cache:
+                    if (any(p.device != ids.device for p in model.parameters())
+                            or any(getattr(module, "_hf_hook", None)
+                                   or getattr(module, "_diffusers_hook", None)
+                                   for module in model.modules())):
+                        return eager_forward(*args, **kwargs)
+                    try:
+                        cache.update(capture(ids, mask, unpadded, stream, key))
+                    except RuntimeError as exc:
+                        stats["failures"].append(str(exc))
+                        log.warning("Qwen3 encoder CUDA Graph unavailable; using eager: %s", exc)
+                    if not cache:
+                        return eager_forward(*args, **kwargs)
+                    log.debug("[qwen3] CUDA Graph captured for 512-token encoding")
+                cache["ids"].copy_(ids)
+                cache["mask"].copy_(mask)
+                cache["graph"].replay()
+                stats["replays"] += 1
+                output = cache["output"]
+                memo = {}
+                return type(output)(**{name: clone_value(value, memo)
+                                       for name, value in output.items()})
+
+    model.forward = forward
+
+
+
+def _attach_embedding_forward(model):
+    """FLUX requests hidden states only; keep the tied vocabulary module intact."""
+    from functools import wraps
+    original = model.forward
+
+    @wraps(original)
+    def forward(*args, **kwargs):
+        if (kwargs.get('output_hidden_states') is True
+                and kwargs.get('use_cache') is False
+                and 'labels' not in kwargs and 'logits_to_keep' not in kwargs):
+            return model.model(*args, **kwargs)
+        return original(*args, **kwargs)
+
+    model.forward = forward
+
+
+
+def load_fp8_text_encoder(
+    repo_id: str,
+    *,
+    cache_dir: str | Path | None,
+    local_files_only: bool,
+    dtype: torch.dtype,
+    out_layers: tuple[int, ...] = (9, 18, 27),
+) -> torch.nn.Module:
+    """Load the official Qwen3 FP8 checkpoint, truncated to the layers FLUX.2 reads.
+
+    On Ada, or without cuTile, dequantize the FP8 linears once at load.
+    """
+    use_cutile = _use_cutile_text_encoder()
+    # Install the local bundle even for fallback loading: the checkpoint
+    # must not trigger an automatic download of another kernel backend.
+    patch_transformers_fp8_kernel()
+    from transformers import Qwen3ForCausalLM
+
+    model = Qwen3ForCausalLM.from_pretrained(
+        repo_id,
+        torch_dtype=dtype,
+        cache_dir=cache_dir,
+        local_files_only=local_files_only,
+    )
+    truncate_text_encoder(model, out_layers)
+    from transformers.integrations.finegrained_fp8 import FP8Linear
+
+    for module in model.modules():
+        if isinstance(module, FP8Linear):
+            module._deepgemm_disabled = True
+    del module
+    if not use_cutile:
+        _dequantize_fp8_linears(model, dtype)
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+    model._fp8_text_encoder_backend = "cuTile" if use_cutile else str(dtype) + " (dequantized at load)"
+    _attach_embedding_forward(model)
+    model.eval()
+    _attach_encoder_graph(model)
+    return model
+
+
+def _dequantize_fp8_linears(model: torch.nn.Module, dtype: torch.dtype) -> None:
+    """Replace every FP8Linear by a plain nn.Linear holding `dtype` weights."""
+    if getattr(model, "hf_quantizer", None) is None:
+        return
+    from transformers.integrations.finegrained_fp8 import FP8Linear
+
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    # Keep names rather than modules so replaced FP8 weights can be freed
+    # during conversion instead of alongside the complete BF16 encoder.
+    names = [name for name, module in model.named_modules()
+             if isinstance(module, FP8Linear) and module.weight.element_size() == 1]
+    for name in names:
+        module = model.get_submodule(name)
+        weight = _dequant_fp8_weight(
+            module.weight.to(device),
+            module.weight_scale_inv.to(device),
+            block_size=tuple(module.block_size or module.weight.shape),
+            dtype=dtype,
+        ).to(module.weight.device)
+        linear = torch.nn.Linear(
+            module.in_features, module.out_features,
+            bias=module.bias is not None, device="meta", dtype=dtype,
+        )
+        linear.weight = torch.nn.Parameter(weight, requires_grad=False)
+        if module.bias is not None:
+            linear.bias = torch.nn.Parameter(
+                module.bias.to(dtype), requires_grad=False)
+        model.set_submodule(name, linear)
+
+    hf_quantizer = getattr(model, "hf_quantizer", None)
+    if hf_quantizer is not None:
+        hf_quantizer.remove_quantization_config(model)
 
 
 @register_opt("fp8")

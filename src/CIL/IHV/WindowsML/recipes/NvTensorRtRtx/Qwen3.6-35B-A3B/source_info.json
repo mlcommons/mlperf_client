@@ -1,0 +1,60 @@
+{
+  "model": "Qwen3.6-35B-A3B",
+  "execution_provider": "NvTensorRtRtx",
+  "recipe": "RECIPE.md",
+  "generator": "build.py",
+  "input_contract": "sources.json",
+  "model_layout": "model.json",
+  "source_model": "Qwen/Qwen3.6-35B-A3B",
+  "source_revision": "995ad96eacd98c81ed38be0c5b274b04031597b0",
+  "source_shards": 26,
+  "build_environment": {
+    "platform": "Windows x64",
+    "python": "3.12",
+    "onnx": "1.21.0",
+    "onnxruntime": "1.30.0",
+    "onnxruntime_genai": "0.17.1",
+    "torch": "2.14.0",
+    "parameter_generation_device": "CPU"
+  },
+  "decoder_customization": "customize.py",
+  "vision_customization": "vision.py",
+  "runtime_generation": "runtime.py",
+  "vision_source": {
+    "host": "Hugging Face",
+    "repository": "amd/Qwen3.6-35B-A3B_gpuep_1.0_gpu_128",
+    "revision": "061f05d3b6bd2350b274e11c3bc7975251732269"
+  },
+  "dense_quantization": {
+    "method": "Default ORT symmetric RTN",
+    "format": "INT4 QDQ",
+    "source_precision": "FP16",
+    "projections": 331,
+    "block_size": 32,
+    "axis": 0
+  },
+  "expert_quantization": {
+    "layers": 40,
+    "experts_per_layer": 256,
+    "packed_tensors": 80,
+    "matrices": 20480,
+    "bits": 4,
+    "block_size": 128,
+    "arithmetic": "BF16",
+    "scale": "max(max(abs(x))/8, 1e-8)",
+    "rounding": "nearest even",
+    "clipping": [-8, 7],
+    "stored_scale_precision": "FP16",
+    "packing": "Interleaved gate/up rows; codes offset by 8; adjacent input-channel nibbles."
+  },
+  "genai_chunking": "GenAI chunking was used.",
+  "genai_chunk_size": 4096,
+  "output_files": [
+    "model.onnx",
+    "embedding.onnx",
+    "vision.onnx",
+    "model.onnx.data.zip",
+    "vision.onnx.data.zip",
+    "tokenizer.zip"
+  ]
+}

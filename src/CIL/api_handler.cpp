@@ -3,12 +3,14 @@
 #include <cassert>
 #include <chrono>
 #include <cstdio>
+#include <cstring>
 #include <iomanip>
 #include <iostream>
 #include <map>
 #include <random>
 #include <span>
 #include <sstream>
+#include <string_view>
 #include <thread>
 
 #include "dylib.hpp"
@@ -134,10 +136,10 @@ API_Handler::API_Handler(const std::string& library_path, Logger logger,
           library_
               ->get_function<std::remove_pointer_t<API_IHV_GetAPIVersion_func>>(
                   "API_IHV_GetAPIVersion");
-      if (const unsigned reported_version = get_api_version_();
-          reported_version != API_IHV_VERSION) {
+      ihv_api_version_ = get_api_version_();
+      if (ihv_api_version_ != API_IHV_VERSION) {
         logger_(LogLevel::kWarning,
-                "API version mismatch ( " + std::to_string(reported_version) +
+                "API version mismatch ( " + std::to_string(ihv_api_version_) +
                     " != " + std::to_string(API_IHV_VERSION) + " )");
       }
     } else {
@@ -163,6 +165,11 @@ API_Handler::API_Handler(const std::string& library_path, Logger logger,
     release_ =
         library_->get_function<std::remove_pointer_t<API_IHV_Release_func>>(
             "API_IHV_Release");
+    if (library_->has_symbol("API_IHV_QueryDeviceSupport")) {
+      query_device_support_ = library_->get_function<
+          std::remove_pointer_t<API_IHV_QueryDeviceSupport_func>>(
+          "API_IHV_QueryDeviceSupport");
+    }
   } catch (std::exception& ex) {
     library_.reset();  // in case it was loaded
     logger(LogLevel::kFatal, ex.what());
@@ -342,6 +349,8 @@ bool API_Handler::Setup(const std::string& ep_name,
       return false;
     }
     device_type_out = response.value("device_type", "Unknown");
+    image_format_ =
+        response.value("image_format", unsigned{API_IHV_IMAGE_FORMAT_RGB8});
     return true;
   }
 #endif
@@ -370,6 +379,7 @@ bool API_Handler::Setup(const std::string& ep_name,
     }
 
     device_type_out = ihv_struct_->device_type;
+    if (ihv_api_version_ >= 260923) image_format_ = ihv_struct_->image_format;
 
     return true;
   } catch (...) {
@@ -439,6 +449,82 @@ bool API_Handler::EnumerateDevices(API_Handler::DeviceListPtr& device_list) {
   }
 }
 
+std::optional<API_Handler::DeviceList> API_Handler::QueryDeviceSupport(
+    const DeviceList& devices) {
+  if (!IsLoaded()) return std::nullopt;
+
+#if IHV_SUBPROCESS
+  if (use_subprocess_) {
+    nlohmann::json list = nlohmann::json::array();
+    for (const auto& d : devices)
+      list.push_back({{"device_id", d.device_id}, {"device_name", d.device_name}});
+    auto response = subprocess_server_->SendMessage(
+        IPC::MessageType::kQueryDeviceSupport, {{"devices", list}},
+        kIPCTimeoutLong);
+    if (!response.value("success", false)) {
+      logger_(LogLevel::kWarning,
+              "IHV device support query failed in the subprocess (" +
+                  response.value("error", std::string("no response")) +
+                  "); treating all devices as supported");
+      return std::nullopt;
+    }
+    if (!response.value("available", false)) return std::nullopt;
+    DeviceList result;
+    for (const auto& r : response.value("results", nlohmann::json::array())) {
+      auto& device = result.emplace_back();
+      device.device_id = r.value("device_id", 0);
+      device.device_name = r.value("device_name", "");
+      device.supported = r.value("supported", true);
+      device.reason = r.value("reason", "");
+      device.details = r.value("details", nlohmann::json::object());
+    }
+    return result;
+  }
+#endif
+
+  if (!query_device_support_) return std::nullopt;
+
+  std::vector<API_IHV_DeviceSupport_t> results(devices.size());
+  for (size_t i = 0; i < devices.size(); ++i) {
+    auto& r = results[i];
+    std::memset(&r, 0, sizeof(r));
+    r.device_id = devices[i].device_id;
+    devices[i].device_name.copy(r.device_name, sizeof(r.device_name) - 1);
+    r.supported = 1;
+    std::string_view("{}").copy(r.details_json, sizeof(r.details_json) - 1);
+  }
+  API_IHV_DeviceSupportQuery_t api = {this, &Log, ihv_struct_, results.size(),
+                                      results.data()};
+  try {
+    if (query_device_support_(&api) != API_IHV_RETURN_SUCCESS) {
+      logger_(LogLevel::kWarning,
+              "IHV device support query failed; treating all devices as "
+              "supported");
+      return std::nullopt;
+    }
+  } catch (...) {
+    logger_(LogLevel::kWarning,
+            "IHV device support query threw; treating all devices as "
+            "supported");
+    return std::nullopt;
+  }
+
+  DeviceList result;
+  for (size_t i = 0; i < results.size(); ++i) {
+    auto& r = results[i];
+    r.reason[sizeof(r.reason) - 1] = '\0';
+    r.details_json[sizeof(r.details_json) - 1] = '\0';
+    auto details = nlohmann::json::parse(r.details_json, nullptr, false);
+    auto& device = result.emplace_back();
+    device.device_id = devices[i].device_id;
+    device.device_name = devices[i].device_name;
+    device.supported = r.supported != 0;
+    device.reason = r.reason;
+    if (details.is_object()) device.details = std::move(details);
+  }
+  return result;
+}
+
 bool API_Handler::Init(const std::string& model_config,
                        std::optional<API_IHV_DeviceID_t> device_id) {
   if (!IsLoaded()) {
@@ -471,6 +557,28 @@ bool API_Handler::Init(const std::string& model_config,
   }
 }
 
+#if IHV_SUBPROCESS
+namespace {
+nlohmann::json SerializeImages(const API_IHV_IO_Data_t& io_data) {
+  auto images = nlohmann::json::array();
+  for (unsigned i = 0; i < io_data.image_count; ++i) {
+    const auto& image = io_data.images[i];
+    images.push_back({{"width", image.width},
+                      {"height", image.height},
+                      {"channels", image.channels},
+                      {"token_offset", image.token_offset},
+                      {"token_count", image.token_count},
+                      {"clip_index", image.clip_index},
+                      {"frame_index", image.frame_index},
+                      {"timestamp_sec", image.timestamp_sec},
+                      {"data", std::vector<uint8_t>(
+                                   image.data, image.data + image.data_size)}});
+  }
+  return images;
+}
+}  // namespace
+#endif
+
 bool API_Handler::Infer(API_IHV_IO_Data_t& io_data) {
   if (!IsLoaded()) {
     logger_(LogLevel::kFatal, "IHV library is not loaded.");
@@ -500,23 +608,26 @@ bool API_Handler::Infer(API_IHV_IO_Data_t& io_data) {
         adapter_payload["input"] = adapter_input;
       }
 
+      if (io_data.images && io_data.image_count > 0) {
+        adapter_payload["images"] = SerializeImages(io_data);
+      }
+      if (io_data.prompt && io_data.prompt_size > 0) {
+        adapter_payload["rendered_prompt"] =
+            std::string(io_data.prompt, io_data.prompt_size);
+      }
+
       callback_adapter_data_ = nlohmann::json();
       auto adapter_response = subprocess_server_->SendInferCommand(
           adapter_payload, nullptr, nullptr);
+      const int64_t parsed_ns = IPC::NowNs();
       if (!subprocess_server_->HandleResponse(adapter_response, "inference")) {
         return false;
       }
       if (adapter_response.contains("adapter_data")) {
         callback_adapter_data_ = adapter_response["adapter_data"];
       }
-      if (adapter_response.contains("output_bytes")) {
-        subprocess_server_->infer_output_bytes_ =
-            adapter_response["output_bytes"].get<std::vector<uint8_t>>();
-        io_data.output = subprocess_server_->infer_output_bytes_.data();
-        io_data.output_size = static_cast<unsigned>(
-            subprocess_server_->infer_output_bytes_.size());
-      }
-      return true;
+      return !is_image || subprocess_server_->TakeImageOutput(
+                              adapter_response, io_data, parsed_ns);
     }
 
     nlohmann::json payload;
@@ -533,6 +644,14 @@ bool API_Handler::Infer(API_IHV_IO_Data_t& io_data) {
       }
       payload = {{"callback_type", static_cast<int>(io_data.callback.type)},
                  {"input", input_tokens}};
+    }
+
+    if (io_data.images && io_data.image_count > 0) {
+      payload["images"] = SerializeImages(io_data);
+    }
+    if (io_data.prompt && io_data.prompt_size > 0) {
+      payload["rendered_prompt"] =
+          std::string(io_data.prompt, io_data.prompt_size);
     }
 
     Server::TokenCallback token_callback = nullptr;
@@ -565,18 +684,13 @@ bool API_Handler::Infer(API_IHV_IO_Data_t& io_data) {
 
     auto response = subprocess_server_->SendInferCommand(
         payload, token_callback, image_step_callback);
+    const int64_t parsed_ns = IPC::NowNs();
     if (!subprocess_server_->HandleResponse(response, "inference")) {
       return false;
     }
 
     if (is_image) {
-      if (response.contains("output_bytes")) {
-        subprocess_server_->infer_output_bytes_ =
-            response["output_bytes"].get<std::vector<uint8_t>>();
-        io_data.output = subprocess_server_->infer_output_bytes_.data();
-        io_data.output_size = static_cast<unsigned>(
-            subprocess_server_->infer_output_bytes_.size());
-      }
+      return subprocess_server_->TakeImageOutput(response, io_data, parsed_ns);
     } else {
       if (response.contains("output")) {
         subprocess_server_->infer_output_buffer_ =
@@ -766,6 +880,72 @@ std::string API_Handler::CanBeLoaded(const std::string& library_path
   return ss.str();
 }
 
+API_Handler::Logger API_Handler::CollectingLogger(std::stringstream& ss,
+                                                  std::stringstream& ss_err) {
+  return [&ss, &ss_err](LogLevel level, const std::string& message) {
+    using enum LogLevel;
+    switch (level) {
+      case kInfo:
+        ss << "INFO: " << message << std::endl;
+        break;
+      case kWarning:
+        ss << "WARNING: " << message << std::endl;
+        break;
+      case kDebug:
+        break;
+      case kError:
+        ss_err << "ERROR: " << message << std::endl;
+        break;
+      case kFatal:
+        ss_err << "FATAL: " << message << std::endl;
+        break;
+    }
+  };
+}
+
+std::optional<API_Handler::DeviceList> API_Handler::QueryDeviceSupport(
+    const std::string& library_path, const std::string& ep_name,
+    const std::string& scenario_name, const nlohmann::json& ep_settings,
+    std::string& error, std::string& log
+#if IHV_SUBPROCESS
+    ,
+    std::optional<bool> use_subprocess
+#endif
+) {
+  std::stringstream ss;
+  std::stringstream ss_err;
+  Logger logger = CollectingLogger(ss, ss_err);
+  auto finish = [&](std::optional<DeviceList> result) {
+    log = ss.str();
+    error = ss_err.str();
+    return result;
+  };
+
+  auto api_handler = std::make_unique<API_Handler>(library_path, logger, false
+#if IHV_SUBPROCESS
+                                                   ,
+                                                   use_subprocess
+#endif
+  );
+  auto deps_dir = fs::absolute(fs::path(library_path).parent_path()).string();
+  if (std::string device_type_out;
+      !api_handler->Setup(ep_name, scenario_name, "", "", deps_dir, ep_settings,
+                          device_type_out) ||
+      !api_handler->QueryDeviceSupport(DeviceList{}).has_value()) {
+    return finish(std::nullopt);
+  }
+
+  DeviceListPtr device_list = nullptr;
+  if (!api_handler->EnumerateDevices(device_list)) return finish(std::nullopt);
+  DeviceList devices;
+  for (size_t i = 0; i < device_list->count; ++i) {
+    auto& device = devices.emplace_back();
+    device.device_id = device_list->device_info_data[i].device_id;
+    device.device_name = device_list->device_info_data[i].device_name;
+  }
+  return finish(api_handler->QueryDeviceSupport(devices));
+}
+
 API_Handler::DeviceList API_Handler::EnumerateDevices(
     const std::string& library_path, const std::string& ep_name,
     const std::string& scenario_name, const nlohmann::json& ep_settings,
@@ -777,29 +957,7 @@ API_Handler::DeviceList API_Handler::EnumerateDevices(
 ) {
   std::stringstream ss;
   std::stringstream ss_err;
-
-  Logger logger = [&ss, &ss_err](LogLevel level, std::string message) {
-    using enum LogLevel;
-
-    switch (level) {
-      case kInfo:
-        ss << "INFO: ";
-        ss << message << std::endl;
-        break;
-      case kWarning:
-        ss << "WARNING: ";
-        ss << message << std::endl;
-        break;
-      case kError:
-        ss_err << "ERROR: ";
-        ss_err << message << std::endl;
-        break;
-      case kFatal:
-        ss_err << "FATAL: ";
-        ss_err << message << std::endl;
-        break;
-    }
-  };
+  Logger logger = CollectingLogger(ss, ss_err);
 
   auto api_handler = std::make_unique<API_Handler>(library_path, logger, false
 #if IHV_SUBPROCESS
@@ -835,6 +993,10 @@ API_Handler::DeviceList API_Handler::EnumerateDevices(
     }
     DeviceInfo device_info = {device_id, device_name};
     devices.emplace_back(device_info);
+  }
+
+  if (auto support = api_handler->QueryDeviceSupport(devices); support) {
+    devices = std::move(*support);
   }
 
   log = ss.str();

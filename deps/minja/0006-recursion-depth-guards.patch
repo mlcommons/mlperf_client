@@ -1,0 +1,456 @@
+diff --git a/include/minja/minja.hpp b/include/minja/minja.hpp
+index 9352aa6..b547f47 100644
+--- a/include/minja/minja.hpp
++++ b/include/minja/minja.hpp
+@@ -55,7 +55,7 @@ inline std::string normalize_newlines(const std::string & s) {
+ }
+ 
+ /* Values that behave roughly like in Python. */
+-class Value {
++class Value {
+ public:
+   using CallableType = std::function<Value(const std::shared_ptr<Context> &, ArgumentsValue &)>;
+   using FilterType = std::function<Value(const std::shared_ptr<Context> &, ArgumentsValue &)>;
+@@ -158,14 +158,14 @@ public:
+   Value(const json & v) {
+     if (v.is_object()) {
+       auto object = std::make_shared<ObjectType>();
+-      object->reserve(v.size());
++      object->reserve(v.size());
+       for (auto it = v.begin(); it != v.end(); ++it) {
+-        object->emplace_back(it.key(), Value(it.value()));
++        object->emplace_back(it.key(), Value(it.value()));
+       }
+       object_ = std::move(object);
+     } else if (v.is_array()) {
+       auto array = std::make_shared<ArrayType>();
+-      array->reserve(v.size());
++      array->reserve(v.size());
+       for (const auto& item : v) {
+         array->push_back(Value(item));
+       }
+@@ -612,7 +612,7 @@ static std::string error_location_suffix(const std::string & source, size_t pos)
+   return out.str();
+ }
+ 
+-class Context {
++class Context {
+   protected:
+     Value values_;
+     std::shared_ptr<Context> parent_;
+@@ -1047,6 +1047,21 @@ public:
+   }
+ };
+ 
++struct MacroDepthGuard {
++    static constexpr size_t kMaxDepth = 16;
++    static size_t & depth() {
++        static thread_local size_t value = 0;
++        return value;
++    }
++    MacroDepthGuard() {
++        if (++depth() > kMaxDepth) {
++            --depth();
++            throw std::runtime_error("Template rendering exceeded maximum macro nesting depth");
++        }
++    }
++    ~MacroDepthGuard() { --depth(); }
++};
++
+ class MacroNode : public TemplateNode {
+     std::shared_ptr<VariableExpr> name;
+     Expression::Parameters params;
+@@ -1062,17 +1077,18 @@ public:
+           }
+         }
+     }
+-    void do_render(std::ostringstream &, const std::shared_ptr<Context> & context) const override {
++    void do_render(std::ostringstream &, const std::shared_ptr<Context> & context) const override {
+         if (!name) throw std::runtime_error("MacroNode.name is null");
+         if (!body) throw std::runtime_error("MacroNode.body is null");
+-
+-        auto callable = Value::callable([weak_context = std::weak_ptr<Context>(context),
+-                                         name = name, params = params, body = body,
+-                                         named_param_positions = named_param_positions]
+-                                        (const std::shared_ptr<Context> & call_context, ArgumentsValue & args) {
+-            auto context_locked = weak_context.lock();
+-            if (!context_locked) throw std::runtime_error("Macro context no longer valid");
+-            auto execution_context = Context::make(Value::object(), context_locked);
++
++        auto callable = Value::callable([weak_context = std::weak_ptr<Context>(context),
++                                         name = name, params = params, body = body,
++                                         named_param_positions = named_param_positions]
++                                        (const std::shared_ptr<Context> & call_context, ArgumentsValue & args) {
++            MacroDepthGuard depth_guard;
++            auto context_locked = weak_context.lock();
++            if (!context_locked) throw std::runtime_error("Macro context no longer valid");
++            auto execution_context = Context::make(Value::object(), context_locked);
+ 
+             if (call_context->contains("caller")) {
+                 execution_context->set("caller", call_context->get("caller"));
+@@ -1083,7 +1099,7 @@ public:
+                 auto & arg = args.args[i];
+                 if (i >= params.size()) throw std::runtime_error("Too many positional arguments for macro " + name->get_name());
+                 param_set[i] = true;
+-                const auto & param_name = params[i].first;
++                const auto & param_name = params[i].first;
+                 execution_context->set(param_name, arg);
+             }
+             for (auto & [arg_name, value] : args.kwargs) {
+@@ -1102,7 +1118,7 @@ public:
+             }
+             return body->render(execution_context);
+         });
+-        context->set(name->get_name(), callable);
++        context->set(name->get_name(), callable);
+     }
+ };
+ 
+@@ -1259,9 +1275,9 @@ public:
+           }
+           int64_t start = slice->start ? wrap(slice->start->evaluate(context).get<int64_t>()) : (step < 0 ? len - 1 : 0);
+           int64_t end = slice->end ? wrap(slice->end->evaluate(context).get<int64_t>()) : (step < 0 ? -1 : len);
+-          const int64_t n = static_cast<int64_t>(len);
+-          start = std::clamp(start, step > 0 ? (int64_t)0 : (int64_t)-1, step > 0 ? n : n - 1);
+-          end   = std::clamp(end,   step > 0 ? (int64_t)0 : (int64_t)-1, step > 0 ? n : n - 1);
++          const int64_t n = static_cast<int64_t>(len);
++          start = std::clamp(start, step > 0 ? (int64_t)0 : (int64_t)-1, step > 0 ? n : n - 1);
++          end   = std::clamp(end,   step > 0 ? (int64_t)0 : (int64_t)-1, step > 0 ? n : n - 1);
+           if (target_value.is_string()) {
+             std::string s = target_value.get<std::string>();
+ 
+@@ -1328,7 +1344,7 @@ static bool in(const Value & value, const Value & container) {
+ 
+ class BinaryOpExpr : public Expression {
+ public:
+-    enum class Op { StrConcat, Add, Sub, Mul, MulMul, Div, DivDiv, Mod, Eq, Ne, Lt, Gt, Le, Ge, And, Or, In, NotIn, Is, IsNot, SameAs, SameAsNot };
++    enum class Op { StrConcat, Add, Sub, Mul, MulMul, Div, DivDiv, Mod, Eq, Ne, Lt, Gt, Le, Ge, And, Or, In, NotIn, Is, IsNot, SameAs, SameAsNot };
+ private:
+     std::shared_ptr<Expression> left;
+     std::shared_ptr<Expression> right;
+@@ -1342,15 +1358,15 @@ public:
+         auto l = left->evaluate(context);
+ 
+         auto do_eval = [&](const Value & l) -> Value {
+-          if (op == Op::Is || op == Op::IsNot || op == Op::SameAs || op == Op::SameAsNot) {
++          if (op == Op::Is || op == Op::IsNot || op == Op::SameAs || op == Op::SameAsNot) {
+             auto t = dynamic_cast<VariableExpr*>(right.get());
+             if (!t) throw std::runtime_error("Right side of 'is' operator must be a variable");
+ 
+             auto eval = [&]() {
+               const auto & name = t->get_name();
+-              if ((op == Op::SameAs || op == Op::SameAsNot) &&
+-                  name != "none" && name != "true" && name != "false")
+-                throw std::runtime_error("'sameas' expects one of: true, false, none");
++              if ((op == Op::SameAs || op == Op::SameAsNot) &&
++                  name != "none" && name != "true" && name != "false")
++                throw std::runtime_error("'sameas' expects one of: true, false, none");
+               if (name == "none") return l.is_null();
+               if (name == "boolean") return l.is_boolean();
+               if (name == "integer") return l.is_number_integer();
+@@ -1361,13 +1377,13 @@ public:
+               if (name == "iterable") return l.is_iterable();
+               if (name == "sequence") return l.is_array();
+               if (name == "defined") return !l.is_null();
+-              if (name == "undefined") return l.is_null();
+-              if (name == "true") return l.is_boolean() && l.get<bool>();
+-              if (name == "false") return l.is_boolean() && !l.get<bool>();
++              if (name == "undefined") return l.is_null();
++              if (name == "true") return l.is_boolean() && l.get<bool>();
++              if (name == "false") return l.is_boolean() && !l.get<bool>();
+               throw std::runtime_error("Unknown type for 'is' operator: " + name);
+             };
+             auto value = eval();
+-            return Value(op == Op::Is || op == Op::SameAs ? value : !value);
++            return Value(op == Op::Is || op == Op::SameAs ? value : !value);
+           }
+ 
+           if (op == Op::And) {
+@@ -1401,7 +1417,7 @@ public:
+           throw std::runtime_error("Unknown binary operator");
+         };
+ 
+-        if (l.is_callable() && op != Op::SameAs && op != Op::SameAsNot) {
++        if (l.is_callable() && op != Op::SameAs && op != Op::SameAsNot) {
+           return Value::callable([l, do_eval](const std::shared_ptr<Context> & context, ArgumentsValue & args) {
+             auto ll = l.call(context, args);
+             return do_eval(ll); //args[0].second);
+@@ -1656,11 +1672,11 @@ public:
+         if (!expr) throw std::runtime_error("CallNode.expr is null");
+         if (!body) throw std::runtime_error("CallNode.body is null");
+         
+-        auto caller = Value::callable([weak_context = std::weak_ptr<Context>(context), body=body]
+-                                      (const std::shared_ptr<Context> &, ArgumentsValue &) -> Value {
+-            auto context_locked = weak_context.lock();
+-            if (!context_locked) throw std::runtime_error("Caller context no longer valid");
+-            return Value(body->render(context_locked));
++        auto caller = Value::callable([weak_context = std::weak_ptr<Context>(context), body=body]
++                                      (const std::shared_ptr<Context> &, ArgumentsValue &) -> Value {
++            auto context_locked = weak_context.lock();
++            if (!context_locked) throw std::runtime_error("Caller context no longer valid");
++            return Value(body->render(context_locked));
+         });
+         
+         context->set("caller", caller);
+@@ -1720,18 +1736,18 @@ class Parser {
+ private:
+     using CharIterator = std::string::const_iterator;
+ 
+-    static constexpr size_t MAX_PARSE_DEPTH = 100;
+-    size_t parse_depth_ = 0;
+-
+-    struct DepthGuard {
+-      size_t& depth;
+-      DepthGuard(size_t& d, size_t max) : depth(d) {
+-        if (++depth > max)
+-          throw std::runtime_error("Template parsing exceeded maximum nesting depth");
+-      }
+-      ~DepthGuard() { --depth; }
+-    };
+-
++    static constexpr size_t MAX_PARSE_DEPTH = 100;
++    mutable size_t parse_depth_ = 0;
++
++    struct DepthGuard {
++      size_t& depth;
++      DepthGuard(size_t& d, size_t max) : depth(d) {
++        if (++depth > max)
++          throw std::runtime_error("Template parsing exceeded maximum nesting depth");
++      }
++      ~DepthGuard() { --depth; }
++    };
++
+     std::shared_ptr<std::string> template_str;
+     CharIterator start, end, it;
+     Options options;
+@@ -1836,27 +1852,27 @@ private:
+       if (it == end) return nullptr;
+       if (*it == '"' || *it == '\'') {
+         auto str = parseString();
+-        if (str) {
+-          // Python / Jinja2 implicit concatenation of adjacent string
+-          // literals: "foo" "bar" parses as the single string "foobar".
+-          std::string value = *str;
+-          while (true) {
+-            auto before = it;
+-            consumeSpaces();
+-            if (it == end ||
+-                (*it != '"' && *it != '\'')) {
+-              it = before;
+-              break;
+-            }
+-            auto next = parseString();
+-            if (!next) {
+-              it = before;
+-              break;
+-            }
+-            value += *next;
+-          }
+-          return std::make_shared<Value>(value);
+-        }
++        if (str) {
++          // Python / Jinja2 implicit concatenation of adjacent string
++          // literals: "foo" "bar" parses as the single string "foobar".
++          std::string value = *str;
++          while (true) {
++            auto before = it;
++            consumeSpaces();
++            if (it == end ||
++                (*it != '"' && *it != '\'')) {
++              it = before;
++              break;
++            }
++            auto next = parseString();
++            if (!next) {
++              it = before;
++              break;
++            }
++            value += *next;
++          }
++          return std::make_shared<Value>(value);
++        }
+       }
+       static std::regex prim_tok(R"(true\b|True\b|false\b|False\b|None\b)");
+       auto token = consumeToken(prim_tok);
+@@ -1932,7 +1948,7 @@ private:
+     }
+ 
+     std::shared_ptr<Expression> parseExpression(bool allow_if_expr = true) {
+-        DepthGuard guard(parse_depth_, MAX_PARSE_DEPTH);
++        DepthGuard guard(parse_depth_, MAX_PARSE_DEPTH);
+         auto left = parseLogicalOr();
+         if (it == end) return left;
+ 
+@@ -1980,6 +1996,7 @@ private:
+     }
+ 
+     std::shared_ptr<Expression> parseLogicalNot() {
++        DepthGuard guard(parse_depth_, MAX_PARSE_DEPTH);
+         static std::regex not_tok(R"(not\b)");
+         auto location = get_location();
+ 
+@@ -2020,22 +2037,22 @@ private:
+               auto identifier = parseIdentifier();
+               if (!identifier) throw std::runtime_error("Expected identifier after 'is' keyword");
+ 
+-              auto test = dynamic_cast<VariableExpr*>(identifier.get());
+-              if (test && test->get_name() == "sameas") {
+-                auto singleton = parseIdentifier();
+-                auto singleton_identifier = dynamic_cast<VariableExpr*>(singleton.get());
+-                if (!singleton_identifier ||
+-                    (singleton_identifier->get_name() != "true" &&
+-                     singleton_identifier->get_name() != "false" &&
+-                     singleton_identifier->get_name() != "none"))
+-                  throw std::runtime_error("'sameas' expects one of: true, false, none");
+-
+-                return std::make_shared<BinaryOpExpr>(
+-                    left->location,
+-                    std::move(left), std::move(singleton),
+-                    negated ? BinaryOpExpr::Op::SameAsNot : BinaryOpExpr::Op::SameAs);
+-              }
+-
++              auto test = dynamic_cast<VariableExpr*>(identifier.get());
++              if (test && test->get_name() == "sameas") {
++                auto singleton = parseIdentifier();
++                auto singleton_identifier = dynamic_cast<VariableExpr*>(singleton.get());
++                if (!singleton_identifier ||
++                    (singleton_identifier->get_name() != "true" &&
++                     singleton_identifier->get_name() != "false" &&
++                     singleton_identifier->get_name() != "none"))
++                  throw std::runtime_error("'sameas' expects one of: true, false, none");
++
++                return std::make_shared<BinaryOpExpr>(
++                    left->location,
++                    std::move(left), std::move(singleton),
++                    negated ? BinaryOpExpr::Op::SameAsNot : BinaryOpExpr::Op::SameAs);
++              }
++
+               return std::make_shared<BinaryOpExpr>(
+                   left->location,
+                   std::move(left), std::move(identifier),
+@@ -2176,6 +2193,7 @@ private:
+     }
+ 
+     std::shared_ptr<Expression> parseMathMulDiv() {
++        DepthGuard guard(parse_depth_, MAX_PARSE_DEPTH);
+         auto left = parseMathUnaryPlusMinus();
+         if (!left) throw std::runtime_error("Expected left side of 'math mul/div' expression");
+ 
+@@ -2259,7 +2277,7 @@ private:
+ 
+       auto value = parseValue();
+ 
+-      while (it != end && consumeSpaces() && peekSymbols({ "[", ".", "(" })) {
++      while (it != end && consumeSpaces() && peekSymbols({ "[", ".", "(" })) {
+         if (!consumeToken("[").empty()) {
+           std::shared_ptr<Expression> index;
+           auto slice_loc = get_location();
+@@ -2304,9 +2322,9 @@ private:
+               auto key = std::make_shared<LiteralExpr>(identifier->location, Value(identifier->get_name()));
+               value = std::make_shared<SubscriptExpr>(identifier->location, std::move(value), std::move(key));
+             }
+-        } else if (peekSymbols({ "(" })) {
+-          auto callParams = parseCallArgs();
+-          value = std::make_shared<CallExpr>(get_location(), std::move(value), std::move(callParams));
++        } else if (peekSymbols({ "(" })) {
++          auto callParams = parseCallArgs();
++          value = std::make_shared<CallExpr>(get_location(), std::move(value), std::move(callParams));
+         }
+         consumeSpaces();
+       }
+@@ -2611,6 +2629,7 @@ private:
+           TemplateTokenIterator & it,
+           const TemplateTokenIterator & end,
+           bool fully = false) const {
++        DepthGuard guard(parse_depth_, MAX_PARSE_DEPTH);
+         std::vector<std::shared_ptr<TemplateNode>> children;
+         while (it != end) {
+           const auto start = it;
+@@ -2790,7 +2809,7 @@ inline std::shared_ptr<Context> Context::builtins() {
+   globals.set("raise_exception", simple_function("raise_exception", { "message" }, [](const std::shared_ptr<Context> &, Value & args) -> Value {
+     throw std::runtime_error(args.at("message").get<std::string>());
+   }));
+-  globals.set("tojson", simple_function("tojson", { "value", "indent", "ensure_ascii" }, [](const std::shared_ptr<Context> &, Value & args) {
++  globals.set("tojson", simple_function("tojson", { "value", "indent", "ensure_ascii" }, [](const std::shared_ptr<Context> &, Value & args) {
+     return Value(args.at("value").dump(args.get<int64_t>("indent", -1), /* to_json= */ true));
+   }));
+   globals.set("items", simple_function("items", { "object" }, [](const std::shared_ptr<Context> &, Value & args) {
+@@ -2874,42 +2893,42 @@ inline std::shared_ptr<Context> Context::builtins() {
+     }
+     return res;
+   }));
+-  globals.set("sort", simple_function("sort", { "items", "reverse", "case_sensitive", "attribute" }, [](const std::shared_ptr<Context> &, Value & args) {
+-    auto & items = args.at("items");
+-    if (!items.is_array()) throw std::runtime_error("sort expects an array, got: " + items.dump());
+-    std::vector<Value> result;
+-    result.reserve(items.size());
+-    for (size_t i = 0; i < items.size(); ++i) {
+-      result.push_back(items.at(i));
+-    }
+-    auto attribute = args.get<std::string>("attribute", "");
+-    auto reverse = args.get<bool>("reverse", false);
+-    auto case_sensitive = args.get<bool>("case_sensitive", false);
+-    std::stable_sort(result.begin(), result.end(), [attribute, reverse, case_sensitive](const Value & left, const Value & right) {
+-      Value left_item = left;
+-      Value right_item = right;
+-      Value left_key = attribute.empty() ? left_item : left_item.get(attribute);
+-      Value right_key = attribute.empty() ? right_item : right_item.get(attribute);
+-      const auto left_missing = left_key.is_null();
+-      const auto right_missing = right_key.is_null();
+-      if (left_missing || right_missing) {
+-        if (left_missing && right_missing) return false;
+-        return reverse ? right_missing : left_missing;
+-      }
+-      if (!case_sensitive && left_key.is_string() && right_key.is_string()) {
+-        auto normalize = [](std::string value) {
+-          std::transform(value.begin(), value.end(), value.begin(), [](unsigned char c) {
+-            return static_cast<char>(std::tolower(c));
+-          });
+-          return value;
+-        };
+-        left_key = normalize(left_key.get<std::string>());
+-        right_key = normalize(right_key.get<std::string>());
+-      }
+-      return reverse ? right_key < left_key : left_key < right_key;
+-    });
+-    return Value::array(result);
+-  }));
++  globals.set("sort", simple_function("sort", { "items", "reverse", "case_sensitive", "attribute" }, [](const std::shared_ptr<Context> &, Value & args) {
++    auto & items = args.at("items");
++    if (!items.is_array()) throw std::runtime_error("sort expects an array, got: " + items.dump());
++    std::vector<Value> result;
++    result.reserve(items.size());
++    for (size_t i = 0; i < items.size(); ++i) {
++      result.push_back(items.at(i));
++    }
++    auto attribute = args.get<std::string>("attribute", "");
++    auto reverse = args.get<bool>("reverse", false);
++    auto case_sensitive = args.get<bool>("case_sensitive", false);
++    std::stable_sort(result.begin(), result.end(), [attribute, reverse, case_sensitive](const Value & left, const Value & right) {
++      Value left_item = left;
++      Value right_item = right;
++      Value left_key = attribute.empty() ? left_item : left_item.get(attribute);
++      Value right_key = attribute.empty() ? right_item : right_item.get(attribute);
++      const auto left_missing = left_key.is_null();
++      const auto right_missing = right_key.is_null();
++      if (left_missing || right_missing) {
++        if (left_missing && right_missing) return false;
++        return reverse ? right_missing : left_missing;
++      }
++      if (!case_sensitive && left_key.is_string() && right_key.is_string()) {
++        auto normalize = [](std::string value) {
++          std::transform(value.begin(), value.end(), value.begin(), [](unsigned char c) {
++            return static_cast<char>(std::tolower(c));
++          });
++          return value;
++        };
++        left_key = normalize(left_key.get<std::string>());
++        right_key = normalize(right_key.get<std::string>());
++      }
++      return reverse ? right_key < left_key : left_key < right_key;
++    });
++    return Value::array(result);
++  }));
+   globals.set("join", simple_function("join", { "items", "d" }, [](const std::shared_ptr<Context> &, Value & args) {
+     auto do_join = [](Value & items, const std::string & sep) {
+       if (!items.is_array()) throw std::runtime_error("object is not iterable: " + items.dump());

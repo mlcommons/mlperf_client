@@ -70,6 +70,7 @@ struct HistoryEntry {
   MainScores main_scores_;
 
   SystemInfoDetails system_info_;
+  QStringList optimizations_;
 };
 
 /**
@@ -88,6 +89,9 @@ struct EPInformationCard {
   QString mapped_name_;
   QString scenario_kind_;     // "LLM", "Agentic", or "Image gen"
   QStringList prompt_types_;  // input groups the config declares
+  QString unsupported_reason_;  // IHV reason when no device can run it
+  QStringList optimizations_;   // scenario Optimizations
+  QMap<QString, QStringList> prompt_group_tasks_;  // group -> tasks
 };
 
 /**
@@ -121,6 +125,8 @@ struct BenchmarkStatus {
   // download prompt or pressed Cancel)
   bool cancelled_ = false;
   bool size_info_collected_ = false;
+  // Failure that stopped the run before any benchmark started.
+  QString error_message_;
   QString logs_path_;
   QList<EPBenchmarkStatus> eps_benchmark_status_;
 

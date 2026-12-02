@@ -16,6 +16,10 @@ tools/accuracy/mmlu/output*/
 tools/accuracy/mmlu/mmlu_data/
 tools/accuracy/mmlu/*.log
 tools/accuracy/ifeval/*.log
+tools/accuracy/imagegen/geneval/data/*
+!tools/accuracy/imagegen/geneval/data/Dataset.md
+tools/accuracy/imagegen/geneval/output/
+tools/accuracy/imagegen/geneval/*.log
 .venv*/
 wmlp/
 Logs/

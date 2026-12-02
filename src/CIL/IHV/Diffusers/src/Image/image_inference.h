@@ -49,7 +49,7 @@ class ImageInference : public BaseInference {
   uint32_t steps_ = 4;
   float guidance_scale_ = 1.0f;
   int seed_ = -1;
-  uint32_t num_images_per_prompt_ = 4;
+  uint32_t num_images_per_prompt_ = 1;
   std::vector<int> seeds_;
 
   std::unique_ptr<PythonBridge> python_bridge_;

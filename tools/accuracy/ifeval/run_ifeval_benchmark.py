@@ -1,7 +1,7 @@
 """
 Run IFEval via MLPerf, then score with the vendored instruction_following_eval package.
 
-Chat templating is controlled by the PromptFormat config field (auto / raw / app); see README.md.
+Chat framing follows ``PromptFormat`` (auto/raw/app); ``auto`` applies the model tokenizer's own chat template.
 
 Resumable layouts (see IFEvalGroupBy in JSON config):
 
@@ -139,6 +139,8 @@ def group_dir_hash(sort_key: tuple) -> str:
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="IFEval benchmark via MLPerf (resumable per prompt)")
     p.add_argument("-c", "--config", required=True, help="JSON config (see README.md, Config Fields)")
+    p.add_argument("-t", "--type", type=str, default="ifeval", choices=["ifeval", "tinyifeval"],
+                   help="Type of the benchmark to run; dataset paths remain controlled by the config and arguments")
     p.add_argument(
         "--instruction-following-eval-dir",
         required=True,
@@ -483,6 +485,7 @@ def prepare_mlperf_jobs(
     tokenizer=None,
     system_prompt: str | None = None,
     enable_thinking: bool | None = None,
+    preserve_thinking: bool | None = None,
 ) -> list[tuple[str, bool]]:
     run_dir.mkdir(parents=True, exist_ok=True)
     template = config["InputConfigTemplate"]
@@ -504,7 +507,8 @@ def prepare_mlperf_jobs(
                 json.dump(
                     build_input_file(template, [ex.prompt], prompt_format=prompt_format,
                                      tokenizer=tokenizer, system_prompt=system_prompt,
-                                     enable_thinking=enable_thinking),
+                                     enable_thinking=enable_thinking,
+                                     preserve_thinking=preserve_thinking),
                     f,
                     ensure_ascii=False,
                     indent=2,
@@ -537,7 +541,8 @@ def prepare_mlperf_jobs(
                 json.dump(
                     build_input_file(template, prompts, prompt_format=prompt_format,
                                      tokenizer=tokenizer, system_prompt=system_prompt,
-                                     enable_thinking=enable_thinking),
+                                     enable_thinking=enable_thinking,
+                                     preserve_thinking=preserve_thinking),
                     f,
                     ensure_ascii=False,
                     indent=2,
@@ -579,7 +584,8 @@ def prepare_mlperf_jobs(
                 json.dump(
                     build_input_file(template, prompts, prompt_format=prompt_format,
                                      tokenizer=tokenizer, system_prompt=system_prompt,
-                                     enable_thinking=enable_thinking),
+                                     enable_thinking=enable_thinking,
+                                     preserve_thinking=preserve_thinking),
                     f,
                     ensure_ascii=False,
                     indent=2,
@@ -821,6 +827,9 @@ def main() -> None:
     enable_thinking = config.get("EnableThinking", False)
     if enable_thinking is not None:
         logger.info(f"EnableThinking={enable_thinking} (forwarded to chat template if supported)")
+    preserve_thinking = config.get("PreserveThinking")
+    if preserve_thinking is not None:
+        logger.info(f"PreserveThinking={preserve_thinking} (forwarded to chat template if supported)")
 
     # Download tokenizer for chat template application (Python pre-apply only;
     # "raw" and "app" modes don't template in Python).
@@ -897,6 +906,7 @@ def main() -> None:
         tokenizer=tokenizer,
         system_prompt=system_prompt,
         enable_thinking=enable_thinking,
+        preserve_thinking=preserve_thinking,
     )
     pending = sum(1 for _, skip in generated if not skip)
     logger.info(f"MLPerf jobs: {len(generated)} total, {pending} still need to run")

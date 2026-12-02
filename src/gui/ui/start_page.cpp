@@ -3,6 +3,7 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QVBoxLayout>
+#include <algorithm>
 
 #ifdef Q_OS_IOS
 #include <QScroller>
@@ -125,12 +126,15 @@ void StartPage::LoadEPInformationCards(
   QMetaObject::invokeMethod(
       this,
       [this]() {
+        // Longer names wrap to a second line instead of widening every card.
+        constexpr int kMaxEPNameWidth = 380;
         int ep_name_max_width = 0;
         for (auto ep_widget : eps_widgets_) {
           int ep_name_width = ep_widget->GetEPNameWidthHint();
           if (ep_name_width > ep_name_max_width)
             ep_name_max_width = ep_name_width;
         }
+        ep_name_max_width = std::min(ep_name_max_width, kMaxEPNameWidth);
         if (ep_name_max_width > 0)
           for (auto ep_widget : eps_widgets_)
             ep_widget->SetEPNameWidth(ep_name_max_width);
@@ -167,9 +171,11 @@ void StartPage::AddEpInformationCard(const nlohmann::json& schema,
   auto ep_widget = new EPExpandableWidget(
       ep_config.model_name_ + " (" + ep_config.long_name_ + ")",
       ep_config.description_, ep_config.description_, category, scenario_kind,
-      ep_config.prompt_types_, ep_config.devices_, fields, ep_config.config_,
+      ep_config.prompt_types_, ep_config.optimizations_, ep_config.devices_,
+      fields, ep_config.config_, ep_config.unsupported_reason_,
       ui_.m_scroll_area_widget);
   ep_widget->SetDeletable(deletable);
+  ep_widget->SetPromptGroupTasks(ep_config.prompt_group_tasks_);
   connect(ep_widget, &EPExpandableWidget::AddButtonClicked, this,
           &StartPage::OnEPAddButtonClicked);
   connect(ep_widget, &EPExpandableWidget::DeleteButtonClicked, this,

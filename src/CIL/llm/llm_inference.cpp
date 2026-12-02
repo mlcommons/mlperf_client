@@ -2,13 +2,17 @@
 
 #include <log4cxx/logger.h>
 
+#include <algorithm>
+#include <array>
 #include <cassert>
 #include <chrono>
 #include <cstdint>
+#include <iterator>
 #include <memory>
 #include <sstream>
 
 #include "../api_handler.h"
+#include "../mlperf_trace.h"
 #include "../utils.h"
 
 using namespace log4cxx;
@@ -48,6 +52,7 @@ class LlmCallbackAdapter : public cil::API_Handler::CallbackAdapter {
     auto* self = static_cast<LlmCallbackAdapter*>(object);
     self->tokens_.emplace_back(token);
     self->offsets_ns_.emplace_back(self->ElapsedNs());
+    MLPERF_TRACE(Token, static_cast<uint32_t>(self->tokens_.size() - 1), token);
   }
 
   int64_t ElapsedNs() const {
@@ -113,10 +118,13 @@ void LLMInference::Init(const std::string& config) {
 
   auto init_start_time = std::chrono::high_resolution_clock::now();
 
+  MLPERF_TRACE(SessionCreateStart);
   if (!api_handler_->Init(config)) {
+    MLPERF_TRACE(SessionCreateStop);
     SetErrorMessage("Failed to initialize IHV");
     return;
   }
+  MLPERF_TRACE(SessionCreateStop);
 
   auto init_end_time = std::chrono::high_resolution_clock::now();
 
@@ -151,6 +159,7 @@ void LLMInference::TokenCallback(void* object, Token token) {
   auto* obj = static_cast<LLMInference*>(object);
   obj->tokens_.emplace_back(token);
   obj->timestamps_.emplace_back(Clock::now());
+  MLPERF_TRACE(Token, static_cast<uint32_t>(obj->tokens_.size() - 1), token);
 }
 
 void LLMInference::LogHardwareInfo() {
@@ -162,6 +171,13 @@ void LLMInference::LogHardwareInfo() {
 }
 
 LLMInference::Result LLMInference::Run(std::span<const uint32_t> input_data) {
+  return RunWithImages(input_data, {}, nullptr);
+}
+
+LLMInference::Result LLMInference::RunWithImages(
+    std::span<const uint32_t> input_data, std::span<const ImageInput> images,
+    const cil::tools::ImageIO* image_io,
+    const std::function<void(API_IHV_IO_Data_t&)>& configure_io_data) {
   if (!api_handler_->IsLoaded()) {
     SetErrorMessage("IHV not loaded!: " + library_path_);
     return {};
@@ -175,9 +191,20 @@ LLMInference::Result LLMInference::Run(std::span<const uint32_t> input_data) {
   API_IHV_Callback_t cb{API_IHV_Callback_Type::API_IHV_CB_Token, this,
                         reinterpret_cast<void*>(&TokenCallback)};
 
-  API_IHV_IO_Data_t io_data = {input_data.data(),
-                               static_cast<unsigned>(input_data.size()),
-                               nullptr, 0, cb};
+  const bool want_png =
+      api_handler_->GetImageFormat() == API_IHV_IMAGE_FORMAT_PNG;
+  auto is_png = [](const std::vector<uint8_t>& bytes) {
+    static constexpr std::array<uint8_t, 8> kSignature{
+        0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
+    return bytes.size() >= kSignature.size() &&
+           std::equal(kSignature.begin(), kSignature.end(), bytes.begin());
+  };
+  if (!image_io && std::ranges::any_of(images, [&](const ImageInput& image) {
+        return !want_png || !is_png(image.encoded);
+      })) {
+    SetErrorMessage("Image conversion needed but no image codec was given");
+    return {};
+  }
 
   // Store hardware info before inference
   // Will not affect timing as it's done before start_time and any
@@ -192,8 +219,62 @@ LLMInference::Result LLMInference::Run(std::span<const uint32_t> input_data) {
   // MLPerf Power - "power_begin", "value": "02-25-2025 17:38:15.269"
   LOG4CXX_INFO(GetLogger(), "power_begin");
 
+  MLPERF_TRACE(InferenceStart, static_cast<uint32_t>(input_data.size()));
   const auto start_time = Clock::now();
+
+  std::vector<std::vector<uint8_t>> converted(images.size());
+  std::vector<API_IHV_Image_t> api_images;
+  api_images.reserve(images.size());
+  for (size_t i = 0; i < images.size(); ++i) {
+    const auto& image = images[i];
+    const uint8_t* data = image.encoded.data();
+    size_t size = image.encoded.size();
+    if (!want_png || !is_png(image.encoded)) {
+      std::vector<uint8_t> pixels;
+      uint32_t width = 0;
+      uint32_t height = 0;
+      if (!image_io->LoadRGB8FromMemory(image.encoded.data(),
+                                        image.encoded.size(), pixels, width,
+                                        height) ||
+          width != image.width || height != image.height) {
+        MLPERF_TRACE(InferenceStop, 0);
+        SetErrorMessage("Failed to decode image " + std::to_string(i));
+        return {};
+      }
+      if (!want_png) {
+        converted[i] = std::move(pixels);
+      } else if (!image_io->EncodePNG(pixels.data(), width, height, 3,
+                                      converted[i])) {
+        MLPERF_TRACE(InferenceStop, 0);
+        SetErrorMessage("Failed to encode image " + std::to_string(i) +
+                        " as PNG");
+        return {};
+      }
+      data = converted[i].data();
+      size = converted[i].size();
+    }
+    api_images.emplace_back(API_IHV_Image_t{
+        image.width, image.height, 3, data, static_cast<uint32_t>(size),
+        image.token_offset, image.token_count, image.clip_index,
+        image.frame_index, image.timestamp_sec});
+  }
+
+  API_IHV_IO_Data_t io_data = {input_data.data(),
+                               static_cast<unsigned>(input_data.size()),
+                               nullptr,
+                               0,
+                               cb,
+                               api_images.empty() ? nullptr : api_images.data(),
+                               static_cast<unsigned>(api_images.size()),
+                               nullptr,
+                               0};
+  if (configure_io_data) {
+    configure_io_data(io_data);
+  }
+
+  const auto infer_start = Clock::now();
   if (!api_handler_->Infer(io_data)) {
+    MLPERF_TRACE(InferenceStop, 0);
     SetErrorMessage("Failed to run inference for IHV");
     return {};
   }
@@ -208,17 +289,20 @@ LLMInference::Result LLMInference::Run(std::span<const uint32_t> input_data) {
     timestamps_.clear();
     for (int64_t offset_ns :
          adapter_data["offsets_ns"].get<std::vector<int64_t>>()) {
-      timestamps_.emplace_back(start_time +
+      timestamps_.emplace_back(infer_start +
                                std::chrono::duration_cast<Clock::duration>(
                                    std::chrono::nanoseconds(offset_ns)));
     }
     if (adapter_data.contains("total_ns")) {
-      end_time = start_time + std::chrono::duration_cast<Clock::duration>(
-                                  std::chrono::nanoseconds(
-                                      adapter_data["total_ns"].get<int64_t>()));
+      end_time =
+          infer_start +
+          std::chrono::duration_cast<Clock::duration>(std::chrono::nanoseconds(
+              adapter_data["total_ns"].get<int64_t>()));
     }
   }
 #endif
+
+  MLPERF_TRACE(InferenceStop, static_cast<uint32_t>(tokens_.size()));
 
   // MLPerf Power - "power_end", "value": "02-25-2025 17:39:15.269"
   LOG4CXX_INFO(GetLogger(), "power_end");
@@ -251,6 +335,16 @@ LLMInference::Result LLMInference::Run(std::span<const uint32_t> input_data) {
     LOG4CXX_INFO(GetLogger(), ss.str());
   } else {
     LOG4CXX_INFO(GetLogger(), "Not enough timestamp samples");
+  }
+
+  if (!images.empty()) {
+    std::stringstream ss;
+    ss << "Image conversion to " << (want_png ? "PNG" : "RGB8") << " took "
+       << std::fixed << std::setprecision(6)
+       << std::chrono::duration_cast<MillisecDuration>(infer_start - start_time)
+              .count()
+       << "ms";
+    LOG4CXX_INFO(GetLogger(), ss.str());
   }
 
   SetErrorMessage("");

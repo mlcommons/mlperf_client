@@ -3,7 +3,6 @@
   "dialog": {
     "version": 1,
     "type": "basic",
-    "stop-sequence": [""],
     "engine": {
       "version": 1,
       "n-threads": 4,
@@ -17,8 +16,7 @@
           "mmap-budget": 0,
           "poll": false,
           "cpu-mask": "0xe0",
-          "kv-dim": 128,
-          "enable-graph-switching": false
+          "kv-dim": 128
         },
         "extensions": "${MODEL_FOLDER}/htp_backend_ext_config_npu.json"
       },
@@ -69,7 +67,9 @@
     "sampler": {
       "version": 1,
       "seed": 42,
-      "greedy": true
+      "temp": 0,
+      "top-k": 1,
+      "top-p": 0.95
     },
     "tokenizer": {
       "version": 1,

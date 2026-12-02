@@ -115,12 +115,14 @@ void BenchmarkController::SetRunnerConfigs(
     const std::string& ep_deps_config_schema_path,
     const std::string& input_schema_path,
     const std::string& image_input_schema_path,
+    const std::string& img2txt_input_schema_path,
     const std::string& output_schema_path,
     const std::string& verification_file_schema_path) {
   ep_dependencies_config_path_ = ep_deps_config_path;
   ep_dependencies_config_schema_path_ = ep_deps_config_schema_path;
   input_file_schema_path_ = input_schema_path;
   image_input_file_schema_path_ = image_input_schema_path;
+  img2txt_input_file_schema_path_ = img2txt_input_schema_path;
   output_results_schema_path_ = output_schema_path;
   data_verification_file_schema_path_ = verification_file_schema_path;
 }
@@ -161,6 +163,9 @@ void BenchmarkController::EnumerateDevices(
             for (int i = 0; i < eps_overridden_.size() && i < prepared_count;
                  ++i) {
               const auto& prepared_configs = prepared_eps_configs_[i];
+              if (i < static_cast<int>(unsupported_reasons_.size()))
+                eps_overridden_[i].unsupported_reason_ =
+                    QString::fromStdString(unsupported_reasons_[i]);
               for (const auto& config : prepared_configs) {
                 int device_id = config["device_id"];
                 std::string device_name = config["device_name"];
@@ -182,8 +187,7 @@ void BenchmarkController::RunBenchmark(bool download_deps_only,
   benchmark_status_ = BenchmarkStatus(QString::fromStdString(output_dir_));
   benchmark_thread_ = QThread::create([this, download_deps_only,
                                        ask_before_download] {
-    if (ask_before_download && !CollectRemoteSizesWorker(ask_before_download))
-      return;
+    if (!CollectRemoteSizesWorker(ask_before_download)) return;
     BenchmarkWorker(download_deps_only);
   });
   connect(benchmark_thread_, &QThread::finished, benchmark_thread_,
@@ -230,6 +234,7 @@ void BenchmarkController::BenchmarkWorker(bool download_deps_only) {
     params.output_results_schema_path = output_results_schema_path_;
     params.input_file_schema_path = input_file_schema_path_;
     params.image_input_file_schema_path = image_input_file_schema_path_;
+    params.img2txt_input_file_schema_path = img2txt_input_file_schema_path_;
     params.data_verification_file_schema_path =
         data_verification_file_schema_path_;
 
@@ -340,7 +345,7 @@ bool BenchmarkController::CollectRemoteSizesWorker(bool ask_before_download) {
       std::make_unique<cil::ProgressTrackerHandler>(interrupt_);
   progress_handler->SetForceAcceptInterruptRequest(true);
 
-  std::map<std::string, uint64_t> remote_files;
+  std::map<std::string, cil::FileInfo> remote_files;
   bool collected = true;
   for (int i = 0; i < configs_.size(); ++i) {
     if (interrupt_) {
@@ -380,8 +385,8 @@ bool BenchmarkController::CollectRemoteSizesWorker(bool ask_before_download) {
 
       benchmark_runner->Run();
 
-      const auto& sizes_map = benchmark_runner->GetFileSizes();
-      remote_files.insert(sizes_map.begin(), sizes_map.end());
+      const auto& infos = benchmark_runner->GetFileInfos();
+      remote_files.insert(infos.begin(), infos.end());
     } catch (const std::exception& e) {
       std::string error_message =
           "Exception while collecting remote files size: ";
@@ -397,13 +402,29 @@ bool BenchmarkController::CollectRemoteSizesWorker(bool ask_before_download) {
       Qt::BlockingQueuedConnection);
 
   benchmark_status_.size_info_collected_ = collected;
-  if (!collected) return false;
+  if (!collected) return !ask_before_download && !interrupt_;
 
   uint64_t remote_files_size = 0;
-  for (const auto& [path, file_size] : remote_files)
-    remote_files_size += file_size;
+  cil::DiskSpaceTracker tracker;
+  for (const auto& [url, info] : remote_files) {
+    remote_files_size += info.size;
+    tracker.RegisterPlannedDownload(info.planned_path, info.size);
+  }
 
   if (remote_files_size == 0) return true;
+
+  std::string failure_message;
+  if (!tracker.HasEnoughSpace(loggerBenchmarkController, "Benchmark download",
+                              &failure_message)) {
+    benchmark_status_.error_message_ =
+        QStringLiteral(
+            "Not enough disk space to download the selected benchmarks.\n%1\n"
+            "Free up disk space or select fewer benchmarks.")
+            .arg(QString::fromStdString(failure_message));
+    return false;
+  }
+
+  if (!ask_before_download) return true;
 
   bool download_do_not_ask_again = false;
   QMetaObject::invokeMethod(
@@ -554,9 +575,17 @@ void BenchmarkController::EnumerateDevicesWorker() {
       auto prepared_eps = benchmark_runner->GetPreparedEPs();
       std::vector<nlohmann::json> json_configs;
       if (!prepared_eps.empty()) {
-        for (const auto& ep : prepared_eps.front())
+        std::string unsupported_reason;
+        for (const auto& ep : prepared_eps.front()) {
+          if (const auto& support = ep.first.GetDeviceSupport();
+              !support.supported) {
+            unsupported_reason = support.reason;
+            continue;
+          }
           json_configs.push_back(ep.first.GetConfig());
+        }
         prepared_eps_configs_.push_back(json_configs);
+        unsupported_reasons_.push_back(unsupported_reason);
       }
     } catch (const std::exception& e) {
       LOG4CXX_ERROR(

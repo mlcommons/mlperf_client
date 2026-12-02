@@ -101,6 +101,11 @@ const API_IHV_Struct_t* GGML_EPs_Handler::Setup(const API_IHV_Setup_t* api) {
     release_ =
         library_->get_function<std::remove_pointer_t<API_IHV_Release_func>>(
             "API_IHV_Release");
+    if (library_->has_symbol("API_IHV_QueryDeviceSupport")) {
+      query_device_support_ = library_->get_function<
+          std::remove_pointer_t<API_IHV_QueryDeviceSupport_func>>(
+          "API_IHV_QueryDeviceSupport");
+    }
   } catch (std::exception& ex) {
     library_.reset();  // in case it was loaded
     api->logger(api->context, API_IHV_LogLevel::API_IHV_FATAL, ex.what());
@@ -123,6 +128,15 @@ bool GGML_EPs_Handler::EnumerateDevices(
   bool ret = enumerate_(&overridden);
   api->device_list = overridden.device_list;
   return ret;
+}
+
+int GGML_EPs_Handler::QueryDeviceSupport(
+    struct API_IHV_DeviceSupportQuery_t* api) {
+  if (!query_device_support_) return API_IHV_RETURN_SUCCESS;
+  API_IHV_DeviceSupportQuery_t overridden{api->context, api->logger,
+                                          ihv_struct_, api->count,
+                                          api->results};
+  return query_device_support_(&overridden);
 }
 
 int GGML_EPs_Handler::Init(const API_IHV_Init_t* api) {
@@ -172,6 +186,11 @@ const API_IHV_Struct_t* API_IHV_Setup(const API_IHV_Setup_t* api) {
 int API_IHV_EnumerateDevices(struct API_IHV_DeviceEnumeration_t* api) {
   return static_cast<cil::IHV::GGML_EPs_Handler*>(api->ihv_struct->ihv_data)
       ->EnumerateDevices(api);
+}
+
+int API_IHV_QueryDeviceSupport(struct API_IHV_DeviceSupportQuery_t* api) {
+  return static_cast<cil::IHV::GGML_EPs_Handler*>(api->ihv_struct->ihv_data)
+      ->QueryDeviceSupport(api);
 }
 
 int API_IHV_Init(const API_IHV_Init_t* api) {

@@ -1,11 +1,11 @@
-# Diffusers EP -- NVIDIA / CUDA (Windows x64 checkpoint environment).
+# Diffusers EP -- NVIDIA / CUDA (Windows x64 stable cu132 environment).
 #
 # Exact direct and transitive versions are enforced by
 # constraints-nvidia-win-x64.txt. Torch, torchvision, Torch-TensorRT-RTX,
 # TensorRT-RTX, and bitsandbytes are installed separately by
 # install_python_deps.py.
 diffusers
-transformers
+transformers==5.16.1
 accelerate
 safetensors
 optimum-quanto
@@ -17,5 +17,6 @@ Pillow
 numpy
 pyinstaller
 nvidia-modelopt
+cuda-tile[tileiras]
 
 --extra-index-url https://pypi.nvidia.com

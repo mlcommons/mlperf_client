@@ -1,0 +1,501 @@
+id	image_id	caption	height	width	file_name	coco_url
+939	226419	A random plane in the sky flying alone	426	640	COCO_val2014_000000226419.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000226419.jpg
+1072	306073	A boy and two females standing in a circle playing tennis.	428	640	COCO_val2014_000000306073.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000306073.jpg
+1637	141172	A door with a sticker of a cat door on it	428	640	COCO_val2014_000000141172.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000141172.jpg
+1962	422253	Two giraffes leaning over a fence to eat leaves.	375	500	COCO_val2014_000000422253.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000422253.jpg
+1990	428175	A heavy old truck sits in the dirt.	304	477	COCO_val2014_000000428175.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000428175.jpg
+3381	118625	A purse sits on a counter in a kitchen.	375	500	COCO_val2014_000000118625.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000118625.jpg
+4897	472376	A group of travelers at the airport station.	480	640	COCO_val2014_000000472376.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000472376.jpg
+10228	178980	A laptop computer on a desk with a lamp and office supplies.	480	640	COCO_val2014_000000178980.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000178980.jpg
+10287	334609	A woman dressed in black standing on a sidewalk.	640	480	COCO_val2014_000000334609.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000334609.jpg
+10625	295768	Computer monitor and accesories sitting on a desk.	427	640	COCO_val2014_000000295768.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000295768.jpg
+10887	274416	Pink and yellow flowers are in a brown vase.	640	480	COCO_val2014_000000274416.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000274416.jpg
+12326	248956	A young man riding a skate board while airborne.	500	334	COCO_val2014_000000248956.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000248956.jpg
+15308	43133	A picture of several people in a sail boat in the ocean.	436	640	COCO_val2014_000000043133.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000043133.jpg
+16493	313789	Many calendars and bunches of bananas hanging on a wall.	376	500	COCO_val2014_000000313789.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000313789.jpg
+16930	370462	A ski resort that has a couple people outside.	480	640	COCO_val2014_000000370462.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000370462.jpg
+21163	349794	A massive tractor truck parked on a gravel road next to a forest.	427	640	COCO_val2014_000000349794.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000349794.jpg
+25255	561780	A group of older people sitting on a park bench with a dog on a leash.	480	640	COCO_val2014_000000561780.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000561780.jpg
+28318	176306	A giraffe is standing near some large boulders.	480	640	COCO_val2014_000000176306.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000176306.jpg
+28960	521906	A man wearing a striped suit standing next to butcher knives.	375	500	COCO_val2014_000000521906.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000521906.jpg
+31935	532833	A large free standing street clock with a cloudy sky.	427	640	COCO_val2014_000000532833.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000532833.jpg
+32204	92660	A pizza is prepared with cheese, tomato sauce, and broccoli.	427	640	COCO_val2014_000000092660.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000092660.jpg
+34366	185197	A baby laying on a bed looking at a stuffed elephant.	612	612	COCO_val2014_000000185197.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000185197.jpg
+36328	336629	The batter prepares to run the bases as the catcher and umpire watch the ball to see if it went foul or not.	375	500	COCO_val2014_000000336629.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000336629.jpg
+37091	124636	A baby cow standing in a pen next to another cow.	480	640	COCO_val2014_000000124636.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000124636.jpg
+37644	151662	a giraffe behind a fence eating grass from a feeder	480	640	COCO_val2014_000000151662.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000151662.jpg
+39453	480509	A crowd watches as a man rides a skateboard in a skate park.	425	640	COCO_val2014_000000480509.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000480509.jpg
+39968	45603	A brown cat is sitting in front of a mirror.	428	640	COCO_val2014_000000045603.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000045603.jpg
+40801	287484	A messy bed in a bedroom between two tables with lamps.	426	640	COCO_val2014_000000287484.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000287484.jpg
+42445	505335	A group of people stand out side with umbrellas.	427	640	COCO_val2014_000000505335.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000505335.jpg
+45286	149676	this image does not have a picture associated with it to describe	480	640	COCO_val2014_000000149676.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000149676.jpg
+45565	201676	Three zebras standing next to each other in a meadow with other zebras visible behind them	480	640	COCO_val2014_000000201676.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000201676.jpg
+46577	319647	A boy leaning against a rail on his skateboard	425	640	COCO_val2014_000000319647.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000319647.jpg
+50935	358427	Two pieces of broccoli being held up on a fork	427	640	COCO_val2014_000000358427.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000358427.jpg
+51751	181666	a flock of goats and some men watching them	425	640	COCO_val2014_000000181666.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000181666.jpg
+52478	211317	Giraffe standing on a grass covered field next to a hill.	500	400	COCO_val2014_000000211317.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000211317.jpg
+52609	473994	two feet and a white dog carrying a frisbee	375	500	COCO_val2014_000000473994.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000473994.jpg
+54232	301148	A family gathers around a birthday cake and poses for picture.	427	640	COCO_val2014_000000301148.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000301148.jpg
+57483	205670	A MAN ON A SURF BOARD IN THE WATER WITH HILLS AND RV'S IN THE BACKGROUND	424	640	COCO_val2014_000000205670.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000205670.jpg
+61449	78490	a close up of a woman next to a horse	425	640	COCO_val2014_000000078490.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000078490.jpg
+61760	433652	A small teddy bear is on a strange chair.	640	427	COCO_val2014_000000433652.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000433652.jpg
+61841	21989	A group of people in ski wear and skis standing in the snow next to each other.	480	640	COCO_val2014_000000021989.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000021989.jpg
+64379	204435	A hazard sign on top of a crossing gate in front of a building.	426	640	COCO_val2014_000000204435.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000204435.jpg
+64918	74120	a woman with a red hat is eating a hot dog	361	640	COCO_val2014_000000074120.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000074120.jpg
+72111	110509	A young girl using a cellphone while sitting next to luggage.	561	640	COCO_val2014_000000110509.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000110509.jpg
+72644	532686	A white bathroom with a walk in shower and a toilet.	480	640	COCO_val2014_000000532686.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000532686.jpg
+75876	23017	A blender filled with liquid sitting on a kitchen counter.	500	333	COCO_val2014_000000023017.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000023017.jpg
+80585	121663	City bus on an empty city street near a STOP sign.	360	640	COCO_val2014_000000121663.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000121663.jpg
+81072	567636	A woman standing in a kitchen with her hands clasp together.	480	640	COCO_val2014_000000567636.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000567636.jpg
+83001	395665	A tennis player gets prepared to hit the ball.	427	640	COCO_val2014_000000395665.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000395665.jpg
+84633	18491	A boy catches a ball as a player slides to the base.	427	640	COCO_val2014_000000018491.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000018491.jpg
+84681	495973	Two computer keyboards sitting on top of a table next to a computer mouse.	375	500	COCO_val2014_000000495973.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000495973.jpg
+84685	12147	A guy performs a skateboard trick in the air.	612	612	COCO_val2014_000000012147.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000012147.jpg
+85139	315338	Young man with backpack holding skateboard going down escalator.	640	436	COCO_val2014_000000315338.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000315338.jpg
+88377	313990	A large clock tower towering above a city with clocks on every side.	640	359	COCO_val2014_000000313990.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000313990.jpg
+90113	39659	A breakfast of bagels, eggs, friend potatoes and fresh fruit along side glasses of juice and water, with a basket of jelly packets to the side.	375	500	COCO_val2014_000000039659.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000039659.jpg
+92843	46011	a small air plane on an air plane run way	360	640	COCO_val2014_000000046011.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000046011.jpg
+93229	19313	a person swinging a tennis racket hitting a tennis ball	640	427	COCO_val2014_000000019313.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000019313.jpg
+93763	32375	Two teddy bears on a couch with a pillow	416	640	COCO_val2014_000000032375.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000032375.jpg
+93783	581654	A dog approaches two sheep in front of onlookers.	427	640	COCO_val2014_000000581654.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000581654.jpg
+94222	347276	Two plates have brocolli on them that is smothered in cheese.	480	640	COCO_val2014_000000347276.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000347276.jpg
+95655	315641	An older woman sitting at a table cutting up donuts.	480	640	COCO_val2014_000000315641.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000315641.jpg
+96017	454982	Two laptop computers sit side by side on a desk.	640	640	COCO_val2014_000000454982.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000454982.jpg
+96946	38721	A woman wearing a blouse and devil horns hold a cell phone to her ear.	640	427	COCO_val2014_000000038721.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000038721.jpg
+97775	167270	Drawing of a surfer riding a large wave.	448	640	COCO_val2014_000000167270.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000167270.jpg
+98932	527427	a female is talking on the phone and a laptop on a table	480	640	COCO_val2014_000000527427.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000527427.jpg
+99361	22382	A clock tower is in the middle of the city with clocks	521	640	COCO_val2014_000000022382.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000022382.jpg
+99364	356145	two people with a motorcycle and trailer parked by a waterfall.	421	640	COCO_val2014_000000356145.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000356145.jpg
+100483	100083	Fast food burger and fries sitting on the wrappers.	480	640	COCO_val2014_000000100083.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000100083.jpg
+100800	202503	one zebra laying down in the dirt outside	427	640	COCO_val2014_000000202503.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000202503.jpg
+102123	477741	A vandalized abandoned building at a stop sign	480	640	COCO_val2014_000000477741.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000477741.jpg
+102443	577417	there is a treat sign says alameda street	427	640	COCO_val2014_000000577417.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000577417.jpg
+103553	516998	Two men standing next to a busted fire hydrant.	375	500	COCO_val2014_000000516998.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000516998.jpg
+104325	376278	A zebra is lying on the ground with other zebras.	427	640	COCO_val2014_000000376278.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000376278.jpg
+105696	301912	A piece of cake on a plate with some juice by it	421	640	COCO_val2014_000000301912.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000301912.jpg
+106735	506707	A baseball player runs into home plate during a game.	427	640	COCO_val2014_000000506707.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000506707.jpg
+106843	301347	Two giraffe standing next to a chain link fence.	427	640	COCO_val2014_000000301347.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000301347.jpg
+107198	162855	A young woman holding a white frisbee while standing on a grass field.	427	640	COCO_val2014_000000162855.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000162855.jpg
+107553	558955	A black and white soccer ball sits in the grass.	388	640	COCO_val2014_000000558955.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000558955.jpg
+110448	221713	A curly haired man standing on the side of the street.	640	480	COCO_val2014_000000221713.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000221713.jpg
+110801	526359	A group of couches in a tidy living room.	480	640	COCO_val2014_000000526359.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000526359.jpg
+111785	209692	Old fashioned red fire truck parked by itself on a street.	639	640	COCO_val2014_000000209692.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000209692.jpg
+111896	568559	A black cat is sitting on a wood desk.	375	500	COCO_val2014_000000568559.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000568559.jpg
+112143	487438	A cluttered bedroom with books on the bed	480	640	COCO_val2014_000000487438.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000487438.jpg
+114915	278095	A man power sliding on a long board	640	640	COCO_val2014_000000278095.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000278095.jpg
+115029	398222	Many people are gathered together for the dinner party.	427	640	COCO_val2014_000000398222.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000398222.jpg
+116874	275270	A very clean sink that is in the bathroom.	451	640	COCO_val2014_000000275270.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000275270.jpg
+117330	345068	A hospital room filled with empty beds and medical equipment.	457	640	COCO_val2014_000000345068.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000345068.jpg
+117909	10114	A picture of a very nice kitchen that is white.	640	480	COCO_val2014_000000010114.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000010114.jpg
+120256	173693	A jockey riding a horse on a horse racing track.	480	640	COCO_val2014_000000173693.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000173693.jpg
+120268	546664	A man surfing the waves on an artificial wave pool.	640	480	COCO_val2014_000000546664.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000546664.jpg
+120386	146742	A beautiful young lady laying on top of a park bench.	436	640	COCO_val2014_000000146742.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000146742.jpg
+121483	400516	An Asian street scene with many people on the street.	427	640	COCO_val2014_000000400516.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000400516.jpg
+124006	168010	Luggage sitting on the ground on a dirty and grass field.	464	640	COCO_val2014_000000168010.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000168010.jpg
+124125	92244	A doll in a dress standing between two parking meters.	480	640	COCO_val2014_000000092244.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000092244.jpg
+124247	25972	A blue love seat sitting on a trailer attached to a bike.	481	640	COCO_val2014_000000025972.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000025972.jpg
+124457	184499	A man and a woman sitting in a booth having milk shakes and cake.	640	640	COCO_val2014_000000184499.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000184499.jpg
+135046	400238	A group of people standing around with two of them holding the Nintendo Wii remote.	480	640	COCO_val2014_000000400238.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000400238.jpg
+138902	561037	A cruiser bike in line with others at a biker gathering	509	640	COCO_val2014_000000561037.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000561037.jpg
+141928	50655	A bathroom with a narrow toilet and hanging towels.	640	428	COCO_val2014_000000050655.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000050655.jpg
+144726	339368	A city street scene with a green bus coming up a street, with ocean in the background.	418	640	COCO_val2014_000000339368.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000339368.jpg
+145582	218470	A traffic light next to a street light below a tall building.	640	480	COCO_val2014_000000218470.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000218470.jpg
+146258	67213	A lot of people that are looking at a pool.	485	640	COCO_val2014_000000067213.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000067213.jpg
+146324	413971	Two plates filled with hot dogs sitting on a wooden counter next to drinks.	425	640	COCO_val2014_000000413971.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000413971.jpg
+150783	214527	A train station with a large clock on the front of the building.	425	640	COCO_val2014_000000214527.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000214527.jpg
+153568	87156	a yellow tram some mountains snow and trees	426	640	COCO_val2014_000000087156.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000087156.jpg
+153591	47570	A family sitting down at a dinner table eating food.	428	640	COCO_val2014_000000047570.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000047570.jpg
+154121	188945	A man riding a skateboard down the side of a road.	148	640	COCO_val2014_000000188945.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000188945.jpg
+154773	473623	A white porcelain toilet with the lid down, in a bathroom.	640	480	COCO_val2014_000000473623.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000473623.jpg
+156403	440554	A baseball player lower his glove for a ground ball.	400	640	COCO_val2014_000000440554.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000440554.jpg
+160007	443347	A young lady showing off the hot dogs she just bought.	640	480	COCO_val2014_000000443347.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000443347.jpg
+160220	325347	A man on a tennis court playing tennis	359	640	COCO_val2014_000000325347.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000325347.jpg
+161533	47828	A blue lighted bridge over water at night.	318	640	COCO_val2014_000000047828.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000047828.jpg
+161647	183338	a man is serving in a game of tennis	425	640	COCO_val2014_000000183338.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000183338.jpg
+161718	555669	A smiling woman nonetheless cringes as a dog licks her ear.	640	533	COCO_val2014_000000555669.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000555669.jpg
+164625	7522	An adult zebra and a younger zebra in Savannah	428	640	COCO_val2014_000000007522.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000007522.jpg
+165558	107140	A woman puts her fork to a plate with an omelette and toast.	478	640	COCO_val2014_000000107140.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000107140.jpg
+165597	447200	Two small dogs on leashes walking on a brick pathway.	480	640	COCO_val2014_000000447200.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000447200.jpg
+167924	391548	A person that is posing for a picture.	408	320	COCO_val2014_000000391548.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000391548.jpg
+168632	298994	The vegetable are laid out neatly at the table.	428	640	COCO_val2014_000000298994.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000298994.jpg
+169047	415843	A row of three wall mounted urinals in a bathroom.	360	640	COCO_val2014_000000415843.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000415843.jpg
+170541	528496	A plate filled with a cut in half sandwich on top of a black table.	427	640	COCO_val2014_000000528496.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000528496.jpg
+171775	472623	A young man riding a bike on top of a beach.	640	425	COCO_val2014_000000472623.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000472623.jpg
+172688	554607	Hotdogs are cooking on a roaster with condiments arranged alongside.	480	640	COCO_val2014_000000554607.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000554607.jpg
+173165	155179	an upclose photo of a cake with chocolate pieces	468	640	COCO_val2014_000000155179.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000155179.jpg
+177637	521943	A small boy practicing hitting a baseball off of a ball stand	468	640	COCO_val2014_000000521943.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000521943.jpg
+178238	124013	Two young girls riding on a horse together with an older girl walking next to the horse.	475	500	COCO_val2014_000000124013.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000124013.jpg
+178866	229858	A deer standing next to a small deer in a forest.	555	640	COCO_val2014_000000229858.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000229858.jpg
+180340	80357	The carrot cake has white frosting and is sprinkled with walnuts.	413	640	COCO_val2014_000000080357.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000080357.jpg
+180661	34930	A beautiful young lady walking down a street in the rain.	550	600	COCO_val2014_000000034930.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000034930.jpg
+180836	432843	A metal street pole with a street sign hanging off the side of it.	427	640	COCO_val2014_000000432843.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000432843.jpg
+180889	111878	A white bowl filled with vegetables on top of a wooden table.	640	426	COCO_val2014_000000111878.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000111878.jpg
+181933	268943	A lake filled with water and a kite flying over itl	500	333	COCO_val2014_000000268943.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000268943.jpg
+183409	558510	People in red and white shirts at a tennis court holding rackets.	426	640	COCO_val2014_000000558510.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000558510.jpg
+185530	398237	A small child is holding onto lawn decorations.	480	640	COCO_val2014_000000398237.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000398237.jpg
+186630	317448	A man flying through the air while riding a skateboard.	640	426	COCO_val2014_000000317448.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000317448.jpg
+187211	164515	Three motorcycles parked next to a motor home.	427	640	COCO_val2014_000000164515.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000164515.jpg
+187776	291983	A large clock tower with two clocks mounted to it's sides.	480	640	COCO_val2014_000000291983.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000291983.jpg
+187911	204502	A wooden table topped with a bottle of alcohol and a glass.	640	480	COCO_val2014_000000204502.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000204502.jpg
+188732	541631	A empty street with a crosswalk at night.	640	427	COCO_val2014_000000541631.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000541631.jpg
+189247	261426	A black square plate topped with a cut in half chicken sandwich.	480	640	COCO_val2014_000000261426.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000261426.jpg
+192397	163451	A young child has a cell phone up to their ear.	640	334	COCO_val2014_000000163451.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000163451.jpg
+193240	503595	A piece of meat on a plate next to broccoli.	612	612	COCO_val2014_000000503595.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000503595.jpg
+194972	84825	A person in white and red jacket jumping in air on skis.	640	426	COCO_val2014_000000084825.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000084825.jpg
+195547	567535	Several calves graze and wander around a snowy field.	480	640	COCO_val2014_000000567535.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000567535.jpg
+196068	296730	A brick building with a clock tower at the corner of a street.	640	549	COCO_val2014_000000296730.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000296730.jpg
+199868	41180	A large bull with long horns sitting on a beach.	640	428	COCO_val2014_000000041180.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000041180.jpg
+200179	93435	A couple of men sitting down to have a meal.	400	500	COCO_val2014_000000093435.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000093435.jpg
+200818	455005	A baseball player swinging a bat during a game.	480	640	COCO_val2014_000000455005.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000455005.jpg
+201749	92124	A bathroom with a white toilet and a sink net to a shower.	640	360	COCO_val2014_000000092124.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000092124.jpg
+201911	58522	a teddy bear under tree branches and plant life with trees in the background	391	640	COCO_val2014_000000058522.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000058522.jpg
+202979	292789	a close up of a skate board on a tree branch	480	640	COCO_val2014_000000292789.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000292789.jpg
+205398	73450	Airport workers loading luggage onto into an airplane's cargo hold.	427	640	COCO_val2014_000000073450.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000073450.jpg
+208806	290269	A black and white dog chasing sheep in a field.	640	481	COCO_val2014_000000290269.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000290269.jpg
+211134	137961	Gray cat lying on a chair looking at the camera.	480	640	COCO_val2014_000000137961.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000137961.jpg
+214566	397109	A park bench next to a serene lake.	479	640	COCO_val2014_000000397109.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000397109.jpg
+215373	256505	A woman riding a bike while wearing really short shorts.	545	640	COCO_val2014_000000256505.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000256505.jpg
+215694	285957	A giraffe standing in a lush green field.	500	375	COCO_val2014_000000285957.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000285957.jpg
+216176	93946	A mall girl and boy sitting in front of a pan topped with pizza.	478	640	COCO_val2014_000000093946.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000093946.jpg
+216343	439180	A group of people riding horses down a small road.	360	640	COCO_val2014_000000439180.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000439180.jpg
+217151	565031	A group of bikers parked in a parking lot under large lights.	480	640	COCO_val2014_000000565031.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000565031.jpg
+218240	333140	A black cat sitting at a computer desk topped with a monitor.	450	640	COCO_val2014_000000333140.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000333140.jpg
+221926	35401	A parking lot filled with cars next to a large traffic light.	375	500	COCO_val2014_000000035401.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000035401.jpg
+222660	474410	Four jets flying in formation in a blue sky.	426	640	COCO_val2014_000000474410.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000474410.jpg
+222910	529083	A couple of red buses traveling over a bridge spanning a rivers width.	480	640	COCO_val2014_000000529083.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000529083.jpg
+226937	142323	A blue street sign next to a power pole.	480	640	COCO_val2014_000000142323.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000142323.jpg
+227106	489611	A young boy holding Nintendo Wii game controllers.	622	640	COCO_val2014_000000489611.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000489611.jpg
+229780	366529	A man in white jacket and red tie and a woman in a white headdress.	428	640	COCO_val2014_000000366529.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000366529.jpg
+238604	470604	The little boy is posing with tennis rackets.	631	640	COCO_val2014_000000470604.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000470604.jpg
+248153	180729	A plate sits on a table in front of a woman.	640	427	COCO_val2014_000000180729.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000180729.jpg
+248558	19324	Black and white photograph of officers on horses.	428	640	COCO_val2014_000000019324.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000019324.jpg
+251428	560332	A suitcase sitting on a bench in front of a bed.	375	500	COCO_val2014_000000560332.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000560332.jpg
+255535	420914	A long haired dog walking through the grass in the back yard.	375	500	COCO_val2014_000000420914.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000420914.jpg
+258192	518725	A sliced sandwich with a pickle on a plate.	480	640	COCO_val2014_000000518725.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000518725.jpg
+264083	385873	Three pizzas sitting next to each other in boxes.	480	640	COCO_val2014_000000385873.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000385873.jpg
+265610	341857	Two men and a woman posing for a picture.	612	612	COCO_val2014_000000341857.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000341857.jpg
+270451	40602	A couple of women playing a game on the Wii.	480	640	COCO_val2014_000000040602.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000040602.jpg
+272486	284296	Three giraffe's leaning over to get a sip of water.	427	640	COCO_val2014_000000284296.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000284296.jpg
+272603	304817	Snowboard stuck in a thick collection of trees.	480	640	COCO_val2014_000000304817.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000304817.jpg
+273001	573968	A person on a snowboard is standing on a rail.	480	640	COCO_val2014_000000573968.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000573968.jpg
+273614	305004	A young man riding a white surfboard on top of a wave.	360	640	COCO_val2014_000000305004.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000305004.jpg
+273975	308394	An older woman riding a train while sitting under it's window.	428	640	COCO_val2014_000000308394.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000308394.jpg
+280373	3244	Camera and computers set up on a desk	338	640	COCO_val2014_000000003244.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000003244.jpg
+287660	9807	A gray and white sitting in front of a TV.	425	640	COCO_val2014_000000009807.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000009807.jpg
+288043	281040	A young woman is walking to the ocean with her surfboard.	612	612	COCO_val2014_000000281040.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000281040.jpg
+288055	147624	A person in a shirt and tie is holding a can.	640	427	COCO_val2014_000000147624.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000147624.jpg
+288188	250240	A mirror, sink, towel, toilet paper, mop and toilet sitting in a bathroom.	640	480	COCO_val2014_000000250240.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000250240.jpg
+288290	146509	The front of a business that sells teddy bears.	640	480	COCO_val2014_000000146509.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000146509.jpg
+289195	401758	A dog kissing a cat on top of a cement road.	640	481	COCO_val2014_000000401758.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000401758.jpg
+289404	398661	A view of a kitchen shows large and small appliances and pans on the cabinets.	427	640	COCO_val2014_000000398661.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000398661.jpg
+289995	507211	A surfer rides a wave on a sunny day.	453	640	COCO_val2014_000000507211.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000507211.jpg
+291533	33405	A woman is walking her two dogs on the beach.	482	640	COCO_val2014_000000033405.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000033405.jpg
+292125	184139	A bed with a blanket and pillows on top of it.	480	640	COCO_val2014_000000184139.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000184139.jpg
+293032	472253	A group of people in a conference room watching a televisions.	375	500	COCO_val2014_000000472253.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000472253.jpg
+297337	325351	2 men sit on the couch, video game controllers in hands.	427	640	COCO_val2014_000000325351.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000325351.jpg
+304947	236730	A zebra staring blankly near a watering hole.	640	480	COCO_val2014_000000236730.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000236730.jpg
+305854	60093	Cars driving on a road near a traffic light.	640	595	COCO_val2014_000000060093.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000060093.jpg
+306435	382462	A bunch of soccer players in uniform playing soccer.	429	640	COCO_val2014_000000382462.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000382462.jpg
+311273	421201	Doorway view of a bathroom that includes a toilet and tub.	640	478	COCO_val2014_000000421201.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000421201.jpg
+312029	108224	A red bus on side of street next to a building.	480	640	COCO_val2014_000000108224.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000108224.jpg
+312173	296848	A man in ski gear skiing on snow.	428	640	COCO_val2014_000000296848.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000296848.jpg
+315595	314541	A large green field with a bench in the foreground.	425	640	COCO_val2014_000000314541.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000314541.jpg
+316867	346482	the propeller of a plane flying in the air	500	375	COCO_val2014_000000346482.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000346482.jpg
+318066	566155	A bathroom area with a crate full of water and an in-floor urinal.	480	640	COCO_val2014_000000566155.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000566155.jpg
+318929	63965	A woman holding a plate of cake covered in frosting.	427	640	COCO_val2014_000000063965.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000063965.jpg
+319122	242940	A stop sign at an intersection, with Hammer time and a person's picture displayed on the sign	480	640	COCO_val2014_000000242940.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000242940.jpg
+320877	377427	A man at a table with several dishes of food.	640	480	COCO_val2014_000000377427.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000377427.jpg
+322611	458487	A baseball player holding a bat next to a ball.	428	640	COCO_val2014_000000458487.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000458487.jpg
+322616	294032	A couple of men sitting at a table talking on cell phones.	480	640	COCO_val2014_000000294032.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000294032.jpg
+323781	432724	A couple of wild animals and a zebra standing on grass.	424	640	COCO_val2014_000000432724.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000432724.jpg
+335187	94651	A couple of cats standing on top of a desk.	480	640	COCO_val2014_000000094651.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000094651.jpg
+337744	215906	a woman in a gray top is playing tennis	640	426	COCO_val2014_000000215906.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000215906.jpg
+338047	64842	A beautiful woman standing in a field on green grass.	500	333	COCO_val2014_000000064842.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000064842.jpg
+343006	335450	Two brown ponies in grassy field next to a fence.	428	640	COCO_val2014_000000335450.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000335450.jpg
+347512	1176	View of a skateboarder igrinding a rail through a lens	640	426	COCO_val2014_000000001176.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000001176.jpg
+348402	494345	a cat is climbing from a window sill on top of a toilet seat	480	640	COCO_val2014_000000494345.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000494345.jpg
+349295	369345	a black couch with a red pillow and blue blanket	480	640	COCO_val2014_000000369345.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000369345.jpg
+349328	174371	A woman in camouflage showing a device to young women.	511	640	COCO_val2014_000000174371.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000174371.jpg
+349580	297595	A person on a surfboard is surfing on a crashing wave.	427	640	COCO_val2014_000000297595.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000297595.jpg
+349660	312868	A desk with two laptops and a computer monitor with keyboard.	480	640	COCO_val2014_000000312868.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000312868.jpg
+349929	304725	A traffic light sitting next to a chair on a hard wood floor.	600	400	COCO_val2014_000000304725.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000304725.jpg
+351662	193449	The bed covered in many sheets and blankets is the only furniture in the room.	427	640	COCO_val2014_000000193449.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000193449.jpg
+352426	305060	a person getting a piece of pizza pie	426	640	COCO_val2014_000000305060.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000305060.jpg
+352662	548962	A flat screen TV sitting in a living room.	480	640	COCO_val2014_000000548962.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000548962.jpg
+353022	4795	A cat observing a computer screen next to a laptop and a cordless phone.	480	640	COCO_val2014_000000004795.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000004795.jpg
+354386	273889	A woman walking along a tennis court holding a tennis racquet.	640	463	COCO_val2014_000000273889.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000273889.jpg
+359219	452158	Sheep grazing on the side of a country road	425	640	COCO_val2014_000000452158.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000452158.jpg
+360921	25457	A very cluttered area with several books and tools.	426	640	COCO_val2014_000000025457.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000025457.jpg
+362068	264769	A couple pairs of scissors and a person sitting.	334	500	COCO_val2014_000000264769.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000264769.jpg
+363027	423187	A plane that is flying high up in the air.	427	640	COCO_val2014_000000423187.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000423187.jpg
+365520	174871	A photograph of a cat and mouse on top of a dog.	512	640	COCO_val2014_000000174871.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000174871.jpg
+368147	108408	Rows of suitcases on carpet with crate in background.	640	427	COCO_val2014_000000108408.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000108408.jpg
+369268	150639	A man sits in a car while on a phone.	480	640	COCO_val2014_000000150639.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000150639.jpg
+370005	404476	A young man is sitting in a chair and has mismatched outfit and a name badge.	640	444	COCO_val2014_000000404476.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000404476.jpg
+377901	198079	A group of people sitting on a bench in front of a restaurant.	480	640	COCO_val2014_000000198079.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000198079.jpg
+382524	305135	A large sign and some cars on a street.	480	640	COCO_val2014_000000305135.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000305135.jpg
+383941	34428	A man riding a snowboard down a snow covered slope.	500	335	COCO_val2014_000000034428.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000034428.jpg
+384020	505385	A man is in a black and white public restroom.	375	500	COCO_val2014_000000505385.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000505385.jpg
+389141	520528	A child holding a baseball on a baseball field	426	640	COCO_val2014_000000520528.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000520528.jpg
+391757	384012	A batter up at the plate in a baseball game	512	640	COCO_val2014_000000384012.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000384012.jpg
+391920	451940	A giraffe in front of a field of sheep.	424	640	COCO_val2014_000000451940.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000451940.jpg
+394533	365129	A sunset behind a hill with a bay of boats in the foreground.	480	640	COCO_val2014_000000365129.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000365129.jpg
+395953	306693	A small yellow car parked between two large yellow trucks.	273	640	COCO_val2014_000000306693.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000306693.jpg
+398043	410428	A herd of sheep are grazing in a green field.	427	640	COCO_val2014_000000410428.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000410428.jpg
+398643	455040	A harbor with a passenger ship and  and grain silos	360	640	COCO_val2014_000000455040.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000455040.jpg
+400520	397842	A small dog running to catch a frisbee in the air.	427	640	COCO_val2014_000000397842.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000397842.jpg
+402657	84431	A slice of pizza sitting on top of a white plate.	640	361	COCO_val2014_000000084431.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000084431.jpg
+403235	379014	A tall sign sitting next to a traffic light at night.	480	640	COCO_val2014_000000379014.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000379014.jpg
+403386	1840	A bunch of colorful umbrellas hanging from trees in a forest.	427	640	COCO_val2014_000000001840.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000001840.jpg
+406340	409016	A woman's feet leave the ground as she swings her tennis racket.	640	403	COCO_val2014_000000409016.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000409016.jpg
+408050	341048	A panda eats a bamboo stalk in the forest.	427	640	COCO_val2014_000000341048.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000341048.jpg
+408938	1903	A hot dog is in a styrofoam box.	375	500	COCO_val2014_000000001903.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000001903.jpg
+413630	264392	A dog sits on a seat in the middle of a room.	427	640	COCO_val2014_000000264392.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000264392.jpg
+413754	7155	Someone's suitcase left outside against the wall opened up	640	450	COCO_val2014_000000007155.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000007155.jpg
+414866	561783	A clean, organized kitchen decorated in white, brown, and red.	480	640	COCO_val2014_000000561783.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000561783.jpg
+415104	14940	A small cat laying on a couch in a room.	375	500	COCO_val2014_000000014940.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000014940.jpg
+415564	27648	A row of white urinals in bathroom below windows.	640	480	COCO_val2014_000000027648.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000027648.jpg
+416798	334809	Blue and white plate with meat and brussel sprouts.	428	640	COCO_val2014_000000334809.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000334809.jpg
+418090	464263	A window view of a garden at a workstation.	480	640	COCO_val2014_000000464263.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000464263.jpg
+418839	393180	a person sitting on the ground in front of a stove	427	640	COCO_val2014_000000393180.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000393180.jpg
+421984	9801	A person near a bike and a car on a street.	640	633	COCO_val2014_000000009801.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000009801.jpg
+422471	264420	A elephant that is stepping on to the road.	427	640	COCO_val2014_000000264420.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000264420.jpg
+422949	456991	A man that is sitting at a table with various items on it.	426	640	COCO_val2014_000000456991.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000456991.jpg
+423217	122745	A stop sign is lit up in the dark of night.	640	480	COCO_val2014_000000122745.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000122745.jpg
+427898	578093	a white yellow and blue train at an empty train station	480	640	COCO_val2014_000000578093.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000578093.jpg
+429426	86696	A wooden center island in a kitchen next to two flat screen TVs.	360	640	COCO_val2014_000000086696.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000086696.jpg
+434292	334941	A woman leaning up against an outside wall using her cell phone.	640	359	COCO_val2014_000000334941.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000334941.jpg
+434507	495053	A sign post at a corner in front of a building.	423	640	COCO_val2014_000000495053.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000495053.jpg
+435574	244151	a person riding a skate board on a city street	500	335	COCO_val2014_000000244151.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000244151.jpg
+436420	335827	A close up of a very large church with a clock.	500	375	COCO_val2014_000000335827.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000335827.jpg
+437622	130791	A horse and bug-gee is riding next to the buildings.	640	481	COCO_val2014_000000130791.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000130791.jpg
+441033	42492	A kitchen with a center stove top island.	480	640	COCO_val2014_000000042492.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000042492.jpg
+445525	520787	Two slices of pizza are being served on a plate.	640	480	COCO_val2014_000000520787.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000520787.jpg
+446860	39211	A man sitting at a table with a laptop computer.	375	500	COCO_val2014_000000039211.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000039211.jpg
+447563	372718	A clear vase that has some flowers in it.	638	640	COCO_val2014_000000372718.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000372718.jpg
+450172	38118	A man on his skis on a snowy slope.	427	640	COCO_val2014_000000038118.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000038118.jpg
+451024	215394	A cat napping inside of a large planter.	480	640	COCO_val2014_000000215394.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000215394.jpg
+451090	442667	A large bus and a truck on a street.	480	640	COCO_val2014_000000442667.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000442667.jpg
+454232	35429	A young boy seems to be trying to feed a giraffe.	480	640	COCO_val2014_000000035429.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000035429.jpg
+454240	138814	A man on the tennis court is about to use his racket.	640	427	COCO_val2014_000000138814.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000138814.jpg
+454659	531633	there is a man walking on the beach holding two surf boards	427	640	COCO_val2014_000000531633.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000531633.jpg
+454774	259879	A cat sitting on a window sill in a room.	500	367	COCO_val2014_000000259879.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000259879.jpg
+455164	5535	A man walking down the street beside a big bus.	480	640	COCO_val2014_000000005535.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000005535.jpg
+455982	576253	a man with eye glasses who is holding a wii remote	480	640	COCO_val2014_000000576253.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000576253.jpg
+457211	342403	A young man kneeling on top of a lush green field.	375	500	COCO_val2014_000000342403.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000342403.jpg
+462823	108982	A blue and yellow colored bird perches on a tree branch.	427	640	COCO_val2014_000000108982.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000108982.jpg
+463459	333697	Two street signs on the corner of a stone wall.	640	426	COCO_val2014_000000333697.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000333697.jpg
+463516	334332	A man holding a gigantic donut in a napkin.	480	640	COCO_val2014_000000334332.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000334332.jpg
+465042	89643	Many blowup kits being flown at a beach	333	500	COCO_val2014_000000089643.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000089643.jpg
+465216	498975	Street signs at an intersection, silhouetted against trees and a blue sky	480	640	COCO_val2014_000000498975.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000498975.jpg
+465476	262119	A man flying through the air on a skateboard.	375	500	COCO_val2014_000000262119.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000262119.jpg
+466041	533532	there are many bags and luggages on the floor	480	640	COCO_val2014_000000533532.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000533532.jpg
+468055	552573	A man splashing in the water with a giant umbrella.	640	625	COCO_val2014_000000552573.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000552573.jpg
+468255	521692	A man is standing on top of a snow covered hill.	480	640	COCO_val2014_000000521692.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000521692.jpg
+471469	454561	A train that is on the tracks next to the trees.	640	480	COCO_val2014_000000454561.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000454561.jpg
+471545	577995	A bed with two books and pillows on it.	480	640	COCO_val2014_000000577995.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000577995.jpg
+471840	524742	A wall covered in graffiti next to a sidewalk.	480	640	COCO_val2014_000000524742.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000524742.jpg
+472306	210832	a person jumping a skate board into the air	334	500	COCO_val2014_000000210832.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000210832.jpg
+472572	293034	A group of people that are standing around giraffes.	480	640	COCO_val2014_000000293034.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000293034.jpg
+472946	475667	a giraffe in a field with another in the background	640	476	COCO_val2014_000000475667.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000475667.jpg
+477456	78820	Food in a pain is shown up close.	612	612	COCO_val2014_000000078820.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000078820.jpg
+477939	224531	A boat floats in the water near the shore.	425	640	COCO_val2014_000000224531.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000224531.jpg
+481671	150872	A man flying a kite on the beach.	640	360	COCO_val2014_000000150872.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000150872.jpg
+485423	146773	A dog is looking at a pink, flowered, multiple layered cake.	640	478	COCO_val2014_000000146773.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000146773.jpg
+486032	327918	An oven with some pots of cooking food items.	360	640	COCO_val2014_000000327918.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000327918.jpg
+487766	545867	Several lambs and sheep standing on hay and eating it.	480	640	COCO_val2014_000000545867.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000545867.jpg
+488533	174511	A computer monitor sitting on top of a wooden desk.	480	640	COCO_val2014_000000174511.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000174511.jpg
+488764	402115	The young man is eating a hamburger with a pizza folded into it.	480	640	COCO_val2014_000000402115.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000402115.jpg
+489282	125707	A man preparing food in a restaurant kitchen.	425	640	COCO_val2014_000000125707.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000125707.jpg
+489934	446850	Two people who are playing tennis on a tennis court.	429	640	COCO_val2014_000000446850.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000446850.jpg
+490036	311746	A field filled with purple flowers and green plants.	334	500	COCO_val2014_000000311746.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000311746.jpg
+495646	303253	A large brown dog laying on top of a raft.	360	640	COCO_val2014_000000303253.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000303253.jpg
+498018	391620	A WOMAN IS STANDIGN NEXT TO A WHITE HORSE	588	640	COCO_val2014_000000391620.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000391620.jpg
+501731	1739	A truck that is sitting out in the woods.	453	640	COCO_val2014_000000001739.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000001739.jpg
+503329	501005	derek jeter swings his bat at a baseball	396	640	COCO_val2014_000000501005.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000501005.jpg
+503403	18563	A woman standing in front of an oven near another woman.	512	528	COCO_val2014_000000018563.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000018563.jpg
+505067	19167	Oranges and a leaf are in a silver colander.	499	432	COCO_val2014_000000019167.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000019167.jpg
+509306	203345	A couple of people standing next to a food cart filled with smoke.	500	500	COCO_val2014_000000203345.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000203345.jpg
+509394	146910	A bald man holding a hot dog in a white wrapper.	640	592	COCO_val2014_000000146910.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000146910.jpg
+511517	433845	A single surfer is riding a surfboard on a wave.	480	640	COCO_val2014_000000433845.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000433845.jpg
+512960	133631	The old, adult elephant stands near a wire fence.	640	425	COCO_val2014_000000133631.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000133631.jpg
+513493	537301	two colorful parrots sitting on some tree branches while one chews on it	375	500	COCO_val2014_000000537301.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000537301.jpg
+514347	567053	a plane is parked on a asphalt ready to fly	427	640	COCO_val2014_000000567053.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000567053.jpg
+514934	427986	A corgi dog running on a lawn to catch a Frisbee	640	538	COCO_val2014_000000427986.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000427986.jpg
+517722	278550	a dog rests in a basket on a bike	308	311	COCO_val2014_000000278550.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000278550.jpg
+517935	78313	The shelves above the cabinet have porcelain dishes on them.	426	640	COCO_val2014_000000078313.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000078313.jpg
+518574	329337	A stop sign above other signs in front of a house.	640	480	COCO_val2014_000000329337.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000329337.jpg
+519450	152582	There are some colorful contraptions sitting in the sand on a beach	318	640	COCO_val2014_000000152582.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000152582.jpg
+520855	145020	Donald Duck talking to Minney Mouse at Disney World at Christmas.	361	640	COCO_val2014_000000145020.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000145020.jpg
+521444	236182	a sidewalk with a fence, street signs, and a lot of trees along it	640	480	COCO_val2014_000000236182.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000236182.jpg
+523394	333240	A cheese covered pizza sitting on top of a counter.	480	640	COCO_val2014_000000333240.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000333240.jpg
+525650	94055	Some fancy dressed folks on some horses in a crowd.	400	640	COCO_val2014_000000094055.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000094055.jpg
+529272	245162	A road with cars and buses near a building.	514	640	COCO_val2014_000000245162.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000245162.jpg
+533755	2171	A group of people riding boards in the ocean.	427	640	COCO_val2014_000000002171.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000002171.jpg
+534188	175570	A bus turning a corner at an intersection.	428	640	COCO_val2014_000000175570.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000175570.jpg
+538144	172649	A boy is riding a skateboard on a wall.	427	640	COCO_val2014_000000172649.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000172649.jpg
+539968	272666	A young boy wearing camouflage sitting in a  doorway.	640	479	COCO_val2014_000000272666.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000272666.jpg
+540156	143010	A red rose sticking out of a glass vase.	640	480	COCO_val2014_000000143010.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000143010.jpg
+541432	116083	Adults walking along with kids, all carrying bags	437	640	COCO_val2014_000000116083.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000116083.jpg
+542124	5001	A group of people cutting a ribbon on a street.	480	640	COCO_val2014_000000005001.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000005001.jpg
+544427	188044	Two people are standing at a subway stop as a train goes by.	428	640	COCO_val2014_000000188044.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000188044.jpg
+549465	5328	A white toilet sitting next to a white sink.	640	430	COCO_val2014_000000005328.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000005328.jpg
+554861	106331	A baseball player has swung his bat during a game.	333	500	COCO_val2014_000000106331.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000106331.jpg
+556049	257458	A refrigerator with a box sitting on top and a stove with a shelf above it that has a toy red truck and candles.	640	480	COCO_val2014_000000257458.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000257458.jpg
+560228	10694	A cat stares from behind a large TV.	375	500	COCO_val2014_000000010694.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000010694.jpg
+561250	147576	A couple of boats and car on a street.	480	640	COCO_val2014_000000147576.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000147576.jpg
+562622	573395	a group of surfers are riding waves in the ocean	360	640	COCO_val2014_000000573395.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000573395.jpg
+566826	459301	A man holding two ski poles and two skis.	591	392	COCO_val2014_000000459301.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000459301.jpg
+568458	134119	Some very cute giraffes in a big grass field.	428	640	COCO_val2014_000000134119.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000134119.jpg
+568674	85329	An image of a very cute girl with face piercings.	449	640	COCO_val2014_000000085329.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000085329.jpg
+569078	552253	A very big polar bear under water with an item.	640	626	COCO_val2014_000000552253.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000552253.jpg
+570678	413349	A man that has a skateboard that is in the air.	640	640	COCO_val2014_000000413349.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000413349.jpg
+573423	72050	A city street at night with a green signal.	332	500	COCO_val2014_000000072050.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000072050.jpg
+574550	524979	A young boy tossing a ball into the air.	640	397	COCO_val2014_000000524979.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000524979.jpg
+575649	382041	a man in yellow is doing a trick on a skateboard	361	640	COCO_val2014_000000382041.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000382041.jpg
+576716	46616	The two surfers are ready to go out on the water	640	318	COCO_val2014_000000046616.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000046616.jpg
+579609	350073	a couple of planes are out on a runway	480	640	COCO_val2014_000000350073.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000350073.jpg
+580181	120356	The man stands in front of a television playing a video game.	480	640	COCO_val2014_000000120356.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000120356.jpg
+582116	344222	A jar filled with different types of fruit on a table.	640	428	COCO_val2014_000000344222.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000344222.jpg
+583192	58690	A boy playing a multicolored piano on the street.	480	640	COCO_val2014_000000058690.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000058690.jpg
+584463	343753	A group of people walking under a parking lot with skateboards.	640	480	COCO_val2014_000000343753.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000343753.jpg
+584658	182162	A living room with hard wood flooring and black furniture.	425	640	COCO_val2014_000000182162.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000182162.jpg
+585614	317062	A desktop computer sitting on top of a desk.	482	640	COCO_val2014_000000317062.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000317062.jpg
+586312	464286	Several cows stick their heads out of a pen to feed.	640	519	COCO_val2014_000000464286.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000464286.jpg
+586314	287649	A cat sits on a desk next to a keyboard.	480	640	COCO_val2014_000000287649.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000287649.jpg
+587839	51461	A man holding a skateboard in front of a sun setting.	365	640	COCO_val2014_000000051461.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000051461.jpg
+588012	232950	A man is looking at a sliced pizza.	480	640	COCO_val2014_000000232950.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000232950.jpg
+588250	568979	A man walking next to an elephant on a green field.	640	482	COCO_val2014_000000568979.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000568979.jpg
+588863	532126	A white toilet sitting next to a bath tub with a chair in it.	478	640	COCO_val2014_000000532126.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000532126.jpg
+589398	183716	Two little girls are dressed in uniform preparing for the day	500	353	COCO_val2014_000000183716.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000183716.jpg
+589493	140270	A person is riding a horse around on grasses	400	600	COCO_val2014_000000140270.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000140270.jpg
+597173	16733	A pizza next to two calzone's in boxes on a table.	375	640	COCO_val2014_000000016733.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000016733.jpg
+597588	244099	A person riding a horse in an empty area of dried grass.	428	640	COCO_val2014_000000244099.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000244099.jpg
+597945	242610	A man standing next to a blue and brown bed.	480	640	COCO_val2014_000000242610.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000242610.jpg
+597973	533462	A person is sleeping on one side of the bed.	480	640	COCO_val2014_000000533462.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000533462.jpg
+598605	159320	Cars are travelling on a foreign city street.	400	640	COCO_val2014_000000159320.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000159320.jpg
+600991	215778	There is a lap top computer on the desk	427	640	COCO_val2014_000000215778.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000215778.jpg
+601228	374702	A man cutting up food on top of a plate.	640	428	COCO_val2014_000000374702.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000374702.jpg
+602086	532426	A dog  attached to a motor cycle by a leash.	333	500	COCO_val2014_000000532426.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000532426.jpg
+605295	579003	A shower stall with interesting tile is the focal point.	640	480	COCO_val2014_000000579003.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000579003.jpg
+605405	549171	A young woman is curling her long hair.	640	359	COCO_val2014_000000549171.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000549171.jpg
+605444	44825	In what country do they allow bicycles on a passenger train?	375	500	COCO_val2014_000000044825.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000044825.jpg
+605532	149304	A bathroom with both a toilet and a urinal in it.	512	343	COCO_val2014_000000149304.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000149304.jpg
+607358	184972	A man who is wearing a tie with some words on it.	640	474	COCO_val2014_000000184972.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000184972.jpg
+609975	507550	A flock of birds standing on top of a body of water.	428	640	COCO_val2014_000000507550.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000507550.jpg
+611458	129420	Three men wearing black and ties stand and smile at something out of the frame.	427	640	COCO_val2014_000000129420.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000129420.jpg
+611910	18476	A tie that is sitting on top of a shirt.	347	500	COCO_val2014_000000018476.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000018476.jpg
+612659	133867	A parade on the street with a person riding an elephant.	500	470	COCO_val2014_000000133867.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000133867.jpg
+612978	442536	Two zebras that are standing in the grass.	454	640	COCO_val2014_000000442536.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000442536.jpg
+613693	405440	A circuit board sitting on top of a map.	333	500	COCO_val2014_000000405440.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000405440.jpg
+616649	224742	A view of a couple types of toilet items.	480	640	COCO_val2014_000000224742.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000224742.jpg
+617209	160283	a small white toilet is in a tiny bathroom	640	480	COCO_val2014_000000160283.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000160283.jpg
+619325	461256	Woman stirring boiling pan of food on back burner.	426	640	COCO_val2014_000000461256.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000461256.jpg
+620094	433998	A pitcher winds up in preparation to throw a pitch.	427	640	COCO_val2014_000000433998.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000433998.jpg
+622469	197279	A clock sitting on top of a sidewalk.	640	480	COCO_val2014_000000197279.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000197279.jpg
+624699	401429	A man standing over a surfboard in the ocean.	480	640	COCO_val2014_000000401429.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000401429.jpg
+625399	192291	A bathroom with walk-in shower, deep tub and sink overlooks other townhouses	640	480	COCO_val2014_000000192291.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000192291.jpg
+625728	81738	Someone about to cut and birthday cake with blue and yellow frosting.	480	640	COCO_val2014_000000081738.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000081738.jpg
+632420	453755	A table topped with piles of dishes under a window.	374	500	COCO_val2014_000000453755.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000453755.jpg
+636284	494580	the plate has a piece of fish on the side of it	480	640	COCO_val2014_000000494580.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000494580.jpg
+639057	430125	A man eating a slice of pizza next to food stands.	360	640	COCO_val2014_000000430125.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000430125.jpg
+641309	278570	A picture of four red Asian fire hydrants lined up.	427	640	COCO_val2014_000000278570.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000278570.jpg
+643096	491867	A young bald man dressed sharply smiles happily	640	480	COCO_val2014_000000491867.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000491867.jpg
+649526	107964	A man doing a trick on a skate board.	425	640	COCO_val2014_000000107964.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000107964.jpg
+649656	268541	a man in a suit drinking a cup of coffee	430	430	COCO_val2014_000000268541.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000268541.jpg
+649838	213091	A kitchen with white cabinets and a grey counter top.	480	640	COCO_val2014_000000213091.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000213091.jpg
+650140	496548	The skier is wearing a blue snowsuit and the person behind her is wearing red.	480	640	COCO_val2014_000000496548.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000496548.jpg
+651499	174425	A small slice of pizza remains on the plate	480	640	COCO_val2014_000000174425.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000174425.jpg
+652841	502	A furry, black bear standing in a rocky, weedy, area in the wild.	427	640	COCO_val2014_000000000502.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000000502.jpg
+653978	244754	a living room with some fancy curtains behind a couch	332	500	COCO_val2014_000000244754.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000244754.jpg
+656253	121812	This hazy picture depicts traffic on a busy street.	375	500	COCO_val2014_000000121812.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000121812.jpg
+656347	463388	It is a great day for these youngsters to have tennis lessons.	332	500	COCO_val2014_000000463388.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000463388.jpg
+657475	193884	A red stop sign sitting on the side of a road.	480	640	COCO_val2014_000000193884.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000193884.jpg
+657916	33904	A teddy bear is positioned to read a text book.	480	640	COCO_val2014_000000033904.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000033904.jpg
+661558	114303	A bathroom area with a tub, shelves and a sink.	500	500	COCO_val2014_000000114303.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000114303.jpg
+663107	173490	A white toilet sitting below a bathroom window.	480	640	COCO_val2014_000000173490.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000173490.jpg
+663687	510275	A banana peel laying next to a glass bottle.	468	640	COCO_val2014_000000510275.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000510275.jpg
+664064	567197	an old black and white photo of cars parked near a building	407	500	COCO_val2014_000000567197.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000567197.jpg
+665714	548722	A zebra in scrub land with small trees behind.	480	640	COCO_val2014_000000548722.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000548722.jpg
+668877	488785	A vase with flowers on the table	640	480	COCO_val2014_000000488785.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000488785.jpg
+671499	177919	A man riding a skateboard down cement steps.	640	427	COCO_val2014_000000177919.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000177919.jpg
+674151	12706	A crowd of pedestrians around a French monument.	640	427	COCO_val2014_000000012706.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000012706.jpg
+674357	379488	A person on a surf board riding a wave.	425	640	COCO_val2014_000000379488.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000379488.jpg
+677213	451496	A motorcycle near a curb with a building in its mirror.	426	640	COCO_val2014_000000451496.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000451496.jpg
+678273	419048	Some very cute cows in a nice shaded area.	480	640	COCO_val2014_000000419048.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000419048.jpg
+678864	525988	A small teddy bear holding a toy camera.	428	640	COCO_val2014_000000525988.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000525988.jpg
+678955	478386	An old truck is parked in front of the station	428	640	COCO_val2014_000000478386.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000478386.jpg
+679246	449839	A bride and groom posing by a tree	640	428	COCO_val2014_000000449839.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000449839.jpg
+682695	340503	A giant man standing  under large colorful kites.	500	332	COCO_val2014_000000340503.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000340503.jpg
+684588	224391	Lone elephant walking on dirt path near bushy area.	480	640	COCO_val2014_000000224391.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000224391.jpg
+685124	476300	Several elephants walking in the dirt near grass.	375	500	COCO_val2014_000000476300.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000476300.jpg
+687600	219984	A woman flying a kite in the blue sky.	640	427	COCO_val2014_000000219984.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000219984.jpg
+689808	217517	A city filled with lots of tall white buildings.	273	500	COCO_val2014_000000217517.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000217517.jpg
+689819	251798	there is a man holding up a blow dryer	480	640	COCO_val2014_000000251798.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000251798.jpg
+690810	417144	A pile of fresh fruits and vegetables sitting on display.	480	640	COCO_val2014_000000417144.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000417144.jpg
+692369	188146	A bike parked in front of a doorway.	480	640	COCO_val2014_000000188146.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000188146.jpg
+696649	292990	Baseball players on a field and near empty stadium.	390	640	COCO_val2014_000000292990.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000292990.jpg
+698111	446354	A pan of mini vegetables is being cooked on a stove.	480	640	COCO_val2014_000000446354.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000446354.jpg
+700799	283264	A pitcher is throwing the ball in a baseball game.	428	640	COCO_val2014_000000283264.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000283264.jpg
+702014	182362	A young man is eating food while using the computer.	480	640	COCO_val2014_000000182362.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000182362.jpg
+703237	19723	A table full of food including bread, vegetables and fish.	640	480	COCO_val2014_000000019723.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000019723.jpg
+704724	327961	A couple of horses standing and laying on top of a lush green hillside.	500	375	COCO_val2014_000000327961.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000327961.jpg
+704816	84460	Girl siting on a bench in the woods in the fall.	427	640	COCO_val2014_000000084460.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000084460.jpg
+705061	115866	various food items in bowls on white counter	480	640	COCO_val2014_000000115866.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000115866.jpg
+714728	31878	A group of different appliances sitting on top of a table.	479	640	COCO_val2014_000000031878.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000031878.jpg
+715891	67536	A computer keyboard sitting on top of a table.	423	640	COCO_val2014_000000067536.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000067536.jpg
+717107	207180	A group of people walking around a train station.	457	640	COCO_val2014_000000207180.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000207180.jpg
+728915	236717	A parked silver Nissan Titan four door pickup truck.	375	500	COCO_val2014_000000236717.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000236717.jpg
+731628	456931	Many yellow and green lemons are stacked in baskets.	612	612	COCO_val2014_000000456931.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000456931.jpg
+732671	547136	An airplane having maintenance done on the tarmac.	612	612	COCO_val2014_000000547136.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000547136.jpg
+733447	527407	Photoshop has allowed the photographer to creatively identify the name of the Italian city in his shot.	496	640	COCO_val2014_000000527407.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000527407.jpg
+735187	428847	A bike parked next to a red door on the front of a house.	418	640	COCO_val2014_000000428847.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000428847.jpg
+735237	515751	A person is riding a skateboard down the street.	425	640	COCO_val2014_000000515751.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000515751.jpg
+737224	255315	Pregnant mother and daughter playing with Nintendo wii controllers.	640	427	COCO_val2014_000000255315.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000255315.jpg
+737225	221700	A pair of red scissors sitting on a newspaper.	479	640	COCO_val2014_000000221700.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000221700.jpg
+737364	43758	a couple of sheep graze on some grass	426	640	COCO_val2014_000000043758.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000043758.jpg
+737980	74460	a couple of horses grazing on some green grass	426	640	COCO_val2014_000000074460.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000074460.jpg
+738871	344633	a couple of people riding on the backs of brown horses.	426	640	COCO_val2014_000000344633.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000344633.jpg
+738928	177207	A group of people riding skis on top of a snow covered ski slope.	299	448	COCO_val2014_000000177207.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000177207.jpg
+739937	15559	A woman standing on ice holding skis in flip flops.	480	640	COCO_val2014_000000015559.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000015559.jpg
+741053	540869	A man riding on the back of a red motorcycle.	426	640	COCO_val2014_000000540869.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000540869.jpg
+747134	360698	a commercial plane is on the airport runway	427	640	COCO_val2014_000000360698.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000360698.jpg
+749609	184771	A gold and white dog sticking its head out a car window.	480	640	COCO_val2014_000000184771.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000184771.jpg
+750302	12748	A man and child next to a horse.	640	480	COCO_val2014_000000012748.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000012748.jpg
+750740	444568	A little boy with headphones in front of a computer.	500	338	COCO_val2014_000000444568.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000444568.jpg
+751529	531803	A person on skis standing on the snow next to some dogs.	640	480	COCO_val2014_000000531803.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000531803.jpg
+756195	281188	The blender is mixing several different fresh ingredients.	640	480	COCO_val2014_000000281188.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000281188.jpg
+756247	177714	A plate of cooked food in seen in this image.	409	640	COCO_val2014_000000177714.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000177714.jpg
+759163	504074	Women that are sitting outside on a patio area and smoking cigarettes.	427	640	COCO_val2014_000000504074.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000504074.jpg
+759505	199783	a bed room with two bends and two lamps	480	640	COCO_val2014_000000199783.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000199783.jpg
+760481	115106	A bird sits on a roof with a tree nearby.	375	500	COCO_val2014_000000115106.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000115106.jpg
+760831	430961	A baseball player preparing to throw a pitch during a game.	319	450	COCO_val2014_000000430961.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000430961.jpg
+761349	70685	a group of elephants near a body of water	427	640	COCO_val2014_000000070685.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000070685.jpg
+763214	421471	We are looking at a small airline toilet.	480	640	COCO_val2014_000000421471.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000421471.jpg
+764358	256250	two giraffes in a field next to some standing water	482	640	COCO_val2014_000000256250.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000256250.jpg
+766401	213162	A tennis player approaches the ball with her racket.	640	426	COCO_val2014_000000213162.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000213162.jpg
+769751	557360	Some bunches of red bananas on a stalk.	640	640	COCO_val2014_000000557360.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000557360.jpg
+771875	448492	A price sign for broccoli is in front of some radishes.	426	640	COCO_val2014_000000448492.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000448492.jpg
+773960	371564	A man standing under an umbrella  in the rain using a cell phone.	428	640	COCO_val2014_000000371564.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000371564.jpg
+774404	74591	A box with a variety leafy green and root vegetables in it.	480	640	COCO_val2014_000000074591.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000074591.jpg
+776518	532295	a snow skier in a red jacket carrying skis and snow	640	427	COCO_val2014_000000532295.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000532295.jpg
+777282	311190	A dog wearing a hat while in a car.	500	375	COCO_val2014_000000311190.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000311190.jpg
+778752	58937	A wooden table filled with wine glasses and a bowl of salad.	480	640	COCO_val2014_000000058937.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000058937.jpg
+781490	397628	a stop sign and across the street are some vehicles	480	640	COCO_val2014_000000397628.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000397628.jpg
+781664	339253	A woman flying a kite in a blue sky.	375	500	COCO_val2014_000000339253.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000339253.jpg
+782784	431456	Long view of tennis match with man diving for ball in match	375	500	COCO_val2014_000000431456.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000431456.jpg
+786957	449879	A man sits on a motorcycle holding a cat.	500	375	COCO_val2014_000000449879.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000449879.jpg
+787203	55806	there are two zebras eating on a little bit of loose grass	408	500	COCO_val2014_000000055806.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000055806.jpg
+787787	559102	A couple of kids playing with a racquet in front of a the camera.	640	424	COCO_val2014_000000559102.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000559102.jpg
+787979	301082	A woman brushes her teeth over the sink while sitting in her bed.	480	640	COCO_val2014_000000301082.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000301082.jpg
+791276	513072	Man preforming stunt on skateboard on a road.	640	426	COCO_val2014_000000513072.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000513072.jpg
+792546	376059	a man fixes a tie with a button up shirt	640	413	COCO_val2014_000000376059.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000376059.jpg
+797263	52689	a bunch of people that are skiing down a hill	427	640	COCO_val2014_000000052689.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000052689.jpg
+797605	381134	a person that is spiting something up in a toilet	427	640	COCO_val2014_000000381134.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000381134.jpg
+798012	133559	a number of baseball players in a field	436	640	COCO_val2014_000000133559.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000133559.jpg
+799392	121745	a plate that has a orange slice on it	480	640	COCO_val2014_000000121745.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000121745.jpg
+800426	226801	A train traveling down tracks next to a bridge.	425	640	COCO_val2014_000000226801.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000226801.jpg
+802782	48653	Man on a snowboard, mid air going down a snowy slope.	426	640	COCO_val2014_000000048653.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000048653.jpg
+811496	516342	some people sitting on some benches flowers and buildings	437	640	COCO_val2014_000000516342.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000516342.jpg
+812252	414664	A horse standing in the grass near trees in the woods.	640	634	COCO_val2014_000000414664.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000414664.jpg
+815892	13081	A man and a young boy working on laptop computers.	480	640	COCO_val2014_000000013081.jpg	http://images.cocodataset.org/val2014/COCO_val2014_000000013081.jpg

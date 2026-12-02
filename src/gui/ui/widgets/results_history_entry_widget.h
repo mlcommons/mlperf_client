@@ -17,6 +17,8 @@ class ResultsHistoryEntryWidget : public QWidget {
                             const QString &error_message,
                             const gui::SystemInfoDetails &sys_info,
                             const QString &config_file_comment,
+                            const QStringList &optimizations,
+                            const QString &category,
                             QWidget *parent = nullptr);
 
   /**

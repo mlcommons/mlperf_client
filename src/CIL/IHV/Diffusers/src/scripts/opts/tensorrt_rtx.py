@@ -632,10 +632,25 @@ def _base_compile_options(weight_streaming: bool) -> dict[str, Any]:
         "pass_through_build_failures": True,
         "truncate_double": True,
         "min_block_size": 1, 
-        # "cuda_graph_strategy": "whole_graph_capture" if not weight_streaming else "",
         "enable_weight_streaming": weight_streaming,
         "offload_module_to_cpu":True,
     }
+
+
+def _configure_cuda_graphs(compiled: torch.nn.Module, enabled: bool = True) -> None:
+    from torch_tensorrt.runtime import TorchTensorRTModule
+
+    strategy = "whole_graph_capture" if enabled else "disabled"
+    engines = 0
+    for module in compiled.modules():
+        if isinstance(module, TorchTensorRTModule):
+            module.runtime_settings = module.runtime_settings.merge(
+                cuda_graph_strategy=strategy,
+            )
+            engines += 1
+    if not engines:
+        raise RuntimeError("Cannot configure CUDA Graphs: no TensorRT engines found")
+    log.info("[trt-rtx] CUDA graph strategy: %s (%d engines)", strategy, engines)
 
 
 def _compile_options_for_cache(cache: _TorchTRTCachePaths, weight_streaming: bool) -> dict[str, Any]:
@@ -695,13 +710,13 @@ def compile_transformer_export(
     device: str | torch.device,
     cache_dir: str | Path | None = None,
     use_cuda_graphs: bool = True,
+    weight_streaming: bool = True,
     quant = "fp8", 
     gpu_mode = "direct"
 ) -> torch.nn.Module:
     """Export + compile the NVFP4 transformer with Torch-TensorRT-RTX.
 
-    When `use_cuda_graphs` is set the returned wrapper replays a captured CUDA
-    graph on every denoising step (fixed shapes), cutting kernel-launch overhead.
+    TensorRT-RTX manages capture and replay when `use_cuda_graphs` is enabled.
     """
     from modelopt.torch.quantization.utils import export_torch_mode
     from torch.export._trace import _export
@@ -713,12 +728,8 @@ def compile_transformer_export(
         register_nvfp4_weight_converter()
         patch_modelopt_nvfp4_export_bridge(dtype)
         patch_torchtrt_constant_folding_for_nvfp4()
-    weight_streaming = True
     # cache = _prepare_torchtrt_cache(cache_dir)
     options = _base_compile_options(weight_streaming=weight_streaming)
-
-    # Lower the allowed execution memory budget by 50% to force weight streaming
-    # TRT will allocate activations in VRAM and stream the rest of the weights from CPU
 
     log.info(f"[trt-rtx] transformer with {options}")
     export_kwargs = dict(sample_inputs)
@@ -737,6 +748,7 @@ def compile_transformer_export(
         inputs=export_kwargs,
         **options,
     )
+    _configure_cuda_graphs(compiled, use_cuda_graphs)
     compiled.device = torch.device(device)
     del exported_program
 
@@ -783,6 +795,7 @@ def compile_textencoder_export(
     out_layers: tuple[int, ...],
     dtype: torch.dtype,
     device: str | torch.device,
+    use_cuda_graphs: bool = True,
 ) -> torch.nn.Module:
     """Export + compile the Qwen3 text encoder with Torch-TensorRT-RTX."""
     from torch.export._trace import _export
@@ -808,6 +821,7 @@ def compile_textencoder_export(
             inputs=list(args),
             **options,
         )
+        _configure_cuda_graphs(compiled, use_cuda_graphs)
         compiled.device = torch.device(device)
         del exported_program
         import gc; gc.collect(); torch.cuda.empty_cache()
@@ -832,6 +846,7 @@ def compile_vae_export(
     *,
     dtype: torch.dtype,
     device: str | torch.device,
+    use_cuda_graphs: bool = True,
 ) -> torch.nn.Module:
     """Export + compile the VAE decode path with Torch-TensorRT-RTX."""
     from torch.export._trace import _export
@@ -857,6 +872,7 @@ def compile_vae_export(
             inputs=list(args),
             **options,
         )
+        _configure_cuda_graphs(compiled, use_cuda_graphs)
         compiled.device = torch.device(device)
         del exported_program
         import gc; gc.collect(); torch.cuda.empty_cache()
@@ -904,6 +920,7 @@ def _apply_flux2_transformer(
         device=runtime.device,
         cache_dir=cache_dir,
         use_cuda_graphs=use_cuda_graphs,
+        weight_streaming=not bool(getattr(runtime, "early_encoder_offload", False)),
         quant=quant,
         gpu_mode=gpu_mode
     )
@@ -925,7 +942,7 @@ def _apply_flux2_transformer(
 
 
 def _apply_generic(runtime: "Runtime", params: dict[str, Any]) -> dict[str, Any]:
-    """Export + compile text_encoder and vae via torch_tensorrt.dynamo.compile.
+    """Export + compile vae (and text_encoder, opt-in) via torch_tensorrt.dynamo.compile.
 
     The submodules are ModelOpt/TensorRT targets, not valid eager modules, so a
     compile failure is raised rather than silently falling back to eager. The
@@ -939,6 +956,9 @@ def _apply_generic(runtime: "Runtime", params: dict[str, Any]) -> dict[str, Any]
         params.get("max_sequence_length", FIXED_MAX_SEQUENCE_LENGTH)
     )
     out_layers = tuple(params.get("text_encoder_out_layers", (9, 18, 27)))
+    # Off by default: Qwen3 uses its cuTile/BF16 path and separate graph wrapper.
+    compile_text_encoder = bool(params.get("compile_text_encoder", False))
+    use_cuda_graphs = bool(params.get("use_cuda_graphs", True))
     dtype = runtime.dtype
     device = runtime.device
 
@@ -946,7 +966,9 @@ def _apply_generic(runtime: "Runtime", params: dict[str, Any]) -> dict[str, Any]
 
     total_memory_gb = runtime.hardware.get("total_memory_gb", 0.0)
     text_encoder = getattr(runtime.pipe, "text_encoder", None)
-    if text_encoder is not None and total_memory_gb >= 16:
+    if text_encoder is not None and not compile_text_encoder:
+        log.info("[trt-rtx] skipping text_encoder compile (disabled)")
+    elif text_encoder is not None and total_memory_gb >= 16:
         sample_inputs = build_textencoder_dummy_inputs(
             runtime.pipe,
             dtype=dtype,
@@ -959,6 +981,7 @@ def _apply_generic(runtime: "Runtime", params: dict[str, Any]) -> dict[str, Any]
             out_layers=out_layers,
             dtype=dtype,
             device=device,
+            use_cuda_graphs=use_cuda_graphs,
         )
         compiled.append("text_encoder")
     elif text_encoder is not None:
@@ -981,6 +1004,7 @@ def _apply_generic(runtime: "Runtime", params: dict[str, Any]) -> dict[str, Any]
             sample_inputs,
             dtype=dtype,
             device=device,
+            use_cuda_graphs=use_cuda_graphs,
         )
         compiled.append("vae")
 
@@ -988,8 +1012,9 @@ def _apply_generic(runtime: "Runtime", params: dict[str, Any]) -> dict[str, Any]
     gc.collect()
     torch.cuda.empty_cache()
 
-    log.warning(f"[trt-rtx] Compiled {compiled}")
-    return {"compiled": compiled, "backend": "torch_tensorrt.dynamo"}
+    log.debug("[trt-rtx] Compiled %s", compiled)
+    return {"compiled": compiled, "backend": "torch_tensorrt.dynamo",
+            "use_cuda_graphs": use_cuda_graphs}
 
 
 def _dedup_trt_conversion_warnings() -> None:
@@ -1023,6 +1048,9 @@ def apply(runtime: "Runtime", params: dict[str, Any]) -> dict[str, Any]:
     is a ModelOpt-quantized (fp8/nvfp4) FLUX.2 transformer. Returns a combined
     info dict: {"submodules": <generic result>, "transformer": <result>}.
     """
+    if getattr(runtime, "stream_transformer", False):
+        params = {**params, "use_cuda_graphs": False}
+        log.info("[trt-rtx] disabling TensorRT CUDA Graphs for transformer weight streaming")
     if not torch.cuda.is_available():
         log.warning("tensorrt_rtx: skipping (CUDA not available)")
         return {"skipped": True, "reason": "no cuda"}

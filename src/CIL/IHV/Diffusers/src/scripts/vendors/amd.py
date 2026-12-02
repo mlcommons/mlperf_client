@@ -107,6 +107,32 @@ def register_ryzenai_ep(provider_dll: str) -> None:
             raise
 
 
+def unregister_ryzenai_ep() -> None:
+    """Unregister the RyzenAI EP; call only after all its sessions are gone.
+
+    Without this, process exit can race the AMD driver unload and crash with
+    0xC0000409.
+    """
+    if not any(d.ep_name == _EP_NAME for d in onnxruntime.get_ep_devices()):
+        return
+    onnxruntime.unregister_execution_provider_library(_EP_NAME)
+    if os.name == "nt" and not getattr(sys, "_diffusers_embedded", False):
+        import atexit
+        atexit.register(_terminate_process)
+
+
+def _terminate_process() -> None:
+    # The provider DLL still fastfails (0xC0000409) in DLL_PROCESS_DETACH;
+    # TerminateProcess skips detach. The embedded harness owns its own exit.
+    logging.shutdown()
+    sys.stdout.flush()
+    sys.stderr.flush()
+    kernel32 = ctypes.WinDLL("kernel32")
+    kernel32.GetCurrentProcess.restype = ctypes.c_void_p
+    kernel32.TerminateProcess.argtypes = [ctypes.c_void_p, ctypes.c_uint]
+    kernel32.TerminateProcess(kernel32.GetCurrentProcess(), 0)
+
+
 class AmdVendor(Vendor):
     display_name = "AMD RyzenAI"
     backend = "ryzenai"

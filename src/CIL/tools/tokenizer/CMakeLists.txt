@@ -6,6 +6,14 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 include(FetchContent)
 
+if(NOT GIT_EXECUTABLE)
+    find_package(Git REQUIRED)
+endif()
+if(NOT MINJA_PATCH_DIR)
+    set(MINJA_PATCH_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../../deps/minja")
+endif()
+get_filename_component(MINJA_PATCH_DIR "${MINJA_PATCH_DIR}" ABSOLUTE)
+
 # --- minja (chat template engine) ---
 set(MINJA_TEST_ENABLED OFF CACHE BOOL "" FORCE)
 set(MINJA_EXAMPLE_ENABLED OFF CACHE BOOL "" FORCE)
@@ -14,6 +22,9 @@ set(MINJA_FUZZTEST_ENABLED OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(minja
     GIT_REPOSITORY https://github.com/google/minja
     GIT_TAG        3e4c61c616eda133cfb1e440fc7a14bf1729bbee
+    PATCH_COMMAND  ${CMAKE_COMMAND} -DGIT=${GIT_EXECUTABLE}
+                   -DPATCH_DIR=${MINJA_PATCH_DIR}
+                   -P ${MINJA_PATCH_DIR}/apply_patch.cmake
 )
 FetchContent_MakeAvailable(minja)
 
@@ -50,11 +61,15 @@ set(OCOS_BUILD_JAVA                 OFF CACHE BOOL "" FORCE)
 set(OCOS_BUILD_ANDROID              OFF CACHE BOOL "" FORCE)
 set(OCOS_BUILD_APPLE_FRAMEWORK      OFF CACHE BOOL "" FORCE)
 
+set(OCOS_ONNXRUNTIME_VERSION "1.19.2" CACHE STRING "" FORCE)
+set(OCOS_ONNXRUNTIME_PKG_URI
+    "https://client.mlcommons-storage.org/deps/2.5/binaries/OnnxRuntime/1.19.2/onnxruntime-win-x64-1.19.2.zip"
+    CACHE STRING "" FORCE)
+
 FetchContent_Declare(
     ort_extensions
-    GIT_REPOSITORY https://github.com/microsoft/onnxruntime-extensions.git
-    GIT_TAG        e094cc816679d0b2b5fe2b4fd7f73e5b1844b425
-    GIT_CONFIG     core.longpaths=true
+    URL      https://client.mlcommons-storage.org/deps/2.5/binaries/OnnxRuntimeExtensions/onnxruntime-extensions-ee0b98fda718960b89e887ecd44df85b8f44dd0e.zip
+    URL_HASH SHA256=f7a6c3fea51088c34509ed9281bc65d6f3cb5b8cb796e0c52220ea4a41647dc7
 )
 FetchContent_MakeAvailable(ort_extensions)
 

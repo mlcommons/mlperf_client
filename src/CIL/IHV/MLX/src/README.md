@@ -35,9 +35,31 @@ output directory that is then packaged and uploaded (see 1.4).
 | Model (`ModelBaseName`)      | Swift family | HuggingFace source                   | Convert command |
 |------------------------------|--------------|--------------------------------------|-----------------|
 | `llama_3_1_8b_instruct`      | `llama3`     | `meta-llama/Llama-3.1-8B-Instruct`   | `mlx_lm.convert --hf-path "meta-llama/Llama-3.1-8B-Instruct" --mlx-path ./mlx/llama3 -q --q-bits 4` |
-| `phi_4_reasoning_14b`        | `phi4`       | `microsoft/Phi-4-reasoning`          | `mlx_lm.convert --hf-path "microsoft/Phi-4-reasoning" --mlx-path ./mlx/phi4reason -q --q-bits 4` |
 | `phi_4_mini_instruct`        | `phi4`       | `microsoft/Phi-4-mini-instruct`      | `mlx_lm.convert --hf-path "microsoft/Phi-4-mini-instruct" --mlx-path ./mlx/phi4mini -q --q-bits 4` |
 | `qwen_3_8b`                  | `qwen3`      | `Qwen/Qwen3-8B`                      | `mlx_lm.convert --hf-path "Qwen/Qwen3-8B" --mlx-path ./mlx/qwen3 -q --q-bits 4` |
+
+The experimental VLMs use the 4-bit `mlx-vlm` conversions published by
+`mlx-community` as-is (pinned revisions):
+
+| Model (`ModelBaseName`)      | Swift family | MLX source (revision)                                   |
+|------------------------------|--------------|---------------------------------------------------------|
+| `gemma_4_e4b_it`             | `gemma4`     | `mlx-community/gemma-4-e4b-it-bf16` (`eec12d08`), re-quantized, see below |
+| `qwen_3_8_27b`               | `qwen3_5`    | `mlx-community/Qwen3.8-27B-4bit` (`10c35caa`)           |
+| `qwen_3_6_35b_a3b`           | `qwen3_5`    | `mlx-community/Qwen3.6-35B-A3B-4bit` (`38740b84`), MoE  |
+
+For these, `tokenizer.zip` also carries the processor configs
+(`processor_config.json`, `preprocessor_config.json`, ...) and `safetensors.zip`
+includes `model.safetensors.index.json`.
+
+**Gemma 4 E4B** (`models/MLX/`) is re-quantized from the bf16 weights rather
+than hosted as-is: the stock `gemma-4-e4b-it-4bit` quantizes the Per-Layer
+Embedding projections (`per_layer_model_projection`, `per_layer_input_gate`,
+`per_layer_projection`) to 4 bits, which hurts accuracy. Every module
+quantized in the stock 4-bit model is re-quantized from bf16 with affine
+group 64 at 4 bits, except those 85 PLE projection modules at 8 bits; all other
+tensors keep the stock dtype. The per-module overrides are recorded in
+`config.json` (`quantization`), and the loader reads the bits from the packed
+weight shapes.
 
 Notes:
 - **Phi-4-mini** reuses the existing `phi4` Swift path (its `model_type` is
@@ -47,7 +69,7 @@ Notes:
   `tie_word_embeddings` and (if present) `rope_scaling` — the Swift decoder reads
   them.
 - The benchmark only runs **greedy** decoding; for reasoning/thinking models
-  (`phi_4_reasoning_14b`, `qwen_3_8b`) the prompt template controls whether the
+  (`qwen_3_8b`) the prompt template controls whether the
   thinking block is emitted — see `data/prompts/<model>/`.
 
 ## 1.4 Packaging & upload layout
@@ -58,7 +80,7 @@ artifacts per model, referenced from the scenario config as `FilePath`,
 `DataFilePath` and `TokenizerPath`:
 
 ```
-<model>/models/MLX/
+models/<family>/<variant>/MLX/
 ├── config.json        # FilePath      (model architecture + quantization)
 ├── safetensors.zip    # DataFilePath  (zip of the *.safetensors shard(s))
 └── tokenizer.zip      # TokenizerPath (zip of tokenizer.json / tokenizer_config.json / *.model etc.)
@@ -75,7 +97,7 @@ zip tokenizer.zip tokenizer*.json *.model special_tokens_map.json added_tokens.j
 Upload the three files to the dependencies CDN under the versioned path used by
 the other models, e.g.:
 ```
-https://client.mlcommons-storage.org/deps/<ver>/scenario_files/llm/<model>/models/MLX/{config.json,safetensors.zip,tokenizer.zip}
+https://client.mlcommons-storage.org/deps/<ver>/scenario_files/models/<family>/<variant>/MLX/{config.json,safetensors.zip,tokenizer.zip}
 ```
 
 # 2. Example config json
@@ -90,20 +112,20 @@ https://client.mlcommons-storage.org/deps/<ver>/scenario_files/llm/<model>/model
     },
     "Scenarios": [
       {
-        "Name": "Llama2",
+        "Name": "qwen3",
         "Models": [
           {
-            "ModelName": "Llama2",
-            "FilePath": "https://client.mlcommons-storage.org/deps/1.0/scenario_files/llm/llama2/models/MLX/config.json",
-            "DataFilePath": "https://client.mlcommons-storage.org/deps/1.0/scenario_files/llm/llama2/models/MLX/safetensors.zip",
-            "TokenizerPath": "https://client.mlcommons-storage.org/deps/1.0/scenario_files/llm/llama2/models/MLX/tokenizer.zip"
+            "ModelName": "Qwen3-8B-MLX-4bit",
+            "FilePath": "https://client.mlcommons-storage.org/deps/2.5/scenario_files/models/qwen3/8b/MLX/config.json",
+            "DataFilePath": "https://client.mlcommons-storage.org/deps/2.5/scenario_files/models/qwen3/8b/MLX/safetensors.zip",
+            "TokenizerPath": "https://client.mlcommons-storage.org/deps/2.5/scenario_files/models/qwen3/8b/MLX/tokenizer.zip"
           }
         ],
         "InputFilePath": [
-          "https://client.mlcommons-storage.org/deps/1.0/scenario_files/llm/llama2/data/content_generation/greedy-prompt_cot.39329.json"
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/qwen3/8b/content_generation/greedy-prompt_cot.39329.json"
         ],
         "AssetsPath": [],
-        "ResultsVerificationFile": "https://client.mlcommons-storage.org/deps/1.0/scenario_files/llm/generation-greedy-results.json",
+        "ResultsVerificationFile": "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/generation-greedy-results.json",
         "DataVerificationFile": "",
         "Iterations": 1,
         "WarmUp": 1,

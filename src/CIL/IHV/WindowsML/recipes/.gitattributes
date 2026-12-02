@@ -1,0 +1,4 @@
+# Preserve the exact bytes of hash-pinned build inputs.
+HIP/**/reproduction/*.json -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+OpenVINO/**/package-configs/*.json -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+OpenVINO/**/MODEL_LICENSE.txt -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

@@ -25,6 +25,10 @@ class NativeOpenVINOExecutionProviderSettings {
   std::optional<bool> GetIsAgentic() const { return is_agentic_; }
   const std::optional<int>& GetNumOfThreads() const { return num_of_threads_; }
   const std::optional<int>& GetNumStreams() const { return num_streams_; }
+  bool GetMtp() const { return mtp_; }
+  std::optional<size_t> GetNumAssistantTokens() const {
+    return num_assistant_tokens_;
+  }
 
   void FromJson(const nlohmann::json& j) { from_json(j, *this); }
 
@@ -49,6 +53,14 @@ class NativeOpenVINOExecutionProviderSettings {
     if (j.contains("IsAgentic")) {
       obj.is_agentic_ = j.value("IsAgentic", false);
     }
+
+    if (j.contains("mtp")) {
+      obj.mtp_ = j.value("mtp", false);
+    }
+
+    if (j.contains("num_assistant_tokens")) {
+      obj.num_assistant_tokens_ = j.value("num_assistant_tokens", size_t{0});
+    }
   }
 
   static inline std::string GetDeviceType(const nlohmann::json& j) {
@@ -63,6 +75,8 @@ class NativeOpenVINOExecutionProviderSettings {
   std::optional<int> num_of_threads_{std::nullopt};
   std::optional<int> num_streams_{std::nullopt};
   std::optional<bool> is_agentic_{std::nullopt};
+  bool mtp_ = false;
+  std::optional<size_t> num_assistant_tokens_{std::nullopt};
 };
 
 }  // namespace IHV

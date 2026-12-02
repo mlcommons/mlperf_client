@@ -3,6 +3,7 @@
 
 #include <filesystem>
 #include <nlohmann/json.hpp>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -80,6 +81,10 @@ class ScenarioConfig {
   const std::vector<ModelConfig>& GetModels() const { return models_; }
   std::vector<std::string> GetInputs() const;
   std::vector<std::string> GetInputTypes() const;
+  // All (group, path) inputs, regardless of the selected group.
+  const std::vector<std::pair<std::string, std::string>>& GetAllInputs() const {
+    return inputs_;
+  }
   const std::vector<std::string>& GetAssets() const { return assets_; }
   const std::string& GetResultsFile() const { return results_file_; }
   const std::string& GetDataVerificationFile() const {
@@ -89,6 +94,10 @@ class ScenarioConfig {
   int GetIterationsWarmUp() const { return iterations_warmup_; }
   double GetInferenceDelay() const { return inference_delay_; }
   bool IsAgentic() const { return is_agentic_; }
+  const std::vector<std::string>& GetOptimizations() const {
+    return optimizations_;
+  }
+  std::optional<bool> IsVision() const { return is_vision_; }
   void SetIsAgentic(bool is_agentic) { is_agentic_ = is_agentic; }
   bool GetToolsExecution() const { return tools_execution_; }
   void SetToolsExecution(bool tools_execution) {
@@ -185,6 +194,8 @@ class ScenarioConfig {
   int iterations_warmup_;
   double inference_delay_;
   bool is_agentic_ = false;
+  std::vector<std::string> optimizations_;
+  std::optional<bool> is_vision_;
   bool tools_execution_ = true;
   std::string allowed_input_type_;
   std::vector<ExecutionProviderConfig> execution_providers_;
@@ -219,6 +230,15 @@ class ExecutionConfig {
   static bool isConfigFileValid(const std::string& json_path);
   static nlohmann::json GetEPsConfigSchema(const std::string& schema_file_path);
 
+  /**
+   * @brief Finds EP Config keys that enable an optimization (tagged with
+   * "x-optimization" in the schema) not declared in the scenario's
+   * Optimizations. A missing Optimizations field means none are allowed.
+   *
+   * @return Error description, empty when every scenario is consistent.
+   */
+  std::string FindUndeclaredOptimizations() const;
+
  private:
   bool VerifyConfigFileHash(std::string_view verification_file_path,
                             std::string_view hash,
@@ -232,6 +252,8 @@ class ExecutionConfig {
 
   bool config_verified_{false};
   std::string config_category_;
+  // EP name -> Config key -> {"optimization", "off"} from the schema tags.
+  nlohmann::json optimization_keys_ = nlohmann::json::object();
 };
 
 std::filesystem::path GetExecutionProviderParentLocation(

@@ -36,7 +36,7 @@ add_compile_definitions(
 set(MLX_SWIFT_SOURCE_DIR ${CMAKE_BINARY_DIR}/_deps/mlx-swift)
 ExternalProject_Add(mlx_swift_download
     GIT_REPOSITORY https://github.com/ml-explore/mlx-swift.git
-    GIT_TAG        0.31.3
+    GIT_TAG        0.32.3
     SOURCE_DIR     ${MLX_SWIFT_SOURCE_DIR}
     CONFIGURE_COMMAND ""
     BUILD_COMMAND ""
@@ -112,15 +112,13 @@ add_custom_target(mlx_inference
     DEPENDS mlx_swift_download
 )
 
-add_custom_command(
-    OUTPUT ${LIB_LLAMA_MLX}
+add_custom_target(create_static_lib ALL
     COMMAND libtool -static -o ${LIB_LLAMA_MLX} *.o
     WORKING_DIRECTORY ${DERIVED_DATA_DIR}
+    BYPRODUCTS ${LIB_LLAMA_MLX}
     DEPENDS mlx_inference
     COMMENT "Creating static library libMLXInference.a"
 )
-
-add_custom_target(create_static_lib ALL DEPENDS ${LIB_LLAMA_MLX})
 
 add_dependencies(${PROJECT_NAME} create_static_lib)
 

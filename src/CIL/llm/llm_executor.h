@@ -44,7 +44,8 @@ class LLMExecutor : public ExecutorBase {
               const nlohmann::json& ep_config, const int iterations,
               const int iterations_warmup, const double inference_delay,
               const bool skip_failed_prompts, const bool is_agentic,
-              const bool tools_execution);
+              const bool tools_execution,
+              const std::vector<std::string>& optimizations);
 
   virtual ~LLMExecutor() = default;
 
@@ -85,6 +86,12 @@ class LLMExecutor : public ExecutorBase {
    */
   bool DetokenizeOrFail(std::span<const uint32_t> tokens,
                         std::string& out_text);
+
+  /**
+   * @brief Report progress after @p prompt_index prompts, in the same unit
+   * GetTotalSteps() counts: prompts, or input files for agentic runs.
+   */
+  void SetCurrentStep(size_t prompt_index);
 
   std::string model_path_;
   std::vector<std::string> input_paths_;

@@ -1,0 +1,43 @@
+=== Schema summary ===
+input: tools_sandbox\data_analyst2_scenario\datasets\Warehouse_and_Retail_Sales_Extended.csv
+period: ALL
+thresholds: persona_dominance=0.6, transfer_heavy=0.5
+output: tools_sandbox\temp\04_channel_mix_report.txt
+
+rows_scanned: 1088057
+
+=== Channel totals by ITEM TYPE ===
+ITEM TYPE                  retail    transfers    warehouse        total      %R      %T      %W
+(blank)                      0.00         0.00         2.00         2.00   0.00%   0.00% 100.00%
+BEER                   1194501.92   1185964.41  13804171.35  16184637.68   7.38%   7.33%  85.29%
+DUNNAGE                      0.00         0.00   -254293.00   -254293.00   0.00%   0.00%   0.00%
+KEGS                         0.00        -2.00    248201.00    248199.00   0.00%  -0.00% 100.00%
+LIQUOR                 1707617.81   1697042.10  36489944.77  39894604.68   4.28%   4.25%  91.47%
+NON-ALCOHOL              81794.24     59594.08     60838.22    202226.54  40.45%  29.47%  30.08%
+REF                       1327.26       777.84    -41046.00    -38940.90   0.00%   0.00%   0.00%
+STR_SUPPLIES              5815.15     23158.16         0.00     28973.31  20.07%  79.93%   0.00%
+WINE                   1540866.97   1523085.65   2432862.40   5496815.02  28.03%  27.71%  44.26%
+
+=== Persona counts by ITEM TYPE ===
+  (blank): warehouse_led=2
+  BEER: balanced=8718, inactive=475, retail_led=4804, transfer_heavy=1186, warehouse_led=74681
+  DUNNAGE: inactive=202
+  KEGS: inactive=502, warehouse_led=20695
+  LIQUOR: balanced=32672, inactive=563, retail_led=61148, transfer_heavy=40414, warehouse_led=443839
+  NON-ALCOHOL: balanced=1603, inactive=35, retail_led=875, transfer_heavy=890, warehouse_led=1113
+  REF: balanced=10, inactive=103, retail_led=126, transfer_heavy=18, warehouse_led=2
+  STR_SUPPLIES: balanced=72, inactive=1, retail_led=334, transfer_heavy=469
+  WINE: balanced=81884, inactive=2574, retail_led=62508, transfer_heavy=25468, warehouse_led=220071
+
+=== Persona threshold sensitivity (% rows relabeled vs current thresholds) ===
+dominance \ transfer_heavy     0.40    0.45    0.50    0.55    0.60
+0.50                          7.10%   5.78%   4.65%   6.56%   7.66%
+0.55                          5.79%   4.26%   1.77%   3.76%   4.86%
+0.60                          4.74%   2.49%   0.00%   1.98%   3.09%
+0.65                          6.17%   3.92%   1.43%   3.41%   4.52%
+0.70                          7.37%   5.12%   2.63%   4.61%   5.72%
+
+=== Persona transitions between observed months (per SUPPLIER + ITEM CODE) ===
+skus_tracked (>=2 months): 51982  month_steps: 713668
+persona_changes: 81740 (11.45% of steps)  skus_with_change: 14920
+top_transitions: transfer_heavy->retail_led=12289, retail_led->transfer_heavy=11029, transfer_heavy->balanced=10590

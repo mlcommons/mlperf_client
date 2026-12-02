@@ -10,7 +10,7 @@ ResultsHistoryEntryWidget::ResultsHistoryEntryWidget(
     const QString &name, const QDateTime &dateTime, bool passed,
     const gui::MainScores &scores, const QString &error_message,
     const gui::SystemInfoDetails &sys_info, const QString &config_file_comment,
-    QWidget *parent)
+    const QStringList &optimizations, const QString &category, QWidget *parent)
     : QWidget(parent), is_passed_(passed) {
   ui_.setupUi(this);
 
@@ -72,6 +72,21 @@ ResultsHistoryEntryWidget::ResultsHistoryEntryWidget(
   ui_.ep_label_->setText(name);
   if (!config_file_comment.isEmpty())
     ui_.ep_label_->setToolTip(config_file_comment);
+  if (!optimizations.isEmpty()) {
+    auto *optimizations_label =
+        new QLabel(gui::utils::OptimizationsDisplayText(optimizations), this);
+    optimizations_label->setProperty("class", "optimizations_label");
+    optimizations_label->setToolTip("Optimizations: " +
+                                    optimizations.join(", "));
+    ui_.horizontalLayout_4->insertWidget(
+        ui_.horizontalLayout_4->indexOf(ui_.ep_label_) + 1,
+        optimizations_label);
+  }
+  if (!category.isEmpty())
+    ui_.horizontalLayout_4->insertWidget(
+        ui_.horizontalLayout_4->indexOf(ui_.ep_label_) + 1 +
+            (optimizations.isEmpty() ? 0 : 1),
+        gui::utils::CreateCategoryBadge(category, this));
   ui_.date_label_->setText(dateTime.toString("MMM dd, yyyy"));
   ui_.time_label_->setText(dateTime.toString("h:mm AP"));
 

@@ -20,12 +20,26 @@ cmake --install build --config Release
 ```
 
 First install takes a few minutes (downloads ~4 GB of Python packages).
-Subsequent installs skip this step via a sentinel file. To force
-reinstall, delete `<install-dir>/IHV/Diffusers/.packages_installed`.
+Subsequent installs skip this step via a sentinel file. NVIDIA installs refresh
+automatically when requirements, constraints, or the installer change.
 
-The install chain pins `torch>=2.12,<2.13` (CUDA `cu130` wheels on
-Windows). `torch_tensorrt` and the `tensorrt` packages are installed
-with `--no-deps` to prevent pip from replacing the CUDA torch build.
+Windows NVIDIA builds use architecture-specific requirements and constraints.
+The x64 Torch stack uses stable CUDA `cu132`: Torch `2.14.1`, torchvision
+`0.29.1`, Torch-TensorRT-RTX `2.14.0`, and TensorRT-RTX `1.6.1.120`. ARM64 uses
+the pinned CUDA `cu134` stack. Both install `cuda-tile[tileiras]==1.7.0`,
+including the CUDA 13.4.92 compiler packages, for the FP8 Qwen3 text encoder.
+Both Windows architectures use `transformers==5.16.1` and
+`tokenizers==0.23.1`; the cuTile patch uses that version's module-global FP8
+kernel cache.
+TensorRT-RTX native CUDA Graph capture is requested by default for the transformer,
+VAE, and optional compiled text encoder through their runtime settings. The
+existing `tensorrt_rtx` `use_cuda_graphs: false` option disables it. While the
+weight-streaming context is active, all compiled pipeline models explicitly use
+the disabled graph strategy; their previous settings are restored afterward.
+The cuTile/BF16 Qwen3 encoder retains its separate graph eligibility checks.
+The installer verifies the cuTile import and pip-provided compiler without
+requiring an attached GPU. To force a reinstall manually, remove the vendor's
+`.packages_installed` sentinel before installing again.
 
 ### Path 2: Venv / system Python (no CMake needed for Python)
 
@@ -45,17 +59,19 @@ defaults to the host platform (`darwin` → `apple`, otherwise `nvidia`).
 
 This mirrors the exact same install order as the CMake path:
 
-1. `torch + torchvision` (CUDA `cu130` index for `nvidia`, pinned to 2.12.x)
-2. `bitsandbytes` (`nvidia` only, best-effort)
-3. `torch_tensorrt + tensorrt + dllist` with `--no-deps` (`nvidia` only)
-4. Vendor requirements file (`--upgrade-strategy only-if-needed`)
-5. torch verification (CUDA for `nvidia`, MPS for `apple`)
+1. The architecture-specific Torch and Torch-TensorRT RTX stack (`torchvision`
+   is also installed on x64).
+2. `bitsandbytes` (`nvidia` only).
+3. Vendor requirements file (`--upgrade-strategy only-if-needed`), including
+   cuTile and its compiler on NVIDIA Windows builds.
+4. Runtime verification (CUDA Torch, cuTile/compiler, Torch-TensorRT and
+   ModelOpt for NVIDIA; MPS Torch for Apple).
 
 Then run standalone_runner.py directly:
 
 ```bash
 python src/scripts/standalone_runner.py \
-    --config tools/standalone_configs/flux2klein_fp8_cuda.json \
+    --config tools/standalone_configs/flux2klein_nvfp4_cuda.json \
     --output-dir ./out --download
 ```
 
@@ -68,8 +84,8 @@ runner downloads weights from the HF Hub on demand when passed
 `MLPERF_DIFFUSERS_CACHE` env var, else `.cache/models`). Without
 `--download` it runs fully offline against an already-populated cache.
 
-The client-app configs under `data/configs/dev/flux2klein/` instead
-reference S3 URLs for the model weights and prompts; the harness
+The client-app configs under `data/configs/vendors_default/image-gen/flux2klein/` instead
+reference hosted URLs for the model weights and prompts; the harness
 downloads and unpacks them automatically.
 
 ## Running inference
@@ -100,12 +116,13 @@ cmake --build build --target diffusers_standalone --config Release
 
 ## Config files
 
-- **Client app configs**: `data/configs/dev/flux2klein/*.json` — used by the client app; reference models and prompts by S3 URL.
+- **Client app configs**: `data/configs/vendors_default/image-gen/flux2klein/*.json` — used by the client app; reference models and prompts by hosted URL.
 - **Standalone configs**: `tools/standalone_configs/*.json` — used by the standalone runner/EXE; reference models by HF repo id.
 
 ## Vendor notes
 
 - **AMD RyzenAI (NPU)**: see [`docs/AMD_RyzenAI.md`](docs/AMD_RyzenAI.md) for the RyzenAI ONNX path, model source/hosting, and prerequisites.
+- **NVIDIA Linux ARM64 (CUDA)**: see [`docs/NVIDIA_Linux_ARM64.md`](docs/NVIDIA_Linux_ARM64.md) for the build, Python environment, packaging, and hosting.
 
 ## CMake targets
 
@@ -150,7 +167,7 @@ third (e.g., Intel XPU, AMD ROCm) a localised change. Touch-points:
    vendor's EP dependencies from the config's `device_vendor`; the
    Python side falls back to inferring it from `backend` via
    `_BACKEND_TO_VENDOR` when the config omits it.
-7. **Configs** — add `data/configs/dev/flux2klein/<VENDOR>_Diffusers_*.json`
+7. **Configs** — add `data/configs/vendors_default/image-gen/flux2klein/<VENDOR>_Diffusers-*.json`
    for the harness path and `tools/standalone_configs/*.json` for the runner.
 
 ### Packaging

@@ -1,0 +1,588 @@
+{
+  "schema_version": 1,
+  "model": "qwen36",
+  "public_source": {
+    "kind": "model",
+    "id": "amd/Qwen3.6-35B-A3B_gpuep_1.0_gpu_128",
+    "revision": "061f05d3b6bd2350b274e11c3bc7975251732269",
+    "anonymous_access_verified": true
+  },
+  "inputs": [
+    {
+      "path": "chat_template.jinja",
+      "bytes": 7764,
+      "sha256": "e84f32a23fdda27689f868aa4a1a5621f41133e51a48d7f3efcbea2839574259"
+    },
+    {
+      "path": "config.json",
+      "bytes": 3200,
+      "sha256": "dd81fe1c724a035987764b240b8ca5a638157bafb3e5ec657a8f0c2bc808ec1b"
+    },
+    {
+      "path": "embedding.onnx",
+      "bytes": 3161,
+      "sha256": "af5aadad8bd7188023fa4a45e93fb337bc285cef7a433f5be6ccd36dce7bf6de"
+    },
+    {
+      "path": "embedding.onnx.data",
+      "bytes": 1017118720,
+      "sha256": "784757309ed420d85a31aa82b0d6ed3260e3e4acb85036b6fbc16bce52dc4210"
+    },
+    {
+      "path": "genai_config.json",
+      "bytes": 3525,
+      "sha256": "a11cae8fa9b62d88549d53267fe2c1bf771e667f7a50135548c257c012cbee9e"
+    },
+    {
+      "path": "genai_config.json.dml",
+      "bytes": 2897,
+      "sha256": "2b354161d86c5c4280a01da0381b0bd965b5befe39f3c2a04d9ba94384d4892a"
+    },
+    {
+      "path": "genai_config_AMDGPU.json",
+      "bytes": 3525,
+      "sha256": "a11cae8fa9b62d88549d53267fe2c1bf771e667f7a50135548c257c012cbee9e"
+    },
+    {
+      "path": "generation_config.json",
+      "bytes": 214,
+      "sha256": "a4cef85934ea1fdcb207944dbc6eee70dbbf16806874428556ae33023336c0a4"
+    },
+    {
+      "path": "model_config.json",
+      "bytes": 384,
+      "sha256": "98d1aa7f96abc550f197b9779b12caf7621c17cb29ba4427cee6398b17b524b2"
+    },
+    {
+      "path": "processor_config.json",
+      "bytes": 1531,
+      "sha256": "1bca2f93340fc1c68ff545a776ea6870628b8e11c16042f43a24f09bf96f7286"
+    },
+    {
+      "path": "text.onnx",
+      "bytes": 1018579,
+      "sha256": "1b26953b1fa577565c3ee423c2525b19ac91826e172717e7a836078998a6796d"
+    },
+    {
+      "path": "text.onnx.data",
+      "bytes": 19280867328,
+      "sha256": "0a2e381b4a2ef5afcc08c8210268380eec160dc24a7b86086c2eaf854e1b3f58"
+    },
+    {
+      "path": "tokenizer.json",
+      "bytes": 11071263,
+      "sha256": "6f57b7081304082fec953d5087f68107c261685f3d73f816233acffb088f8268"
+    },
+    {
+      "path": "tokenizer_config.json",
+      "bytes": 1124,
+      "sha256": "eae0b680a277b7a210259360b8a1c2351160fb55e87f3dc38dfb32c59f29a1b2"
+    },
+    {
+      "path": "vision.onnx",
+      "bytes": 3714160,
+      "sha256": "54f467a3fc095a4fe3521af0ec272d44668ee1143f4a3a1a681d399d94f322f0"
+    },
+    {
+      "path": "vision.onnx.data",
+      "bytes": 1776625120,
+      "sha256": "52fe2af0d8e7a7eeb1302383f29769cc10096484de03f8317d0bda1007c45087"
+    }
+  ],
+  "outputs": [
+    {
+      "target": "model.onnx",
+      "validated_sha256": "af5aadad8bd7188023fa4a45e93fb337bc285cef7a433f5be6ccd36dce7bf6de",
+      "source": "embedding.onnx",
+      "operation": "copy"
+    },
+    {
+      "target": "config.json",
+      "operation": "copy",
+      "validated_sha256": "dd81fe1c724a035987764b240b8ca5a638157bafb3e5ec657a8f0c2bc808ec1b",
+      "source": "config.json"
+    },
+    {
+      "target": "embedding.onnx.data",
+      "source": "embedding.onnx.data",
+      "operation": "copy",
+      "validated_sha256": "784757309ed420d85a31aa82b0d6ed3260e3e4acb85036b6fbc16bce52dc4210"
+    },
+    {
+      "target": "generation_config.json",
+      "operation": "copy",
+      "validated_sha256": "a4cef85934ea1fdcb207944dbc6eee70dbbf16806874428556ae33023336c0a4",
+      "source": "generation_config.json"
+    },
+    {
+      "target": "model_config.json",
+      "operation": "copy",
+      "validated_sha256": "98d1aa7f96abc550f197b9779b12caf7621c17cb29ba4427cee6398b17b524b2",
+      "source": "model_config.json"
+    },
+    {
+      "target": "processor_config.json",
+      "operation": "copy",
+      "validated_sha256": "1bca2f93340fc1c68ff545a776ea6870628b8e11c16042f43a24f09bf96f7286",
+      "source": "processor_config.json"
+    },
+    {
+      "target": "text.onnx",
+      "validated_sha256": "26bffb111aa497857e2197cde886a0b64368c6333079ff9f954d9ca132e1044a",
+      "source": "text.onnx",
+      "operation": "hip65-softplus",
+      "expected_replacements": 30
+    },
+    {
+      "target": "text.onnx.data",
+      "source": "text.onnx.data",
+      "operation": "copy",
+      "validated_sha256": "0a2e381b4a2ef5afcc08c8210268380eec160dc24a7b86086c2eaf854e1b3f58"
+    },
+    {
+      "target": "vision.onnx",
+      "validated_sha256": "54f467a3fc095a4fe3521af0ec272d44668ee1143f4a3a1a681d399d94f322f0",
+      "source": "vision.onnx",
+      "operation": "copy"
+    },
+    {
+      "target": "vision.onnx.data",
+      "source": "vision.onnx.data",
+      "operation": "copy",
+      "validated_sha256": "52fe2af0d8e7a7eeb1302383f29769cc10096484de03f8317d0bda1007c45087"
+    },
+    {
+      "target": "genai_config.json",
+      "operation": "json-transform",
+      "validated_sha256": "c3ed1a774af9fce13398d5ee4ff6c8405e2148963776275791942a0f4ed7d6a9",
+      "source": "genai_config.json",
+      "changes": [
+        {
+          "op": "remove",
+          "path": [
+            "model",
+            "decoder",
+            "session_options",
+            "session.disable_cpu_ep_fallback"
+          ]
+        },
+        {
+          "op": "replace",
+          "path": [
+            "model",
+            "decoder",
+            "session_options",
+            "provider_options"
+          ],
+          "value": [
+            {
+              "AMDGPUExecutionProvider": {
+                "profile": "hip"
+              }
+            }
+          ]
+        },
+        {
+          "op": "replace",
+          "path": [
+            "model",
+            "embedding",
+            "filename"
+          ],
+          "value": "model.onnx"
+        },
+        {
+          "op": "remove",
+          "path": [
+            "model",
+            "embedding",
+            "session_options",
+            "session.disable_cpu_ep_fallback"
+          ]
+        },
+        {
+          "op": "replace",
+          "path": [
+            "model",
+            "embedding",
+            "session_options",
+            "provider_options"
+          ],
+          "value": []
+        },
+        {
+          "op": "remove",
+          "path": [
+            "model",
+            "vision",
+            "session_options",
+            "session.disable_cpu_ep_fallback"
+          ]
+        },
+        {
+          "op": "replace",
+          "path": [
+            "model",
+            "vision",
+            "session_options",
+            "provider_options"
+          ],
+          "value": []
+        },
+        {
+          "op": "remove",
+          "path": [
+            "search",
+            "chunk_size"
+          ]
+        }
+      ],
+      "rendering": {
+        "indent": 4,
+        "ensure_ascii": false,
+        "trailing_newline": true,
+        "newline": "CRLF"
+      }
+    },
+    {
+      "target": "special_tokens_map.json",
+      "operation": "derive-special-tokens-map",
+      "validated_sha256": "55369bef9f25b040aabcd3c0a07801042db4dfdf69cabab4d9132b2d9f3000e1",
+      "rendering": {
+        "indent": 2,
+        "ensure_ascii": false,
+        "trailing_newline": true,
+        "newline": "CRLF"
+      }
+    },
+    {
+      "target": "tokenizer.json",
+      "operation": "copy",
+      "validated_sha256": "6f57b7081304082fec953d5087f68107c261685f3d73f816233acffb088f8268",
+      "source": "tokenizer.json"
+    },
+    {
+      "target": "tokenizer_config.json",
+      "operation": "copy",
+      "validated_sha256": "eae0b680a277b7a210259360b8a1c2351160fb55e87f3dc38dfb32c59f29a1b2",
+      "source": "tokenizer_config.json"
+    },
+    {
+      "target": "chat_template.jinja",
+      "operation": "copy",
+      "validated_sha256": "e84f32a23fdda27689f868aa4a1a5621f41133e51a48d7f3efcbea2839574259",
+      "source": "chat_template.jinja"
+    }
+  ],
+  "archives": {
+    "model.onnx.data.zip": {
+      "validated_archive_sha256": "bbf94f557b6ffb4a42cd719f3374b469379c68b7fef68ea109a0e81a661558ac",
+      "compression_level": 1,
+      "entries": [
+        {
+          "path": "config.json",
+          "bytes": 3200,
+          "zip_date_time": [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "compress_type": 8,
+          "create_system": 0,
+          "external_attr": 25165824,
+          "internal_attr": 0,
+          "create_version": 45,
+          "extract_version": 45,
+          "flag_bits": 0,
+          "local_header_version": 45,
+          "force_zip64": true
+        },
+        {
+          "path": "embedding.onnx.data",
+          "bytes": 1017118720,
+          "zip_date_time": [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "compress_type": 8,
+          "create_system": 0,
+          "external_attr": 25165824,
+          "internal_attr": 0,
+          "create_version": 45,
+          "extract_version": 45,
+          "flag_bits": 0,
+          "local_header_version": 45,
+          "force_zip64": true
+        },
+        {
+          "path": "generation_config.json",
+          "bytes": 214,
+          "zip_date_time": [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "compress_type": 8,
+          "create_system": 0,
+          "external_attr": 25165824,
+          "internal_attr": 0,
+          "create_version": 45,
+          "extract_version": 45,
+          "flag_bits": 0,
+          "local_header_version": 45,
+          "force_zip64": true
+        },
+        {
+          "path": "model_config.json",
+          "bytes": 384,
+          "zip_date_time": [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "compress_type": 8,
+          "create_system": 0,
+          "external_attr": 25165824,
+          "internal_attr": 0,
+          "create_version": 45,
+          "extract_version": 45,
+          "flag_bits": 0,
+          "local_header_version": 45,
+          "force_zip64": true
+        },
+        {
+          "path": "processor_config.json",
+          "bytes": 1531,
+          "zip_date_time": [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "compress_type": 8,
+          "create_system": 0,
+          "external_attr": 25165824,
+          "internal_attr": 0,
+          "create_version": 45,
+          "extract_version": 45,
+          "flag_bits": 0,
+          "local_header_version": 45,
+          "force_zip64": true
+        },
+        {
+          "path": "text.onnx",
+          "bytes": 1106628,
+          "zip_date_time": [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "compress_type": 8,
+          "create_system": 0,
+          "external_attr": 25165824,
+          "internal_attr": 0,
+          "create_version": 45,
+          "extract_version": 45,
+          "flag_bits": 0,
+          "local_header_version": 45,
+          "force_zip64": true
+        },
+        {
+          "path": "text.onnx.data",
+          "bytes": 19280867328,
+          "zip_date_time": [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "compress_type": 8,
+          "create_system": 0,
+          "external_attr": 25165824,
+          "internal_attr": 0,
+          "create_version": 45,
+          "extract_version": 45,
+          "flag_bits": 0,
+          "local_header_version": 45,
+          "force_zip64": true
+        },
+        {
+          "path": "vision.onnx",
+          "bytes": 3714160,
+          "zip_date_time": [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "compress_type": 8,
+          "create_system": 0,
+          "external_attr": 25165824,
+          "internal_attr": 0,
+          "create_version": 45,
+          "extract_version": 45,
+          "flag_bits": 0,
+          "local_header_version": 45,
+          "force_zip64": true
+        },
+        {
+          "path": "vision.onnx.data",
+          "bytes": 1776625120,
+          "zip_date_time": [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "compress_type": 8,
+          "create_system": 0,
+          "external_attr": 25165824,
+          "internal_attr": 0,
+          "create_version": 45,
+          "extract_version": 45,
+          "flag_bits": 0,
+          "local_header_version": 45,
+          "force_zip64": true
+        },
+        {
+          "path": "genai_config.json",
+          "bytes": 2991,
+          "zip_date_time": [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "compress_type": 8,
+          "create_system": 0,
+          "external_attr": 25165824,
+          "internal_attr": 0,
+          "create_version": 45,
+          "extract_version": 45,
+          "flag_bits": 0,
+          "local_header_version": 45,
+          "force_zip64": true
+        }
+      ]
+    },
+    "tokenizer.zip": {
+      "validated_archive_sha256": "a78bf297f8ca611c3bda6bc72eab95959ebfcc5c4f22423c1ee59478294e2f63",
+      "compression_level": 6,
+      "entries": [
+        {
+          "path": "special_tokens_map.json",
+          "bytes": 547,
+          "zip_date_time": [
+            2026,
+            10,
+            14,
+            17,
+            2,
+            52
+          ],
+          "compress_type": 8,
+          "create_system": 0,
+          "external_attr": 2176188416,
+          "internal_attr": 0,
+          "create_version": 20,
+          "extract_version": 20,
+          "flag_bits": 0
+        },
+        {
+          "path": "tokenizer.json",
+          "bytes": 11071263,
+          "zip_date_time": [
+            2026,
+            10,
+            14,
+            16,
+            22,
+            4
+          ],
+          "compress_type": 8,
+          "create_system": 0,
+          "external_attr": 2176188416,
+          "internal_attr": 0,
+          "create_version": 20,
+          "extract_version": 20,
+          "flag_bits": 0
+        },
+        {
+          "path": "tokenizer_config.json",
+          "bytes": 1124,
+          "zip_date_time": [
+            2026,
+            10,
+            14,
+            16,
+            21,
+            56
+          ],
+          "compress_type": 8,
+          "create_system": 0,
+          "external_attr": 2176188416,
+          "internal_attr": 0,
+          "create_version": 20,
+          "extract_version": 20,
+          "flag_bits": 0
+        },
+        {
+          "path": "chat_template.jinja",
+          "bytes": 7764,
+          "zip_date_time": [
+            2026,
+            10,
+            14,
+            16,
+            21,
+            56
+          ],
+          "compress_type": 8,
+          "create_system": 0,
+          "external_attr": 2176188416,
+          "internal_attr": 0,
+          "create_version": 20,
+          "extract_version": 20,
+          "flag_bits": 0
+        }
+      ]
+    }
+  },
+  "graph_tool_versions": {
+    "onnx": "1.23.2",
+    "protobuf": "7.36.2"
+  },
+  "full_validated_weight_identity_complete": true,
+  "pending_independent_validated_member_hashes": [],
+  "public_upstream": {
+    "base_model": "Qwen/Qwen3.6-35B-A3B",
+    "exporter_lineage": "AMD model card: Olive and OGA Model Builder; RTN INT4 group 32"
+  },
+  "scope": "Exact computational-file reconstruction from the specified public ONNX export. Graphs-only is incomplete; distribution archive byte identity is checked separately. No private model package is an input dependency."
+}

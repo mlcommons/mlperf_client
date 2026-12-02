@@ -5,6 +5,7 @@
 #include "benchmark/runner.h"
 #include "executor_base.h"
 #include "image/txt2img_executor.h"
+#include "llm/img2txt_executor.h"
 #include "llm/txt2txt_executor.h"
 #include "utils.h"
 
@@ -23,19 +24,28 @@ std::shared_ptr<ExecutorBase> ExecutorFactory::Create(
     const nlohmann::json& ep_config, const int iterations,
     const int iterations_warmup, const double inference_delay,
     const bool skip_failed_prompts, const bool is_agentic,
-    const bool tools_execution) {
+    const bool tools_execution, const std::vector<std::string>& optimizations) {
   if (BenchmarkRunner::IsLLMScenario(scenario_name)) {
     return std::make_shared<Txt2TxtExecutor>(
         scenario_name, model_base_name, display_name, model_path, data_provider,
         library_path, ep_name, ep_config, iterations, iterations_warmup,
-        inference_delay, skip_failed_prompts, is_agentic, tools_execution);
+        inference_delay, skip_failed_prompts, is_agentic, tools_execution,
+        optimizations);
+  }
+
+  if (BenchmarkRunner::IsImg2TxtScenario(scenario_name)) {
+    return std::make_shared<Img2TxtExecutor>(
+        scenario_name, model_base_name, display_name, model_path, data_provider,
+        library_path, ep_name, ep_config, iterations, iterations_warmup,
+        inference_delay, skip_failed_prompts, is_agentic, tools_execution,
+        optimizations);
   }
 
   if (BenchmarkRunner::IsImageScenario(scenario_name)) {
     return std::make_shared<Txt2ImgExecutor>(
         scenario_name, model_base_name, display_name, model_path, data_provider,
         library_path, ep_name, ep_config, iterations, iterations_warmup,
-        inference_delay, skip_failed_prompts);
+        inference_delay, skip_failed_prompts, optimizations);
   }
 
   LOG4CXX_ERROR(loggerExecutorFactory,

@@ -1,0 +1,63 @@
+{
+  "model": "gemma-4-E4B-it",
+  "execution_provider": "NvTensorRtRtx",
+  "recipe": "RECIPE.md",
+  "generator": "build.py",
+  "architecture_generator": "architecture.py",
+  "runtime_generator": "runtime.py",
+  "dependencies": "requirements.txt",
+  "input_contract": "sources.json",
+  "model_layout": "model.json",
+  "source_model": "google/gemma-4-E4B-it",
+  "source_revision": "ee0ef6023621cff504d758262d4e04895a5af4a2",
+  "source_checkpoint": {
+    "filename": "model.safetensors",
+    "bytes": 15992595884,
+    "sha256": "cfbd3d2f1cd71bd471c37fe2bf8546d5028d41e5736f64e1ca6c6b8893125503"
+  },
+  "build_environment": {
+    "platform": "Windows x64",
+    "python": "3.12",
+    "onnx": "1.21.0",
+    "onnx_ir": "1.0.0",
+    "onnxscript": "0.7.2",
+    "torch": "2.14.0",
+    "transformers": "5.17.0",
+    "parameter_generation_device": "CPU"
+  },
+  "architecture": {
+    "source": "Public Transformers Gemma4 model classes and ONNX Python construction.",
+    "export": "torch.onnx.export with fake tensors and explicit concat-KV attention.",
+    "exported_model_inputs": false,
+    "decoder_layers": 42,
+    "independent_kv_cache_layers": 24,
+    "language_model_head": "Tied to the public token embedding."
+  },
+  "quantization": {
+    "method": "Reference Q4_0",
+    "format": "Signed INT4 QDQ",
+    "projections": 259,
+    "block_size": 32,
+    "axis": 0,
+    "scale_arithmetic": "FP32",
+    "stored_scale_precision": "FP16",
+    "packing": "Adjacent output-row nibbles."
+  },
+  "multimodal": {
+    "model_type": "gemma4",
+    "per_layer_embedding_shards": 4,
+    "rows_per_shard": 65536,
+    "image_features": "Injected before context-dependent per-layer projection.",
+    "audio_enabled": false
+  },
+  "genai_context_length": 16384,
+  "genai_chunk_size": 2048,
+  "output_files": [
+    "decoder.onnx",
+    "embedding.onnx",
+    "vision.onnx",
+    "text.onnx.data.zip",
+    "vision.onnx.data.zip",
+    "tokenizer.zip"
+  ]
+}

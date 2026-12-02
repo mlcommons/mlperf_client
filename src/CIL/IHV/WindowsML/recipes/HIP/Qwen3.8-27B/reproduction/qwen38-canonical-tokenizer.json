@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "model": "qwen38-canonical-tokenizer",
+  "base_recipe": "qwen38.json",
+  "base_recipe_sha256": "93ea6b444d4081e5174965c7f1594667fbb8fd3000a4411bf8e2f726eff01318",
+  "base_tokenizer_sha256": "2e38203436416ba85c7481a0613b527eec2fb15316537f81fe03df0b019d9e86",
+  "canonical_source": {
+    "kind": "model",
+    "id": "Qwen/Qwen3.8-27B",
+    "revision": "1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0",
+    "files": [
+      {
+        "path": "tokenizer.json",
+        "bytes": 12809320,
+        "sha256": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3"
+      },
+      {
+        "path": "tokenizer_config.json",
+        "bytes": 17928,
+        "sha256": "b11349aafa7cdc6a320767cf7ceb29ed82f7eda5d65e8e0819e76f0ce947bf27"
+      }
+    ]
+  },
+  "expected_tokenizer_sha256": "bf758904e29f408d60d4a7cacad024edea18de10fc1501f3ec947d52d6aff1f8",
+  "unchanged_model_graph_sha256": "a154c05d1c018c668fa77bbbd8fa3532f85fbf8698b6829bccfd4a500b620f9b",
+  "unchanged_model_data_zip_sha256": "3967009748c1e356e030f21bef71442cf2dcaf9a75a7bdec4129d25578aded56"
+}

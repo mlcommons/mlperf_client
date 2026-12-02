@@ -1,0 +1,58 @@
+{
+  "SystemConfig": {
+    "Comment": "llama.cpp CUDA, GPU - Qwen 3.6 35B A3B, Q4_0",
+    "TempPath": "",
+    "EPDependenciesConfigPath": ""
+  },
+  "Scenarios": [
+    {
+      "Name": "qwen3.6-35b-a3b",
+      "Models": [
+        {
+          "ModelName": "Qwen3.6-35B-A3B-Q4_0",
+          "FilePath": "https://client.mlcommons-storage.org/deps/2.5/scenario_files/models/qwen3.6/35b-a3b/GGML/Qwen_Qwen3.6-35B-A3B-Q4_0.gguf",
+          "MMProjPath": "https://client.mlcommons-storage.org/deps/2.5/scenario_files/models/qwen3.6/35b-a3b/GGML/mmproj-Qwen_Qwen3.6-35B-A3B-f16.gguf",
+          "TokenizerPath": "https://client.mlcommons-storage.org/deps/2.5/scenario_files/models/qwen3.6/35b-a3b/GGML/tokenizer.zip"
+        }
+      ],
+      "InputFilePath": {
+        "base": [
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/qwen3.6/35b-a3b/content_generation/greedy-prompt_cot.39329.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/qwen3.6/35b-a3b/content_generation/greedy-prompt_niv.415874.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/qwen3.6/35b-a3b/content_generation/greedy-prompt_t0.677207.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/qwen3.6/35b-a3b/creative_writing/greedy-prompt_flan.63349.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/qwen3.6/35b-a3b/creative_writing/greedy-prompt_niv.123362.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/qwen3.6/35b-a3b/creative_writing/greedy-prompt_niv.77134.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/qwen3.6/35b-a3b/structured_text/data_csv2json.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/qwen3.6/35b-a3b/structured_text/events_ics2xml.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/qwen3.6/35b-a3b/code_analysis/benchmark_stage_cpp_2k.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/qwen3.6/35b-a3b/code_analysis/command_parser_cpp_2k.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/qwen3.6/35b-a3b/code_analysis/performance_counter_group_cpp_2k.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/qwen3.6/35b-a3b/intermediate4k/booksum_4k.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/qwen3.6/35b-a3b/intermediate4k/downloader_cpp_4k.json"
+        ],
+        "extended": [
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/qwen3.6/35b-a3b/substantial8k/booksum_8k.json",
+          "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/prompts/qwen3.6/35b-a3b/substantial8k/gov_report_train_infrastructure.json"
+        ]
+      },
+      "AssetsPath": [],
+      "ResultsVerificationFile": "https://client.mlcommons-storage.org/deps/2.5/scenario_files/llm/generation-greedy-results.json",
+      "DataVerificationFile": "",
+      "Iterations": 3,
+      "Delay": 0,
+      "ExecutionProviders": [
+        {
+          "Name": "llama-cpp",
+          "Config": {
+            "backend": "CUDA",
+            "device_type": "GPU",
+            "gpu_layers": 999,
+            "fa": 1,
+            "no_mmap": 1
+          }
+        }
+      ]
+    }
+  ]
+}

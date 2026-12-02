@@ -15,7 +15,10 @@ limitations under the License.
 
 #include "base_inference.h"
 
+#include <cstring>
 #include <iostream>
+
+#include "qnn_device_enumeration.h"
 
 namespace cil {
 namespace IHV {
@@ -26,6 +29,25 @@ BaseInference::BaseInference(
     const NativeQnnExecutionProviderSettings& ep_settings, cil::Logger logger)
     : BaseInferenceCommon(model_path, model_name, logger),
       ep_settings_(ep_settings) {}
+
+const API_IHV_DeviceList_t* const BaseInference::EnumerateDevices() {
+  if (device_list_ != nullptr) return device_list_.get();
+
+  const auto names =
+      EnumerateQnnDevices(ep_settings_.GetDeviceType(), logger_);
+
+  API_IHV_DeviceList_t* dl = AllocateDeviceList(names.size());
+  dl->count = names.size();
+  for (size_t i = 0; i < names.size(); ++i) {
+    dl->device_info_data[i].device_id = static_cast<API_IHV_DeviceID_t>(i);
+    std::strncpy(dl->device_info_data[i].device_name, names[i].c_str(),
+                 API_IHV_MAX_DEVICE_NAME_LENGTH - 1);
+    dl->device_info_data[i].device_name[API_IHV_MAX_DEVICE_NAME_LENGTH - 1] =
+        '\0';
+  }
+  device_list_.reset(dl);
+  return device_list_.get();
+}
 
 }  // namespace infer
 }  // namespace IHV

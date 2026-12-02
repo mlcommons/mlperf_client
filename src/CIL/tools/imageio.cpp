@@ -87,4 +87,23 @@ bool ImageIO::SaveBMP(const std::string& path, const uint8_t* data,
   return impl_->io->SaveBMP(path, data, width, height, channels);
 }
 
+bool ImageIO::LoadRGB8(const std::string& path, std::vector<uint8_t>& out,
+                       uint32_t& width, uint32_t& height) const {
+  if (!impl_->io) return false;
+  return impl_->io->LoadRGB8(path, out, width, height);
+}
+
+bool ImageIO::EncodePNG(const uint8_t* data, uint32_t width, uint32_t height,
+                        uint32_t channels, std::vector<uint8_t>& out) const {
+  if (!impl_->io) return false;
+  return impl_->io->EncodePNG(data, width, height, channels, out);
+}
+
+bool ImageIO::LoadRGB8FromMemory(const uint8_t* data, size_t size,
+                                 std::vector<uint8_t>& out, uint32_t& width,
+                                 uint32_t& height) const {
+  if (!impl_->io) return false;
+  return impl_->io->LoadRGB8FromMemory(data, size, out, width, height);
+}
+
 }  // namespace cil::tools

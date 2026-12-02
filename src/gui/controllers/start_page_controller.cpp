@@ -129,13 +129,13 @@ void StartPageController::LoadEPsInformation(
     bool is_experimental = config.config_category_ == "experimental";
     addOptionFn(vendor_filter.options, long_name_splitted.front());
     addOptionFn(ep_filter.options, config.mapped_name_);
-    addOptionFn(device_type_filter.options, long_name_splitted.back());
+    addOptionFn(device_type_filter.options, config.device_type_);
     addOptionFn(model_type_filter.options, config.model_name_);
   }
 
   config_status_filter.options = {
       {"Base", true}, {"Extended", true}, {"Experimental", true}};
-  for (const QString& kind : {"LLM", "Agentic", "Image gen"})
+  for (const QString& kind : {"LLM", "VLM", "Agentic", "Image gen"})
     if (std::any_of(eps_configs_.begin(), eps_configs_.end(),
                     [&](const auto& config) {
                       return config.scenario_kind_ == kind;

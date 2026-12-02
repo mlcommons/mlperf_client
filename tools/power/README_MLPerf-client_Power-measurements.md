@@ -66,7 +66,7 @@ If running on a battery power system, ensure it is full charged and connected t 
 Update client_collect_power.bat with desired configurations to run.
 
 ```bash
-$ python mlperf_client_power_efficiency.py -c NVIDIA_Phi3.5_ORTGenAI-DML_GPU.json --ip 192.168.1.42 --ntp_server time.google.com -v --show_plot --stable_power
+$ python mlperf_client_power_efficiency.py -c data/configs/vendors_default/llm/qwen3/NVIDIA_llamacpp-CUDA_GPU.json --ip 192.168.1.42 --ntp_server time.google.com -v --show_plot --stable_power
 ```
 
 ## FAQ

@@ -145,8 +145,13 @@ void Txt2ImgExecutor::RunScenario(EP ep, const nlohmann::json& settings) {
 
       bool is_success = true;
       bool empty_output = false;
-      bool image_saved = false;
-      uint32_t num_images_saved = 0;
+
+      const auto& prompt_node = input_json["prompts"][i];
+      const std::string prompt_text =
+          prompt_node.is_string()
+              ? prompt_node.get<std::string>()
+              : prompt_node.value("positive", std::string{});
+      const size_t save_mark = ImageSaveMark();
 
       auto check_error = [&]() {
         if (const auto& infer_error_message = inference->GetErrorMessage();
@@ -159,7 +164,6 @@ void Txt2ImgExecutor::RunScenario(EP ep, const nlohmann::json& settings) {
         return false;
       };
 
-      ImageInference::Result last_result{};
       int iter = 0;
       for (; iter < iterations_ + iterations_warmup_;
            ++iter, ++current_session_index,
@@ -173,16 +177,23 @@ void Txt2ImgExecutor::RunScenario(EP ep, const nlohmann::json& settings) {
         if (check_error()) break;
 
         std::this_thread::sleep_for(inference_delay_);
+
         auto result = inference->Run(prompt_json, width, height);
         result.category = category;
 
         bool infer_error = check_error();
+        bool is_warmup = iter < iterations_warmup_;
+
+        const uint32_t generated = result.num_generated_images > 0
+                                       ? result.num_generated_images
+                                       : num_images_per_prompt;
+        const uint32_t images_to_save = infer_error || is_warmup ? 0 : generated;
+        SaveIterationImages(result, images_to_save, prompt_index,
+                            iter - iterations_warmup_, prompt_text);
 
         inference->Reset();
 
         if (infer_error || check_error()) break;
-
-        bool is_warmup = iter < iterations_warmup_;
 
         auto iter_e2e = std::chrono::duration<double>(result.infer_end -
                                                       result.infer_start);
@@ -193,8 +204,6 @@ void Txt2ImgExecutor::RunScenario(EP ep, const nlohmann::json& settings) {
         size_t num_images = static_cast<size_t>(result.num_generated_images);
         LOG4CXX_DEBUG(executor_logger_, "iter: " + std::to_string(iter) 
             + " num_generated_images: " + std::to_string(num_images));
-        const size_t bytes_per_image =
-            static_cast<size_t>(result.width) * static_cast<size_t>(result.height) * 3;
 
         if (is_warmup) {
           setup_warmup_seconds += iter_e2e.count();
@@ -231,68 +240,15 @@ void Txt2ImgExecutor::RunScenario(EP ep, const nlohmann::json& settings) {
           }
         }
 
-        if (result.pixel_data.empty()) {
-          empty_output = true;
-        }
+        empty_output = empty_output || result.pixels_size == 0;
 
-        // Save the sample image on the LAST iteration, not the first.
-        // PNG encode + disk write idles the GPU; doing it after iter 0
-        // stalled the GPU right before the first *measured* iter, which
-        // then started on dropped boost clocks. After the last iter the
-        // only thing that follows is the next prompt's warmup iter (which
-        // is discarded), so the save gap costs nothing measured.
-        if (!result.pixel_data.empty() &&
-            iter == iterations_ + iterations_warmup_ - 1) {
-          auto now_sys = std::chrono::system_clock::now();
-          auto tt = std::chrono::system_clock::to_time_t(now_sys);
-          std::tm tm_buf{};
-#ifdef _WIN32
-          localtime_s(&tm_buf, &tt);
-#else
-          localtime_r(&tt, &tm_buf);
-#endif
-          // The IHV packs num_images_per_prompt images back-to-back (each
-          // width*height*3 bytes); save every one.
-          for (uint32_t img_k = 0; img_k < num_images; ++img_k) {
-            std::ostringstream filename_stream;
-            filename_stream << std::put_time(&tm_buf, "%Y%m%d_%H%M%S") << "_"
-                            << ep_name_ << "_prompt" << prompt_index;
-            // Single-image EPs keep the original filename (no _img suffix) so
-            // their output is unchanged; only multi-image runs get the index.
-            if (num_images > 1) filename_stream << "_img" << img_k;
-            filename_stream << ".png";
-            if (SaveImageOrFail(filename_stream.str(),
-                                result.pixel_data.data() + img_k * bytes_per_image,
-                                result.width, result.height)) {
-              image_saved = true;
-              ++num_images_saved;
-            }
-          }
-        }
-
-        last_result = result;
       }
 
       ++prompt_index;
       current_prompt_ = static_cast<int>(prompt_index);
 
-      if (image_saved) {
-        // Remember the human-readable prompt that produced the just-saved
-        // image, paired by index with output_image_paths. Recorded only when
-        // the image was actually saved, so the two vectors stay aligned.
-        const auto& prompt_node = input_json["prompts"][i];
-        std::string prompt_text =
-            prompt_node.is_string()
-                ? prompt_node.get<std::string>()
-                : prompt_node.value("positive", std::string{});
-        for (uint32_t img_k = 0; img_k < num_images_saved; ++img_k) {
-          benchmark_result_.input_prompts.push_back(prompt_text);
-          benchmark_result_.input_categories.push_back(category);
-          benchmark_result_.input_history.emplace_back();
-        }
-      }
-
       if (!is_success || empty_output) {
+        RetractImageSaves(save_mark);
         if (skip_failed_required_prompts_ || !is_required_category) {
           skipped_prompts_for_input.push_back(i);
           has_skipped_prompts = true;
@@ -394,6 +350,37 @@ void Txt2ImgExecutor::RunScenario(EP ep, const nlohmann::json& settings) {
       benchmark_result_.num_inference_steps =
           cfg.value("num_inference_steps", 0u);
     }
+  }
+}
+
+void Txt2ImgExecutor::SaveIterationImages(const ImageInference::Result& result,
+                                          uint32_t num_images,
+                                          size_t prompt_index, int iteration,
+                                          const std::string& prompt_text) {
+  const size_t bytes_per_image = static_cast<size_t>(result.width) *
+                                 static_cast<size_t>(result.height) * 3;
+  if (num_images == 0 || bytes_per_image == 0) return;
+  auto tt = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
+  std::tm tm_buf{};
+#ifdef _WIN32
+  localtime_s(&tm_buf, &tt);
+#else
+  localtime_r(&tt, &tm_buf);
+#endif
+  const auto savable = static_cast<uint32_t>(
+      std::min<size_t>(num_images, result.pixels_size / bytes_per_image));
+  for (uint32_t img_k = 0; img_k < savable; ++img_k) {
+    std::ostringstream filename_stream;
+    filename_stream << std::put_time(&tm_buf, "%Y%m%d_%H%M%S") << "_"
+                    << ep_name_ << "_prompt" << prompt_index << "_iter"
+                    << iteration;
+    // Single-image EPs keep the original filename (no _img suffix) so
+    // their output is unchanged; only multi-image runs get the index.
+    if (num_images > 1) filename_stream << "_img" << img_k;
+    filename_stream << ".png";
+    SaveImageOrFail(filename_stream.str(),
+                    result.pixels + img_k * bytes_per_image, result.width,
+                    result.height, prompt_text, result.category);
   }
 }
 

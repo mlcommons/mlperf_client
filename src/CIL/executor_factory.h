@@ -34,7 +34,7 @@ class ExecutorFactory {
    *
    * @param scenario_name The scenario name (e.g. "txt2txt" or an alias).
    * @param model_base_name Machine-readable model identifier (e.g.
-   * "phi_4_reasoning_14b").
+   * "qwen_3_8b").
    * @param display_name Human-readable model name for UI/logs.
    * @param model_path The path to the model file.
    * @param data_provider The data provider which provides the input data and
@@ -51,6 +51,8 @@ class ExecutorFactory {
    * @param is_agentic Whether the scenario uses the agentic execution pipeline.
    * @param tools_execution Whether tools execution is enabled for the agentic
    * pipeline.
+   * @param optimizations Optimizations declared by the scenario; forwarded to
+   * the IHV in the EP settings JSON.
    * @return A shared pointer to the created executor.
    */
   static std::shared_ptr<ExecutorBase> Create(
@@ -61,7 +63,8 @@ class ExecutorFactory {
       const nlohmann::json& ep_config, const int iterations,
       const int iterations_warmup, const double inference_delay,
       const bool skip_failed_prompts, const bool is_agentic,
-      const bool tools_execution);
+      const bool tools_execution,
+      const std::vector<std::string>& optimizations);
 };
 
 }  // namespace infer

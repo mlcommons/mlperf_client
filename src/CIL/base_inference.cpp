@@ -44,6 +44,9 @@ BaseInference::BaseInference(const std::string& model_path,
   auto logger = [this](API_Handler::LogLevel level, std::string message) {
     switch (level) {
       using enum API_Handler::LogLevel;
+      case kDebug:
+        LOG4CXX_DEBUG(logger_, message);
+        break;
       case kInfo:
         LOG4CXX_INFO(logger_, message);
         break;

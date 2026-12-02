@@ -64,8 +64,8 @@ RESULT_PATHS = [
     "power/server.json",
     "power/server.log",
     RANGING_MODE + "/spl.txt",
-    TESTING_MODE + "/spl.txt"
-
+    TESTING_MODE + "/spl.txt",
+]
 
 COMMON_ERROR_RANGING = [
     "Can't evaluate uncertainty of this sample!",
@@ -808,7 +808,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         description="Check PTD client-server session results." \
         "$ check.py -s <SESSION_DIRECTORY> -g <LOADGEN_LOG_FILE> -j <LOADGEN_OTHER_FILES>" \
-        "$ check.py -s sample_result -g llama2_executor.log -j debug.log"
+        "$ check.py -s sample_result -g qwen3_executor.log -j debug.log"
     )
     parser.add_argument("-s", "--session-directory", help="directory with session results data")
     parser.add_argument(

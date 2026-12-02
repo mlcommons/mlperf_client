@@ -1,0 +1,22 @@
+{
+  "graphs": [
+    "model.onnx",
+    "embedding.onnx",
+    "vision.onnx"
+  ],
+  "weights": {
+    "model.onnx.data": {
+      "bytes": 18855559168
+    },
+    "vision.onnx.data": {
+      "bytes": 1776625120
+    }
+  },
+  "metadata": [
+    "tokenizer.json",
+    "tokenizer_config.json",
+    "chat_template.jinja",
+    "processor_config.json",
+    "genai_config.json"
+  ]
+}

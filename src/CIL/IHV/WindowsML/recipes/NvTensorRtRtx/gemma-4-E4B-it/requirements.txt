@@ -1,0 +1,7 @@
+numpy==2.5.3
+onnx==1.21.0
+onnx-ir==1.0.0
+onnxscript==0.7.2
+torch==2.14.0
+transformers==5.17.0
+huggingface-hub==1.33.0

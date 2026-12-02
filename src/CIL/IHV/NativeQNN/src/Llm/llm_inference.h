@@ -1,4 +1,4 @@
-/* Copyright (c) 2024 Qualcomm Innovation Center, Inc. All rights reserved.
+/* Copyright (c) 2024-2026 Qualcomm Innovation Center, Inc. All rights reserved.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -15,6 +15,7 @@ limitations under the License.
 
 #pragma once
 
+#include <cstddef>
 #include <nlohmann/json.hpp>
 #include <thread>
 
@@ -77,6 +78,11 @@ class LlmInference : public BaseInference {
   // True when the scenario is an agentic, multi-turn conversation (read from
   // the EP settings). Used to lift the dialog context-size cap for agentic runs.
   bool is_agentic_{false};
+
+  // Number of dialog queries since the current conversation was initialized.
+  // Agentic execution uses COMPLETE for the warmup and first turn, then uses
+  // REWIND for subsequent turns while retaining the dialog KV cache.
+  std::size_t query_count_{0};
 };
 }  // namespace infer
 }  // namespace IHV

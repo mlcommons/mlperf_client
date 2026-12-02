@@ -1,0 +1,11 @@
+diff --git a/include/minja/minja.hpp b/include/minja/minja.hpp
+--- a/include/minja/minja.hpp
++++ b/include/minja/minja.hpp
+@@ -1347,6 +1347,7 @@
+               if (name == "iterable") return l.is_iterable();
+               if (name == "sequence") return l.is_array();
+               if (name == "defined") return !l.is_null();
++              if (name == "undefined") return l.is_null();
+               if (name == "true") return l.to_bool();
+               if (name == "false") return !l.to_bool();
+               throw std::runtime_error("Unknown type for 'is' operator: " + name);

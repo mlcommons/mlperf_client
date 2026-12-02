@@ -1,8 +1,10 @@
 #ifndef EP_PROGRESS_WIDGET_H
 #define EP_PROGRESS_WIDGET_H
 
+#include <QStringList>
 #include <QWidget>
 
+class ElidedLabel;
 class QFrame;
 class QLabel;
 
@@ -16,8 +18,8 @@ class EPProgressWidget : public QWidget {
  public:
   EPProgressWidget(const QString &name, const QString &description,
                    const QString &icon_path, const QString &long_name,
-                   const QString &model_name, bool is_agentic = false,
-                   QWidget *parent = nullptr);
+                   const QString &model_name, const QString &scenario_kind,
+                   const QStringList &tasks, QWidget *parent = nullptr);
 
   /**
    * @brief Updates the progress display with current step information
@@ -56,10 +58,18 @@ class EPProgressWidget : public QWidget {
    */
   void SetTransparent(bool transparent);
 
+ protected:
+  void resizeEvent(QResizeEvent *event) override;
+
  private:
   void SetupUI();
+  void UpdateTasksText();
 
   QFrame *content_frame_;
+  QWidget *kind_badge_;
+  ElidedLabel *tasks_label_;
+  QString tasks_text_;
+  QString short_tasks_text_;
   QLabel *icon_label_;
   QLabel *model_label_;
   QLabel *ep_name_label_;
@@ -69,7 +79,8 @@ class EPProgressWidget : public QWidget {
   QString model_name_;
   QString ep_description_;
   QString icon_path_;
-  bool is_agentic_;
+  QString scenario_kind_;
+  QStringList tasks_;
 };
 
 #endif  // EP_PROGRESS_WIDGET_H

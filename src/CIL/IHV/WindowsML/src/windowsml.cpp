@@ -1,5 +1,6 @@
 #include "windowsml.h"
 
+#include "Image/image_inference.h"
 #include "LLM/llm_inference.h"
 
 namespace cil {
@@ -26,8 +27,16 @@ cil::IHV::WindowsML::WindowsML(const API_IHV_Setup_t& api) {
   bool is_canonical_scenario = false;
   IHV_VALIDATE_SCENARIO(api, scenario_name, is_canonical_scenario);
 
-  inference_ = std::make_shared<infer::LLMInference>(
-      model_path, model_name, ep_name, deps_dir, ep_settings, logger);
+  image_format_ = API_IHV_IMAGE_FORMAT_PNG;
+
+  if (scenario_name == "txt2img" || scenario_name == "flux2klein") {
+    inference_ = std::make_shared<infer::ImageInference>(
+        model_path, model_name, ep_name, deps_dir, ep_settings, logger);
+  } else {
+    inference_ = std::make_shared<infer::LLMInference>(
+        model_path, model_name, ep_name, deps_dir, ep_settings, logger,
+        IHVIsImg2TxtScenario(scenario_name));
+  }
 
   if (auto error_message = inference_->GetErrorMessage();
       !error_message.empty()) {
@@ -46,8 +55,21 @@ bool cil::IHV::WindowsML::Init(const API_IHV_Init_t& api) {
     return false;
   }
 
-  if (auto llama2_inference =
-          std::dynamic_pointer_cast<infer::LLMInference>(inference_)) {
+  if (auto image_inference =
+          std::dynamic_pointer_cast<infer::ImageInference>(inference_)) {
+    try {
+      image_inference->Init(
+          nlohmann::json::parse(api.model_config),
+          api.device_id ? std::optional<API_IHV_DeviceID_t>{*api.device_id}
+                        : std::nullopt);
+    } catch (const std::exception& e) {
+      const auto error =
+          std::string("Invalid WindowsML image configuration: ") + e.what();
+      api.logger(api.context, API_IHV_ERROR, error.c_str());
+      return false;
+    }
+  } else if (auto llama2_inference =
+                 std::dynamic_pointer_cast<infer::LLMInference>(inference_)) {
     const std::optional<API_IHV_DeviceID_t> device_id =
         api.device_id != nullptr
             ? std::optional<API_IHV_DeviceID_t>{*api.device_id}
@@ -93,8 +115,53 @@ bool cil::IHV::WindowsML::Infer(API_IHV_Infer_t& api) {
     return false;
   }
 
-  if (auto llama2_inference =
-          std::dynamic_pointer_cast<infer::LLMInference>(inference_)) {
+  if (auto image_inference =
+          std::dynamic_pointer_cast<infer::ImageInference>(inference_)) {
+    if (api.io_data == nullptr) {
+      api.logger(api.context, API_IHV_ERROR, "WindowsML input/output is null");
+      return false;
+    }
+    api.io_data->output = nullptr;
+    api.io_data->output_size = 0;
+    const auto& callback = api.io_data->callback;
+    if (callback.type != API_IHV_CB_ImageStep ||
+        callback.function == nullptr || callback.object == nullptr ||
+        api.io_data->input == nullptr || api.io_data->input_size == 0) {
+      api.logger(api.context, API_IHV_ERROR,
+                 "WindowsML image input or ImageStep callback is invalid");
+      return false;
+    }
+    const auto step_cb =
+        reinterpret_cast<API_IHV_ImageStep_Callback_func>(callback.function);
+    auto emit = [&](API_IHV_ImageStep_Phase phase, unsigned step,
+                    unsigned total, const char* module = nullptr,
+                    double duration_ms = 0.0) {
+      API_IHV_ImageStep_Event_t event{phase, step, total, module, duration_ms};
+      step_cb(callback.object, &event);
+    };
+    const auto total_steps = image_inference->GetTotalSteps();
+    emit(API_IHV_ImageStep_Start, 0, total_steps);
+    image_inference->Run(
+        std::string(static_cast<const char*>(api.io_data->input),
+                    api.io_data->input_size),
+        [&](unsigned step, unsigned total) {
+          emit(API_IHV_ImageStep_Step, step, total);
+        },
+        [&](const std::string& module, double duration_ms) {
+          emit(API_IHV_ImageStep_Submodule, 0, total_steps, module.c_str(),
+               duration_ms);
+        });
+    if (const auto error = image_inference->GetErrorMessage();
+        !error.empty()) {
+      api.logger(api.context, API_IHV_ERROR, error.c_str());
+      return false;
+    }
+    emit(API_IHV_ImageStep_End, total_steps, total_steps);
+    api.io_data->output = image_inference->GetOutputData();
+    api.io_data->output_size =
+        static_cast<unsigned>(image_inference->GetOutputSize());
+  } else if (auto llama2_inference =
+                 std::dynamic_pointer_cast<infer::LLMInference>(inference_)) {
     // Create token callback function wrapper
     if (api.io_data->callback.type != API_IHV_Callback_Type::API_IHV_CB_Token ||
         api.io_data->callback.function == nullptr ||
@@ -111,9 +178,31 @@ bool cil::IHV::WindowsML::Infer(API_IHV_Infer_t& api) {
       callback(callback_obj, token);
     };
 
+    const unsigned image_count = api.io_data->image_count;
+    if (image_count > 0 && api.io_data->images == nullptr) {
+      api.logger(api.context, API_IHV_LogLevel::API_IHV_ERROR,
+                 "image_count is non-zero but images is null");
+      return false;
+    }
+    for (unsigned i = 0; i < image_count; ++i) {
+      const auto& image = api.io_data->images[i];
+      if (image.data == nullptr || image.channels != 3) {
+        api.logger(api.context, API_IHV_LogLevel::API_IHV_ERROR,
+                   "Invalid image buffer");
+        return false;
+      }
+      if (static_cast<size_t>(image.token_offset) + image.token_count >
+          api.io_data->input_size) {
+        api.logger(api.context, API_IHV_LogLevel::API_IHV_ERROR,
+                   "Image token span is out of range");
+        return false;
+      }
+    }
+
     const auto& output = llama2_inference->Run(
         static_cast<const int32_t* const>(api.io_data->input),
-        api.io_data->input_size, token_callback_wrapper);
+        api.io_data->input_size, api.io_data->images, image_count,
+        token_callback_wrapper);
 
     if (output.size() == 0) {
       api.logger(

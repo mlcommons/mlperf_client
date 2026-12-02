@@ -1,11 +1,18 @@
 import json
 import argparse
 import os
+import sys
+
+from check_nfc import first_non_nfc
 
 
 def load_text_file(path):
     with open(path, 'r', encoding='utf-8') as f:
-        return f.read().strip()
+        text = f.read().strip()
+    i = first_non_nfc(text)
+    if i is not None:
+        sys.exit(f"{path}: text is not Unicode NFC (first change at char {i}); normalize it before adding it to a dataset")
+    return text
 
 
 def main():

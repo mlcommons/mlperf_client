@@ -22,6 +22,7 @@ class OrtGenAIExecutionProviderSettings {
   const std::string& GetDeviceType() const { return device_type_; }
   const std::string& GetDeviceVendor() const { return device_vendor_; }
   const std::optional<int>& GetDeviceId() const { return device_id_; }
+  bool IsAgentic() const { return is_agentic_; }
 
   void FromJson(const nlohmann::json& j) { from_json(j, *this); }
 
@@ -31,6 +32,7 @@ class OrtGenAIExecutionProviderSettings {
     if (j.contains("device_id")) obj.device_id_ = j.value("device_id", 0);
     if (j.contains("device_vendor"))
       obj.device_vendor_ = j.value("device_vendor", "");
+    if (j.contains("IsAgentic")) obj.is_agentic_ = j.value("IsAgentic", false);
   }
 
   static inline std::string GetDeviceType(const nlohmann::json& j) {
@@ -43,6 +45,7 @@ class OrtGenAIExecutionProviderSettings {
   std::string device_type_;
   std::string device_vendor_;
   std::optional<int> device_id_;
+  bool is_agentic_ = false;
 };
 }  // namespace IHV
 

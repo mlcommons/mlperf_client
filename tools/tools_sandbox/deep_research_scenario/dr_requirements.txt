@@ -1,0 +1,18 @@
+# RAG example dependencies, pinned to versions installed in .venv.
+# vector index (wheels for win/linux x64 and arm64); payloads stored in stdlib sqlite3
+faiss-cpu==1.15.1
+numpy==2.5.3
+# PDF->MD via pymupdf4llm without pymupdf-layout (dr_embed disables layout).
+# pymupdf4llm declares pymupdf-layout as a hard dep; install the wheel without deps:
+#   pip install -r dr_requirements.txt
+#   pip install --no-deps pymupdf4llm==1.28.2
+pymupdf==1.28.2
+psutil==7.2.2
+tabulate==0.10.0
+pypdf==6.19.0
+markdownify==1.2.3
+# bs4
+beautifulsoup4==4.15.0
+onnxruntime==1.30.0
+# dr_utils.py: bge-small-en-v1.5 tokenizer and config (loaded from local model/)
+transformers==5.19.0

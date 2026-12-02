@@ -45,9 +45,11 @@ class ImageInference : public BaseInference {
   uint32_t steps_ = 28;
   float guidance_scale_ = 3.5f;
   int seed_ = -1;
+  std::vector<int> seeds_;
   int max_sequence_length_ = -1;
   int num_images_per_prompt_ = 1;
   uint32_t num_generated_images_ = 0;
+  std::optional<API_IHV_DeviceID_t> device_id_;
 
   std::vector<uint8_t> output_buffer_;
 

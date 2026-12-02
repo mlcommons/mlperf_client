@@ -8,6 +8,7 @@
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include "model_config.h"
@@ -84,6 +85,17 @@ class ExecutionProviderConfig {
   const nlohmann::json& GetConfig() const { return config_; }
   void SetConfig(const nlohmann::json& config) { config_ = config; }
 
+  // Harness-side QueryDeviceSupport result; never part of the IHV config.
+  struct DeviceSupport {
+    bool supported = true;
+    std::string reason;
+    nlohmann::json details = nlohmann::json::object();
+  };
+  const DeviceSupport& GetDeviceSupport() const { return device_support_; }
+  void SetDeviceSupport(DeviceSupport support) {
+    device_support_ = std::move(support);
+  }
+
   // Filename-style name carrying the sub-backend, e.g. "llama-cpp-CUDA" or
   // "WindowsML-DirectML"; the bare name when the EP has no sub-backend.
   std::string GetFullName() const {
@@ -111,6 +123,7 @@ class ExecutionProviderConfig {
     copy.library_path_ = library_path_;
     copy.dependencies_ = dependencies_;
     copy.models_ = models_;
+    copy.device_support_ = device_support_;
     return copy;
   }
 
@@ -138,6 +151,7 @@ class ExecutionProviderConfig {
   std::string library_path_;
   std::vector<std::string> dependencies_;
   std::vector<ModelConfig> models_;
+  DeviceSupport device_support_;
 };
 
 }  // namespace cil

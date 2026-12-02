@@ -1,11 +1,17 @@
 #include "llm_inference.h"
 
+#include <algorithm>
+#include <cctype>
+#include <cstdlib>
 #include <filesystem>
+#include <memory>
+#include <mutex>
 #include <string_view>
 #include <format>
 #include <unordered_set>
 
 #include "math_utils.h"
+#include "scope_exit.h"
 
 static __forceinline void CheckResult(OgaResult* result) {
   if (result) {
@@ -23,6 +29,41 @@ namespace fs = std::filesystem;
 namespace {
 const std::unordered_set<std::string> kEPConfigSetup = {
     "DirectML", "OpenVINO", "NvTensorRtRtx", "RyzenAI"};
+std::mutex ryzenai_path_mutex;
+
+bool IsOrtProfilingRequested() {
+  const char* requested = std::getenv("MLPERF_WINML_PROFILE");
+  if (!requested) return false;
+  std::string setting(requested);
+  std::transform(setting.begin(), setting.end(), setting.begin(),
+                 [](unsigned char character) {
+                   return static_cast<char>(std::tolower(character));
+                 });
+  return setting == "1" || setting == "true" || setting == "on" ||
+         setting == "yes";
+}
+
+std::string SanitizeProfileToken(std::string value) {
+  for (auto& character : value) {
+    if (!std::isalnum(static_cast<unsigned char>(character))) character = '_';
+  }
+  return value.empty() ? "unknown" : value;
+}
+
+std::vector<size_t> FindTokenRuns(const std::vector<int64_t>& ids, int64_t id) {
+  std::vector<size_t> runs;
+  for (size_t i = 0; i < ids.size();) {
+    if (ids[i] != id) {
+      ++i;
+      continue;
+    }
+    size_t j = i;
+    while (j < ids.size() && ids[j] == id) ++j;
+    runs.emplace_back(j - i);
+    i = j;
+  }
+  return runs;
+}
 }
 
 namespace cil {
@@ -32,10 +73,12 @@ namespace infer {
 LLMInference::LLMInference(
     const std::string& model_path, const std::string& model_name,
     const std::string& ep_name, const std::string& deps_dir,
-    const WindowsMLExecutionProviderSettings& ep_settings, cil::Logger logger)
+    const WindowsMLExecutionProviderSettings& ep_settings, cil::Logger logger,
+    bool is_img2txt)
     : BaseInference(model_path, model_name, ep_name, deps_dir, ep_settings,
                     logger),
-      config_(logger) {}
+      config_(logger),
+      is_img2txt_(is_img2txt) {}
 
 void LLMInference::Init(const nlohmann::json& model_config,
                         std::optional<API_IHV_DeviceID_t>) {
@@ -80,8 +123,78 @@ void LLMInference::Init(const nlohmann::json& model_config,
   if (!error_message_.empty()) return;
 
   try {
-    if (!oga_model_)
-      CheckResult(OgaCreateModel(model_folder.string().c_str(), &oga_model_));
+    if (!oga_model_) {
+      std::unique_lock<std::mutex> path_lock;
+      cil::utils::ScopeExit restore_path;
+      if (device.ep == "RyzenAI" && !ryzenai_ep_library_path_.empty()) {
+        path_lock = std::unique_lock<std::mutex>(ryzenai_path_mutex);
+        SetLastError(ERROR_SUCCESS);
+        const DWORD existing_size =
+            GetEnvironmentVariableW(L"RYZENAI_EP_PATH", nullptr, 0);
+        const DWORD query_error = GetLastError();
+        if (existing_size == 0) {
+          if (query_error != ERROR_ENVVAR_NOT_FOUND &&
+              query_error != ERROR_SUCCESS) {
+            throw std::runtime_error("Failed to read RYZENAI_EP_PATH: " +
+                                     std::to_string(query_error));
+          }
+          const bool was_missing = query_error == ERROR_ENVVAR_NOT_FOUND;
+          restore_path.SetCallback([this, was_missing]() {
+            if (!SetEnvironmentVariableW(L"RYZENAI_EP_PATH",
+                                         was_missing ? nullptr : L"")) {
+              logger_(LogLevel::kError, "Failed to restore RYZENAI_EP_PATH");
+            }
+          });
+          if (!SetEnvironmentVariableW(L"RYZENAI_EP_PATH",
+                                       ryzenai_ep_library_path_.c_str())) {
+            throw std::runtime_error("Failed to set RYZENAI_EP_PATH: " +
+                                     std::to_string(GetLastError()));
+          }
+          logger_(LogLevel::kInfo, "GenAI RyzenAI library from WinML: " +
+                                      fs::path(ryzenai_ep_library_path_).string());
+        }
+      }
+      if (IsOrtProfilingRequested()) {
+        const char* requested_dir = std::getenv("MLPERF_WINML_PROFILE_DIR");
+        const fs::path profile_dir = fs::absolute(
+            requested_dir && *requested_dir
+                ? fs::path(requested_dir)
+                : fs::current_path() / "Logs" / "profiling");
+        fs::create_directories(profile_dir);
+
+        std::ifstream config_reader(model_folder / "genai_config.json");
+        nlohmann::json stored_config;
+        config_reader >> stored_config;
+        nlohmann::json overlay = nlohmann::json::object();
+        size_t session_index = 0;
+        for (const auto& [name, settings] : stored_config.at("model").items()) {
+          if (!settings.is_object() ||
+              (!settings.contains("session_options") &&
+               !settings.contains("filename"))) {
+            continue;
+          }
+          const auto prefix =
+              (profile_dir /
+               ("mlperf_" + SanitizeProfileToken(device.ep) + "_" +
+                SanitizeProfileToken(ep_settings_.GetDeviceType()) + "_" +
+                std::to_string(session_index++)))
+                  .generic_string();
+          overlay["model"][name]["session_options"]["enable_profiling"] = prefix;
+          logger_(LogLevel::kInfo, "ORT profiling prefix: " + prefix);
+        }
+        if (session_index == 0) {
+          throw std::runtime_error("No model sessions found for ORT profiling");
+        }
+        OgaConfig* raw_config = nullptr;
+        CheckResult(OgaCreateConfig(model_folder.string().c_str(), &raw_config));
+        const std::unique_ptr<OgaConfig, decltype(&OgaDestroyConfig)> profile_config(
+            raw_config, &OgaDestroyConfig);
+        CheckResult(OgaConfigOverlay(profile_config.get(), overlay.dump().c_str()));
+        CheckResult(OgaCreateModelFromConfig(profile_config.get(), &oga_model_));
+      } else {
+        CheckResult(OgaCreateModel(model_folder.string().c_str(), &oga_model_));
+      }
+    }
 
     if (oga_model_) {
       const char* device_type_active = nullptr;
@@ -95,6 +208,22 @@ void LLMInference::Init(const nlohmann::json& model_config,
   } catch (const std::exception& e) {
     error_message_ = e.what();
     return;
+  }
+
+  if (is_img2txt_ && !oga_processor_) {
+    image_tag_ = ResolveImageTag(device.model_path);
+    logger_(LogLevel::kInfo,
+            image_tag_.empty()
+                ? std::string("No image token declared; using the positional "
+                              "<|image_N|> tags")
+                : "Image tag from the model export: " + image_tag_);
+    try {
+      CheckResult(OgaCreateMultiModalProcessor(oga_model_, &oga_processor_));
+    } catch (const std::exception& e) {
+      error_message_ =
+          std::string("Failed to create the multimodal processor: ") + e.what();
+      return;
+    }
   }
 
   // This generated a weird error when calling it for the second time,
@@ -128,8 +257,92 @@ void LLMInference::Init(const nlohmann::json& model_config,
   initialized_ = true;
 }
 
+OgaTensor* LLMInference::BuildMultiModalInputs(const int32_t* token_ptr,
+                                               uint32_t token_count,
+                                               const API_IHV_Image_t* images,
+                                               uint32_t image_count,
+                                               OgaNamedTensors* named_tensors) {
+  OgaTensor* processor_ids = nullptr;
+  CheckResult(OgaNamedTensorsGet(named_tensors, "input_ids", &processor_ids));
+
+  OgaElementType element_type = OgaElementType_undefined;
+  std::vector<int64_t> processor_values;
+  try {
+    CheckResult(OgaTensorGetType(processor_ids, &element_type));
+
+    size_t rank = 0;
+    CheckResult(OgaTensorGetShapeRank(processor_ids, &rank));
+    std::vector<int64_t> shape(rank);
+    CheckResult(OgaTensorGetShape(processor_ids, shape.data(), rank));
+    size_t count = 1;
+    for (int64_t dim : shape) count *= static_cast<size_t>(dim);
+
+    void* data = nullptr;
+    CheckResult(OgaTensorGetData(processor_ids, &data));
+    processor_values.resize(count);
+    for (size_t i = 0; i < count; i++)
+      processor_values[i] = element_type == OgaElementType_int64
+                                ? static_cast<const int64_t*>(data)[i]
+                                : static_cast<const int32_t*>(data)[i];
+  } catch (...) {
+    OgaDestroyTensor(processor_ids);
+    throw;
+  }
+  OgaDestroyTensor(processor_ids);
+
+  const std::vector<size_t> runs =
+      FindTokenRuns(processor_values, token_ptr[images[0].token_offset]);
+  size_t run = 0;
+  size_t filled = 0;
+  for (uint32_t i = 0; i < image_count; i++) {
+    filled += images[i].token_count;
+    if (run >= runs.size() || filled > runs[run])
+      throw std::runtime_error(
+          "The processor reserved a different token count for image " +
+          std::to_string(i) + " (" + std::to_string(images[i].token_count) +
+          " expected)");
+    if (filled == runs[run]) {
+      ++run;
+      filled = 0;
+    }
+  }
+  if (run != runs.size() || filled != 0)
+    throw std::runtime_error(
+        "The processor produced " + std::to_string(runs.size()) +
+        " image token runs that do not match the " +
+        std::to_string(image_count) + " image spans the harness reserved");
+
+  const int64_t shape[2] = {1, static_cast<int64_t>(token_count)};
+  OgaTensor* input_ids = nullptr;
+  if (element_type == OgaElementType_int64) {
+    input_ids_i64_.assign(token_ptr, token_ptr + token_count);
+    CheckResult(OgaCreateTensorFromBuffer(input_ids_i64_.data(), shape, 2,
+                                          OgaElementType_int64, &input_ids));
+  } else {
+    input_ids_i32_.assign(token_ptr, token_ptr + token_count);
+    CheckResult(OgaCreateTensorFromBuffer(input_ids_i32_.data(), shape, 2,
+                                          OgaElementType_int32, &input_ids));
+  }
+
+  try {
+    CheckResult(OgaNamedTensorsSet(named_tensors, "input_ids", input_ids));
+  } catch (...) {
+    OgaDestroyTensor(input_ids);
+    throw;
+  }
+
+  return input_ids;
+}
+
 const std::vector<int32_t>& LLMInference::Run(
     const int32_t* const token_ptr, uint32_t token_count,
+    std::function<void(uint32_t)> token_callback) {
+  return Run(token_ptr, token_count, nullptr, 0, token_callback);
+}
+
+const std::vector<int32_t>& LLMInference::Run(
+    const int32_t* const token_ptr, uint32_t token_count,
+    const API_IHV_Image_t* images, uint32_t image_count,
     std::function<void(uint32_t)> token_callback) {
   if (!initialized_) {
     error_message_ = "LLMInference::Run : Object not initialized!";
@@ -145,19 +358,49 @@ const std::vector<int32_t>& LLMInference::Run(
   }
 
   output_data_.clear();
+  OgaImages* oga_images = nullptr;
+  OgaNamedTensors* named_tensors = nullptr;
+  OgaTensor* input_ids = nullptr;
   try {
-    // Custom ORT GenAI function, original API
-    // does not support adding your own tokens
+    if (image_count == 0) {
+      // Custom ORT GenAI function, original API
+      // does not support adding your own tokens
 
-    CheckResult(OgaCreateSequences(&oga_benchmark_sequences_));
-    CheckResult(OgaAppendTokenSequence(token_ptr, token_count,
-                                       oga_benchmark_sequences_));
+      CheckResult(OgaCreateSequences(&oga_benchmark_sequences_));
+      CheckResult(OgaAppendTokenSequence(token_ptr, token_count,
+                                         oga_benchmark_sequences_));
 
-    // This should be in Init, but Init it does not have info about the input
-    CheckResult(
-        OgaCreateGenerator(oga_model_, oga_gen_params_, &oga_bench_generator_));
-    CheckResult(OgaGenerator_AppendTokenSequences(oga_bench_generator_,
-                                                  oga_benchmark_sequences_));
+      // This should be in Init, but Init it does not have info about the input
+      CheckResult(OgaCreateGenerator(oga_model_, oga_gen_params_,
+                                     &oga_bench_generator_));
+      CheckResult(OgaGenerator_AppendTokenSequences(oga_bench_generator_,
+                                                    oga_benchmark_sequences_));
+    } else {
+      if (!oga_processor_)
+        throw std::runtime_error(
+            "img2txt input received but no multimodal processor is loaded");
+      std::vector<const void*> encoded_data(image_count);
+      std::vector<size_t> encoded_sizes(image_count);
+      std::string tag_prompt;
+      for (uint32_t i = 0; i < image_count; i++) {
+        encoded_data[i] = images[i].data;
+        encoded_sizes[i] = images[i].data_size;
+        tag_prompt += image_tag_.empty() ? std::format("<|image_{}|>", i + 1)
+                                         : image_tag_;
+      }
+
+      CheckResult(OgaLoadImagesFromBuffers(
+          encoded_data.data(), encoded_sizes.data(), image_count, &oga_images));
+      CheckResult(OgaProcessorProcessImages(oga_processor_, tag_prompt.c_str(),
+                                            oga_images, &named_tensors));
+
+      input_ids = BuildMultiModalInputs(token_ptr, token_count, images,
+                                        image_count, named_tensors);
+
+      CheckResult(OgaCreateGenerator(oga_model_, oga_gen_params_,
+                                     &oga_bench_generator_));
+      CheckResult(OgaGenerator_SetInputs(oga_bench_generator_, named_tensors));
+    }
 
     // Run Benchmark
     {
@@ -165,10 +408,14 @@ const std::vector<int32_t>& LLMInference::Run(
         {
           CheckResult(OgaGenerator_GenerateNextToken(oga_bench_generator_));
         }
-        const int32_t num_tokens =
-            OgaGenerator_GetSequenceCount(oga_bench_generator_, 0);
-        int32_t new_token = OgaGenerator_GetSequenceData(oga_bench_generator_,
-                                                         0)[num_tokens - 1];
+        const int32_t* next_tokens = nullptr;
+        size_t next_token_count = 0;
+        CheckResult(OgaGenerator_GetNextTokens(
+            oga_bench_generator_, &next_tokens, &next_token_count));
+        if (!next_tokens || next_token_count != 1)
+          throw std::runtime_error(
+              "Expected exactly one generated token for batch size one");
+        const int32_t new_token = next_tokens[0];
         token_callback(new_token);
         output_data_.emplace_back(new_token);
 
@@ -194,6 +441,10 @@ const std::vector<int32_t>& LLMInference::Run(
     output_data_.clear();
   }
 
+  if (input_ids) OgaDestroyTensor(input_ids);
+  if (named_tensors) OgaDestroyNamedTensors(named_tensors);
+  if (oga_images) OgaDestroyImages(oga_images);
+
   return output_data_;
 }
 
@@ -218,6 +469,10 @@ void LLMInference::Deinit() {
     OgaDestroySequences(oga_benchmark_sequences_);
     oga_benchmark_sequences_ = 0;
   }
+  if (oga_processor_) {
+    OgaDestroyMultiModalProcessor(oga_processor_);
+    oga_processor_ = 0;
+  }
   if (oga_model_) {
     try {
       OgaDestroyModel(oga_model_);
@@ -241,6 +496,56 @@ void LLMInference::Deinit() {
   }
 
   initialized_ = false;
+}
+
+std::string LLMInference::ResolveImageTag(const std::string& model_path) const {
+  const fs::path model_dir(model_path);
+  try {
+    const fs::path genai_config_path = model_dir / "genai_config.json";
+    if (!fs::exists(genai_config_path)) return {};
+    std::ifstream genai_config_reader{genai_config_path};
+    nlohmann::json genai_config;
+    genai_config_reader >> genai_config;
+
+    const auto& model_section = genai_config["model"];
+    if (!model_section.contains("image_token_id")) return {};
+
+    const fs::path tokenizer_path = model_dir / "tokenizer.json";
+    if (!fs::exists(tokenizer_path)) return {};
+    std::ifstream tokenizer_reader{tokenizer_path};
+    nlohmann::json tokenizer_json;
+    tokenizer_reader >> tokenizer_json;
+
+    auto spell = [&](const char* key) -> std::string {
+      if (!model_section.contains(key)) return {};
+      const auto id = model_section[key].get<int64_t>();
+      for (const auto& added :
+           tokenizer_json.value("added_tokens", nlohmann::json::array())) {
+        if (added.value("id", int64_t{-1}) == id)
+          return added.value("content", std::string{});
+      }
+      return {};
+    };
+
+    const std::string image = spell("image_token_id");
+    if (image.empty()) return {};
+    const std::string vision_start = spell("vision_start_token_id");
+    std::string vision_end = spell("vision_end_token_id");
+    if (!vision_start.empty() && vision_end.empty()) {
+      for (const auto& added :
+           tokenizer_json.value("added_tokens", nlohmann::json::array())) {
+        if (added.value("content", std::string{}) == "<|vision_end|>") {
+          vision_end = added.value("content", std::string{});
+          break;
+        }
+      }
+    }
+    return vision_start + image + vision_end;
+  } catch (const std::exception& e) {
+    logger_(LogLevel::kWarning,
+            std::string("Could not resolve the image tag: ") + e.what());
+  }
+  return {};
 }
 
 void LLMInference::SetupGenaiConfigForEP(const std::string& model_path) {

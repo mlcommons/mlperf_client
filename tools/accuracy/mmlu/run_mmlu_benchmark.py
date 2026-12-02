@@ -6,7 +6,6 @@ import os
 import re
 import shutil
 import sys
-import tarfile
 import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -23,13 +22,19 @@ if str(_accuracy_root) not in sys.path:
 from mlperf_common import (
     check_existing_config_file,
     download_tokenizer,
-    download_zip_with_requests,
     find_existing_results,
     format_chat_prompts,
     generate_mlperf_config_file,
     get_run_id,
     read_last_json_line,
+    resolve_config_paths,
     run_mlperf,
+)
+
+MMLU_DATASET_REVISION = "c30699e8356da336a370243923dbaf21066bb9fe"
+VERBAL_ANSWER_INSTRUCTION = (
+    "\n\nAnswer the last question only. Reply exactly: The correct answer is X\n"
+    "Replace X with A, B, C, or D. Do not explain."
 )
 
 
@@ -53,27 +58,58 @@ def parse_arguments() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def download_mmlu_test_data(output_path: str):
-    mmlu_data_url = "https://people.eecs.berkeley.edu/~hendrycks/data.tar"
-    
-    with TemporaryDirectory("mmlu_data") as temp:
-        temp_tar_file_path = os.path.join(temp, 'data.tar')
-        
-        os.makedirs(output_path, exist_ok=True)
-        
-        logger.info("Downloading MMLU data")
-        download_zip_with_requests(mmlu_data_url, temp_tar_file_path)
-        
-        # Extract the tar file
-        with tarfile.open(temp_tar_file_path, 'r', encoding="utf-8") as tar_ref:
-            tar_ref.extractall(path=os.path.dirname(temp_tar_file_path))
+def _write_mmlu_split(parquet_path: str, output_dir: str, split: str):
+    df = pd.read_parquet(parquet_path)
+    required_columns = {"question", "subject", "choices", "answer"}
+    missing_columns = required_columns.difference(df.columns)
+    if missing_columns:
+        raise ValueError(
+            f"MMLU {split} data is missing required columns: {sorted(missing_columns)}"
+        )
 
-        temp_test_data_path = os.path.join(os.path.dirname(temp_tar_file_path), "data", "test")
-        temp_dev_data_path = os.path.join(os.path.dirname(temp_tar_file_path), "data", "dev")
-        
-        shutil.move(temp_test_data_path, output_path)
-        shutil.move(temp_dev_data_path, output_path)
-            
+    split_dir = os.path.join(output_dir, split)
+    os.makedirs(split_dir, exist_ok=True)
+    answer_letters = "ABCD"
+
+    for subject, subject_df in df.groupby("subject", sort=False):
+        rows = []
+        for _, row in subject_df.iterrows():
+            choices = list(row["choices"])
+            answer = int(row["answer"])
+            if len(choices) != 4 or answer not in range(4):
+                raise ValueError(
+                    f"Invalid MMLU {split} row for subject {subject!r}: "
+                    f"expected four choices and an answer from 0 to 3"
+                )
+            rows.append([row["question"], *choices, answer_letters[answer]])
+
+        output_file = os.path.join(split_dir, f"{subject}_{split}.csv")
+        pd.DataFrame(rows).to_csv(output_file, header=False, index=False)
+
+
+def download_mmlu_test_data(
+    output_path: str,
+    hf_token: str | None = None,
+    hf_revision: str = MMLU_DATASET_REVISION,
+):
+    with TemporaryDirectory(prefix="mmlu_data_") as temp:
+        logger.info(
+            f"Downloading MMLU data from Hugging Face dataset cais/mmlu at {hf_revision}"
+        )
+        for split in ("test", "dev"):
+            parquet_path = hf_hub_download(
+                repo_id="cais/mmlu",
+                repo_type="dataset",
+                filename=f"all/{split}-00000-of-00001.parquet",
+                token=hf_token,
+                revision=hf_revision,
+            )
+            _write_mmlu_split(parquet_path, temp, split)
+
+        os.makedirs(output_path, exist_ok=True)
+        shutil.move(os.path.join(temp, "test"), output_path)
+        shutil.move(os.path.join(temp, "dev"), output_path)
+
     logger.info(f"Downloaded MMLU test and dev data to {output_path}")
 
 
@@ -135,6 +171,17 @@ def decode_unicode_escapes_safe(text):
     return re.sub(r'\\u([0-9a-fA-F]{4})', replace_match, text)
 
 
+def _load_tokenizer_if_needed(
+    run_config_template: dict,
+    prompt_format: str,
+    base_dir_context: dict | None = None,
+):
+    fmt = (prompt_format or "raw").strip().lower()
+    if fmt in {"raw", "app"}:
+        return None, None
+    return download_tokenizer(run_config_template, base_dir_context=base_dir_context)
+
+
 def format_prompt(
     df,
     idx,
@@ -165,7 +212,7 @@ def format_prompt(
             letter = raw[0] if raw and raw[0] in "ABCD" else raw
             prompt += f"\nThe correct answer is {letter}.\n\n"
         else:
-            prompt += "\nThe correct answer is "
+            prompt += VERBAL_ANSWER_INSTRUCTION
         return prompt
     prompt += "\nAnswer:\n"
     if include_answer:
@@ -182,10 +229,12 @@ def save_chunk(
     answers_chunk: list[str],
     file_suffix: str = "",
     *,
+    subjects_chunk: list[str] | None = None,
     answer_format: str = "letter",
     verbal_scoring: str | None = None,
     apply_chat_template: bool = False,
     enable_thinking: bool | None = None,
+    preserve_thinking: bool | None = None,
     **kwargs,
 ) -> str:
     input_config = input_config_template.copy()
@@ -193,6 +242,8 @@ def save_chunk(
         input_config["apply_chat_template"] = True
         if enable_thinking is not None:
             input_config["enable_thinking"] = enable_thinking
+        if preserve_thinking is not None:
+            input_config["preserve_thinking"] = preserve_thinking
     if "search" in input_config["model_config"].keys():
         input_config["model_config"]["search"].update({
             "method": "greedy",
@@ -213,6 +264,10 @@ def save_chunk(
         }
     input_config["prompts"] = prompts_chunk
     answers_dict = {"answers": answers_chunk, "subject": subject, "answer_format": answer_format}
+    if subjects_chunk is not None:
+        if len(subjects_chunk) != len(answers_chunk):
+            raise ValueError("Per-question subject count must match answers")
+        answers_dict["subjects"] = subjects_chunk
     if answer_format == "verbal" and verbal_scoring in ("strict", "lenient"):
         answers_dict["verbal_scoring"] = verbal_scoring
     
@@ -248,6 +303,7 @@ def save_input_files_and_answers(
     verbal_scoring: str | None = None,
     apply_chat_template: bool = False,
     enable_thinking: bool | None = None,
+    preserve_thinking: bool | None = None,
     **kwargs,
 ) -> list[str]:
     saved_input_files = []
@@ -264,6 +320,7 @@ def save_input_files_and_answers(
                 verbal_scoring=verbal_scoring,
                 apply_chat_template=apply_chat_template,
                 enable_thinking=enable_thinking,
+                preserve_thinking=preserve_thinking,
                 **kwargs,
             )
         )
@@ -283,6 +340,7 @@ def save_input_files_and_answers(
                     verbal_scoring=verbal_scoring,
                     apply_chat_template=apply_chat_template,
                     enable_thinking=enable_thinking,
+                    preserve_thinking=preserve_thinking,
                     **kwargs,
                 )
             )
@@ -303,18 +361,15 @@ def generate_mmlu_input_files(
     verbal_answer_max_length: int = 96,
     verbal_answer_lenient: bool = False,
     system_prompt_template: str | None = None,
-    prompt_format: str = "auto",
+    prompt_format: str = "raw",
     enable_thinking: bool | None = None,
+    preserve_thinking: bool | None = None,
+    base_dir_context: dict | None = None,
 ) -> list[str]:
     saved_input_files = []
 
-    tokenizer, _tok_temp_dir = download_tokenizer(run_config_template, base_dir_context=config)
-
-    model_name = (
-        run_config_template
-        .get("Scenarios", [{}])[0]
-        .get("Name", "")
-        .lower()
+    tokenizer, _tok_temp_dir = _load_tokenizer_if_needed(
+        run_config_template, prompt_format, base_dir_context=base_dir_context
     )
 
     if verbal_answer_format:
@@ -364,8 +419,6 @@ def generate_mmlu_input_files(
         kwargs: dict = {}
         if verbal_answer_format:
             kwargs["max_length"] = max(8, int(verbal_answer_max_length))
-        elif model_name == "llama2":
-            kwargs["max_length"] = 2
 
         for i in range(subject_test_df.shape[0]):
             user_content = (
@@ -376,7 +429,7 @@ def generate_mmlu_input_files(
             prompts.append(user_content)
             answers.append(subject_test_df.loc[i, "answer"])
 
-        fmt = (prompt_format or "auto").strip().lower()
+        fmt = (prompt_format or "raw").strip().lower()
         if fmt == "app":
             # Delegate chat templating to the C++ app via object-form prompts.
             prompts = [{"system": sys_prompt, "user": p} for p in prompts]
@@ -384,6 +437,7 @@ def generate_mmlu_input_files(
             prompts = format_chat_prompts(
                 tokenizer, prompts, system_prompt=sys_prompt, prompt_format=prompt_format,
                 enable_thinking=enable_thinking,
+                preserve_thinking=preserve_thinking,
             )
 
         afmt = "verbal" if verbal_answer_format else "letter"
@@ -403,6 +457,7 @@ def generate_mmlu_input_files(
             verbal_scoring=vscore,
             apply_chat_template=(fmt == "app"),
             enable_thinking=enable_thinking,
+            preserve_thinking=preserve_thinking,
             **kwargs,
         )
 
@@ -411,11 +466,14 @@ def generate_mmlu_input_files(
 
 def generate_mmlu_input_config_files(
     working_dir: str, config: dict, input_config_template: dict, run_config_template: dict,
-    system_prompt_template: str | None = None, prompt_format: str = "auto",
+    system_prompt_template: str | None = None, prompt_format: str = "raw",
     enable_thinking: bool | None = None,
+    preserve_thinking: bool | None = None,
 ):
     if not os.path.exists(config["MMLUDataPath"]) or not os.listdir(config["MMLUDataPath"]):
-        download_mmlu_test_data(config["MMLUDataPath"])
+        download_mmlu_test_data(
+            config["MMLUDataPath"], hf_token=_resolve_hf_token(config)
+        )
         
     generated_input_files = generate_mmlu_input_files(
         working_dir,
@@ -431,6 +489,8 @@ def generate_mmlu_input_config_files(
         system_prompt_template=system_prompt_template,
         prompt_format=prompt_format,
         enable_thinking=enable_thinking,
+        preserve_thinking=preserve_thinking,
+        base_dir_context=config,
     )
 
     return generated_input_files
@@ -445,8 +505,9 @@ def _resolve_hf_token(config: dict):
 
 def generate_tinymmlu_input_config_files(
     working_dir: str, config: dict, input_config_template: dict, run_config_template: dict,
-    system_prompt_template: str | None = None, prompt_format: str = "auto",
+    system_prompt_template: str | None = None, prompt_format: str = "raw",
     enable_thinking: bool | None = None,
+    preserve_thinking: bool | None = None,
 ):
     hf_token = _resolve_hf_token(config)
     if hf_token is None:
@@ -461,13 +522,8 @@ def generate_tinymmlu_input_config_files(
     df = pd.read_parquet(local_path)
     answer_letters = ["A", "B", "C", "D"]
 
-    tokenizer, _tok_temp_dir = download_tokenizer(run_config_template, base_dir_context=config)
-
-    model_name = (
-        run_config_template
-        .get("Scenarios", [{}])[0]
-        .get("Name", "")
-        .lower()
+    tokenizer, _tok_temp_dir = _load_tokenizer_if_needed(
+        run_config_template, prompt_format, base_dir_context=config
     )
 
     verbal_answer_format = bool(config.get("VerbalAnswerFormat", False))
@@ -493,8 +549,6 @@ def generate_tinymmlu_input_config_files(
     kwargs: dict = {}
     if verbal_answer_format:
         kwargs["max_length"] = max(8, verbal_answer_max_length)
-    elif model_name == "llama2":
-        kwargs["max_length"] = 2
 
     prompts_by_subject: dict[str, dict] = {}
     for _, row in df.iterrows():
@@ -503,6 +557,13 @@ def generate_tinymmlu_input_config_files(
             continue
 
         user_content = row["input_formatted"]
+        if verbal_answer_format:
+            # Preserve the dataset's few-shot examples, replacing only its
+            # terminal answer cue (not occurrences inside the examples).
+            user_content = re.sub(
+                r"(?:\n|^)(?:Answer:|The correct answer is)\s*$", "",
+                user_content.rstrip(),
+            ) + VERBAL_ANSWER_INSTRUCTION
         answer = answer_letters[row["answer"]]
 
         if subject not in prompts_by_subject:
@@ -516,8 +577,12 @@ def generate_tinymmlu_input_config_files(
         if verbal_answer_format
         else None
     )
-    fmt = (prompt_format or "auto").strip().lower()
+    fmt = (prompt_format or "raw").strip().lower()
     saved_input_files = []
+    questions_per_job = config.get("TinyMMLUQuestionsPerJob")
+    if questions_per_job is not None and (type(questions_per_job) is not int or questions_per_job < 1):
+        raise ValueError("TinyMMLUQuestionsPerJob must be a positive integer")
+    all_prompts, all_answers, all_subjects = [], [], []
     for subject, data in prompts_by_subject.items():
         sys_prompt = sys_template.format(subject=subject)
         if fmt == "app":
@@ -527,7 +592,13 @@ def generate_tinymmlu_input_config_files(
             formatted_prompts = format_chat_prompts(
                 tokenizer, data["prompts"], system_prompt=sys_prompt, prompt_format=prompt_format,
                 enable_thinking=enable_thinking,
+                preserve_thinking=preserve_thinking,
             )
+        if questions_per_job is not None:
+            all_prompts.extend(formatted_prompts)
+            all_answers.extend(data["answers"])
+            all_subjects.extend([subject] * len(data["answers"]))
+            continue
         saved_input_files += save_input_files_and_answers(
             working_dir,
             subject,
@@ -539,9 +610,22 @@ def generate_tinymmlu_input_config_files(
             verbal_scoring=vscore,
             apply_chat_template=(fmt == "app"),
             enable_thinking=enable_thinking,
+            preserve_thinking=preserve_thinking,
             **kwargs,
         )
 
+    if questions_per_job is not None:
+        for offset in range(0, len(all_prompts), questions_per_job):
+            end = offset + questions_per_job
+            saved_input_files.append(save_chunk(
+                working_dir, "mixed", input_config_template,
+                all_prompts[offset:end], all_answers[offset:end],
+                file_suffix=f"_{offset // questions_per_job:05d}",
+                subjects_chunk=all_subjects[offset:end], answer_format=afmt,
+                verbal_scoring=vscore, apply_chat_template=(fmt == "app"),
+                enable_thinking=enable_thinking, preserve_thinking=preserve_thinking,
+                **kwargs,
+            ))
     return saved_input_files
 
 def preprocess(config: dict, benchmark_type: str) -> list[tuple[str, bool]]:
@@ -571,19 +655,25 @@ def preprocess(config: dict, benchmark_type: str) -> list[tuple[str, bool]]:
 
     system_prompt_template = config.get("SystemPrompt")
     prompt_format = str(config.get("PromptFormat", "raw")).strip().lower()
+    if prompt_format not in {"auto", "raw", "app"}:
+        raise SystemExit("PromptFormat must be one of {'auto', 'raw', 'app'}")
+    logger.info(f"PromptFormat={prompt_format}")
     enable_thinking = config.get("EnableThinking", False)
+    preserve_thinking = config.get("PreserveThinking")
 
     if benchmark_type == "mmlu":
         generated_input_files = generate_mmlu_input_config_files(
             working_dir, config, input_config_template, run_config_template,
             system_prompt_template=system_prompt_template, prompt_format=prompt_format,
             enable_thinking=enable_thinking,
+            preserve_thinking=preserve_thinking,
         )
     elif benchmark_type == "tinymmlu":
         generated_input_files = generate_tinymmlu_input_config_files(
             working_dir, config, input_config_template, run_config_template,
             system_prompt_template=system_prompt_template, prompt_format=prompt_format,
             enable_thinking=enable_thinking,
+            preserve_thinking=preserve_thinking,
         )
     else:
         raise ValueError(f"Wrong benchmark type {benchmark_type}")
@@ -637,6 +727,9 @@ def postprocess(config: dict, results_jsons: list, elapsed_time: float, skipped_
         
         answers = answers_file["answers"]
         subject_name = answers_file["subject"]
+        question_subjects = answers_file.get("subjects", [subject_name] * len(answers))
+        if len(question_subjects) != len(answers):
+            raise ValueError("Per-question subject count must match answers")
         answer_format = answers_file.get("answer_format", "letter")
         vs_mode = answers_file.get("verbal_scoring")
         if answer_format == "verbal":
@@ -652,24 +745,19 @@ def postprocess(config: dict, results_jsons: list, elapsed_time: float, skipped_
         answers_count = len(answers)
         total_answers += answers_count
         
-        is_new_subject = not subject_name in subjects
-        if is_new_subject:
-            subjects.add(subject_name)
-            total_answers_per_subject[subject_name] = answers_count
-        else:
-            total_answers_per_subject[subject_name] += answers_count
-
         scenario_name = result_json["Scenario Name"]
         provider_name = result_json["Execution Provider Name"]
         answer_key = scenario_name + provider_name
-        answer_subject_key = answer_key + subject_name
-        if is_new_subject:
-            correct_answers[answer_subject_key] = 0
+        for question_subject in question_subjects:
+            subjects.add(question_subject)
+            total_answers_per_subject[question_subject] = total_answers_per_subject.get(question_subject, 0) + 1
+            correct_answers.setdefault(answer_key + question_subject, 0)
         
         if ("Output" in result_json.keys()):
             output = result_json["Output"]
             if len(output) == answers_count:
                 for i in range(answers_count):
+                    answer_subject_key = answer_key + question_subjects[i]
                     tmp_output = output[i].strip()
                     gold = answers[i].strip().upper()
                     pred, src = mmlu_parse_model_choice_detail(
@@ -738,6 +826,21 @@ def postprocess(config: dict, results_jsons: list, elapsed_time: float, skipped_
             config_key = scenario_name + provider_name
             # Use case-insensitive lookup to find the actual key used in results
             answer_key = actual_keys.get(config_key.lower(), config_key)
+
+            # Match executor-style scenario names by unambiguous model/provider.
+            if answer_key not in correct_answers:
+                matching_keys = set()
+                for results_file_path in results_jsons:
+                    result = read_last_json_line(results_file_path)
+                    if result.get("Execution Provider Name", "").lower() != provider_name.lower():
+                        continue
+                    expected_model = model.get("ModelBaseName")
+                    same_model = (result.get("Model Base Name") == expected_model
+                                  if expected_model else result.get("Model Name") == model.get("ModelName"))
+                    if same_model:
+                        matching_keys.add(result["Scenario Name"] + result["Execution Provider Name"])
+                if len(matching_keys) == 1:
+                    answer_key = matching_keys.pop()
             
             if answer_key not in correct_answers:
                 logger.warning(f"No results found for {answer_key}, skipping")
@@ -797,6 +900,8 @@ if __name__ == "__main__":
     
     with open(args.config) as f:
         config = json.load(f)
+    resolve_config_paths(config, args.config,
+                         ["MMLUDataPath", "MLPerfProgramPath", "OutputDir", "InputConfigPath", "RunConfigPath"])
 
     if args.run_config:
         config["RunConfigPath"] = args.run_config
@@ -839,4 +944,3 @@ if __name__ == "__main__":
     except Exception as e:
         logger.error(e)
         raise e
-

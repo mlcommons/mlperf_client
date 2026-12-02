@@ -116,7 +116,8 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_python_package.cmake")
 # an empty -D... from an unset top-level var). Per-vendor, platform-gated.
 if(NOT DEFINED MLPERF_IHV_DIFFUSERS_NVIDIA OR
    "${MLPERF_IHV_DIFFUSERS_NVIDIA}" STREQUAL "")
-    if(WIN32)
+    if(WIN32 OR (UNIX AND NOT APPLE AND
+                 CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$"))
         set(MLPERF_IHV_DIFFUSERS_NVIDIA ON CACHE BOOL
             "Enable NVIDIA / CUDA Diffusers EP library" FORCE)
     else()
@@ -150,6 +151,11 @@ if(MLPERF_IHV_DIFFUSERS_NVIDIA AND NOT WIN32 AND NOT (UNIX AND NOT APPLE))
     message(FATAL_ERROR
         "MLPERF_IHV_DIFFUSERS_NVIDIA is enabled but this is not a "
         "Windows / Linux build. CUDA torch wheels target those platforms.")
+endif()
+if(MLPERF_IHV_DIFFUSERS_NVIDIA AND UNIX AND NOT APPLE AND
+   NOT CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$")
+    message(FATAL_ERROR
+        "MLPERF_IHV_DIFFUSERS_NVIDIA on Linux currently supports ARM64 only.")
 endif()
 if(MLPERF_IHV_DIFFUSERS_AMD AND (NOT WIN32 OR
         CMAKE_GENERATOR_PLATFORM MATCHES "ARM64" OR
@@ -217,6 +223,11 @@ target_link_libraries(Diffusers
     $<$<NOT:$<BOOL:${MLPERF_DIFFUSERS_CROSS_ARM64}>>:pybind11::embed>
     $<$<BOOL:${MLPERF_DIFFUSERS_CROSS_ARM64}>:${Python3_LIBRARIES}>
 )
+
+if(UNIX AND NOT APPLE)
+    # Resolve the bundled libpython copied beside libIHV_Diffusers.so.
+    target_link_options(Diffusers PRIVATE "-Wl,-rpath,$ORIGIN")
+endif()
 
 # Fix libpython install name from python-build-standalone on macOS.
 if(APPLE)
@@ -339,6 +350,20 @@ elseif(APPLE AND MLPERF_IHV_DIFFUSERS_INSTALL_PYTHON)
         install(DIRECTORY "${PBS_PYTHON_ROOT}/" DESTINATION "${_py_dest}"
                 USE_SOURCE_PERMISSIONS)
     endforeach()
+elseif(UNIX AND NOT APPLE AND MLPERF_IHV_DIFFUSERS_INSTALL_PYTHON)
+    file(GLOB PBS_ROOT_SOLIBS "${PBS_PYTHON_ROOT}/lib/libpython*.so*")
+    foreach(_v IN LISTS _vendor_install_subdirs)
+        if(_v STREQUAL ".")
+            set(_root_dest ".")
+            set(_py_dest "python")
+        else()
+            set(_root_dest "${_v}")
+            set(_py_dest "${_v}/python")
+        endif()
+        install(FILES ${PBS_ROOT_SOLIBS} DESTINATION "${_root_dest}")
+        install(DIRECTORY "${PBS_PYTHON_ROOT}/" DESTINATION "${_py_dest}"
+                USE_SOURCE_PERMISSIONS)
+    endforeach()
 endif()
 
 # --- Install: pip packages ---
@@ -346,13 +371,12 @@ endif()
 # install_python_deps.py; only the Apple pip driver below reads this path.
 if(APPLE)
     set(REQUIREMENTS_FILE "${CMAKE_CURRENT_SOURCE_DIR}/assets/requirements-apple.txt")
-elseif(NOT WIN32)
-    message(FATAL_ERROR "IHV Diffusers: no requirements file for this platform.")
 endif()
 
 set(INSTALL_DEPS_SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/../tools/install_python_deps.py")
 set(COMPILE_ENV_SCRIPT  "${CMAKE_CURRENT_SOURCE_DIR}/../tools/compile_env.py")
-if(WIN32 AND MLPERF_IHV_DIFFUSERS_INSTALL_PYTHON)
+if((WIN32 OR (UNIX AND NOT APPLE)) AND
+   MLPERF_IHV_DIFFUSERS_INSTALL_PYTHON)
     foreach(_v IN LISTS _vendor_install_subdirs)
         if(_v STREQUAL ".")
             set(_py_subdir "python")
@@ -365,11 +389,58 @@ if(WIN32 AND MLPERF_IHV_DIFFUSERS_INSTALL_PYTHON)
             set(_freeze_rel "${_v}/pip_freeze.txt")
             set(_vendor_lc "${_v}")
         endif()
+        set(_deps_fingerprint "")
+        if(_vendor_lc STREQUAL "nvidia")
+            if(WIN32)
+                if(CMAKE_GENERATOR_PLATFORM STREQUAL "ARM64" OR
+                   CMAKE_SYSTEM_PROCESSOR MATCHES "^(ARM64|arm64|aarch64)$")
+                    set(_deps_platform "win-arm64")
+                else()
+                    set(_deps_platform "win-x64")
+                endif()
+            else()
+                set(_deps_platform "linux-arm64")
+            endif()
+            set(_deps_inputs
+                "${INSTALL_DEPS_SCRIPT}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/assets/requirements-nvidia-${_deps_platform}.txt")
+            if(EXISTS
+               "${CMAKE_CURRENT_SOURCE_DIR}/assets/constraints-nvidia-${_deps_platform}.txt")
+                list(APPEND _deps_inputs
+                    "${CMAKE_CURRENT_SOURCE_DIR}/assets/constraints-nvidia-${_deps_platform}.txt")
+            endif()
+            set(_deps_hashes "")
+            foreach(_input IN LISTS _deps_inputs)
+                file(SHA256 "${_input}" _input_hash)
+                string(APPEND _deps_hashes "${_input_hash}")
+            endforeach()
+            string(SHA256 _deps_fingerprint "${_deps_hashes}")
+            set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${_deps_inputs})
+        endif()
+        set(_sentinel_contents "ok")
+        if(NOT _deps_fingerprint STREQUAL "")
+            set(_sentinel_contents "${_deps_fingerprint}")
+        endif()
+        if(WIN32)
+            set(_python_exe_suffix "python.exe")
+        else()
+            set(_python_exe_suffix "bin/python3")
+        endif()
         install(CODE "
-            set(_python_exe \"\${CMAKE_INSTALL_PREFIX}/${_py_subdir}/python.exe\")
+            set(_python_exe \"\${CMAKE_INSTALL_PREFIX}/${_py_subdir}/${_python_exe_suffix}\")
             set(_sentinel \"\${CMAKE_INSTALL_PREFIX}/${_sentinel_rel}\")
             set(_install_script \"${INSTALL_DEPS_SCRIPT}\")
-            if(NOT EXISTS \${_sentinel})
+            set(_needs_install TRUE)
+            if(EXISTS \${_sentinel})
+                set(_needs_install FALSE)
+                if(NOT \"${_deps_fingerprint}\" STREQUAL \"\")
+                    file(READ \${_sentinel} _installed_fingerprint)
+                    if(NOT _installed_fingerprint STREQUAL \"${_deps_fingerprint}\")
+                        set(_needs_install TRUE)
+                    endif()
+                endif()
+            endif()
+            if(_needs_install)
                 execute_process(
                     COMMAND \${_python_exe} -I \${_install_script} --vendor ${_vendor_lc}
                     RESULT_VARIABLE _pip_result)
@@ -384,7 +455,7 @@ if(WIN32 AND MLPERF_IHV_DIFFUSERS_INSTALL_PYTHON)
                 execute_process(
                     COMMAND \${_python_exe} -I \"${COMPILE_ENV_SCRIPT}\"
                             \"\${CMAKE_INSTALL_PREFIX}/${_py_subdir}\")
-                file(WRITE \${_sentinel} \"ok\")
+                file(WRITE \${_sentinel} \"${_sentinel_contents}\")
             endif()
         ")
     endforeach()
@@ -435,7 +506,8 @@ set(STANDALONE_SPEC        "${CMAKE_CURRENT_SOURCE_DIR}/../tools/standalone.spec
 set(STANDALONE_TOOLS_DIR   "${CMAKE_CURRENT_SOURCE_DIR}/../tools")
 set(STANDALONE_SCRIPTS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/scripts")
 
-if((WIN32 OR APPLE) AND MLPERF_IHV_DIFFUSERS_INSTALL_PYTHON)
+if((WIN32 OR APPLE OR (UNIX AND NOT APPLE)) AND
+   MLPERF_IHV_DIFFUSERS_INSTALL_PYTHON)
     set(_standalone_supported ON)
 else()
     set(_standalone_supported OFF)

@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "configurations": [
+    {
+      "configurationId": "model/Intel_WindowsML-OpenVINO_GPU.json",
+      "primaryConfig": "model/Intel_WindowsML-OpenVINO_GPU.json",
+      "isAgentic": false,
+      "isVision": false,
+      "cases": [
+        {
+          "id": "swe_agent",
+          "version": "1",
+          "config": "model/Intel_WindowsML-OpenVINO_GPU_SWE.json",
+          "promptSources": [
+            "https://mlperf-public-files.s3-accelerate.amazonaws.com/scenario_files/llm/qwen3.8/27b/prompts/agentic/swe_agent/swe-agent-prompts.json"
+          ],
+          "category": "SWE Agent",
+          "requires": {
+            "pythonProfile": "stdlib"
+          },
+          "isAgentic": true,
+          "isVision": true
+        },
+        {
+          "id": "data_agent",
+          "version": "1",
+          "config": "model/Intel_WindowsML-OpenVINO_GPU_LegacyDA.json",
+          "promptSources": [
+            "https://mlperf-public-files.s3-accelerate.amazonaws.com/scenario_files/llm/qwen3.8/27b/prompts/agentic/data_agent/da-agent-scenario.json"
+          ],
+          "category": "Data Analyst Agent",
+          "requires": {
+            "pythonProfile": "stdlib"
+          },
+          "isAgentic": true,
+          "isVision": true
+        },
+        {
+          "id": "dr_agent",
+          "version": "1",
+          "config": "model/Intel_WindowsML-OpenVINO_GPU_DeepResearch.json",
+          "promptSources": [
+            "https://mlperf-public-files.s3-accelerate.amazonaws.com/scenario_files/llm/qwen3.8/27b/prompts/agentic/dr_agent/dr-agent-prompts.json"
+          ],
+          "category": "Deep Research Agent",
+          "requires": {
+            "pythonProfile": "deep_research"
+          },
+          "isAgentic": true,
+          "isVision": true
+        },
+        {
+          "id": "data_analysis_agent",
+          "version": "1",
+          "config": "model/Intel_WindowsML-OpenVINO_GPU_DataAnalyst.json",
+          "promptSources": [
+            "https://mlperf-public-files.s3-accelerate.amazonaws.com/scenario_files/llm/qwen3.8/27b/prompts/agentic/data_agent2/da2-agent-scenario.json"
+          ],
+          "category": "Data Analyst Agent",
+          "requires": {
+            "pythonProfile": "builtin"
+          },
+          "isAgentic": true,
+          "isVision": true
+        },
+        {
+          "id": "securitycam_dropoff",
+          "version": "1",
+          "promptSources": [
+            "https://mlperf-public-files.s3-accelerate.amazonaws.com/scenario_files/llm/qwen3.8/27b/prompts/agentic/securitycam_dropoff/securitycam-dropoff.json"
+          ],
+          "category": "Security camera drop-off watch",
+          "requires": {
+            "pythonProfile": "stdlib"
+          },
+          "config": "model/Intel_WindowsML-OpenVINO_GPU_SecurityCamera.json",
+          "isAgentic": true,
+          "isVision": true
+        }
+      ]
+    }
+  ]
+}

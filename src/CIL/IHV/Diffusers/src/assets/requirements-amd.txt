@@ -3,10 +3,10 @@
 # torch is installed separately by install_python_deps.py (CPU build).
 # RyzenAI EP DLL: harness deps, RYZEN_AI_INSTALLATION_PATH (MSI deployment/), or RYZENAI_CUSTOM_OPS_DLL.
 # for the Python API + custom-op registration.
-onnxruntime==1.25.1
+onnxruntime==1.30.0
 onnx
-diffusers>=0.38.0
-transformers
+diffusers==0.39.0
+transformers==4.57.6
 accelerate
 safetensors
 sentencepiece

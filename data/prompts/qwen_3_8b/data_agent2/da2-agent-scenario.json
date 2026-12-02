@@ -1,0 +1,32 @@
+{
+  "model_config": {
+    "context_length": 15900,
+    "search": {
+      "method": "greedy",
+      "temperature": 0.6,
+      "top_k": 1,
+      "top_p": 0.9,
+      "stop_on_eos": true,
+      "max_length": 1000
+    }
+  },
+  "prompt_files": true,
+  "apply_chat_template": true,
+  "enable_thinking": false,
+  "prompts": [
+    {"system": "da2_warmup.md"},
+    {"system": "da2_system.md", "user": "da2_user_0.md"},
+    {"agent": "da2_agent_0.md"},
+    {"user": "da2_user_1.md"},
+    {"agent": "da2_agent_1.md"},
+    {"user": "da2_user_2.md"},
+    {"agent": "da2_agent_2.md"},
+    {"user": "da2_user_3.md"},
+    {"agent": "da2_agent_3.md"},
+    {"user": "da2_user_4.md"},
+    {"agent": "da2_agent_4.md"},
+    {"user": "da2_user_5.md"},
+    {"agent": "da2_agent_5.md"}
+  ],
+  "category": "Data Analyst 2 Agent"
+}

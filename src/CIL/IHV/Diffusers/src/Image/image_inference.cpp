@@ -93,11 +93,19 @@ void ImageInference::Init(const nlohmann::json& model_config,
       ep_settings_.GetComponentFiles();
   component_files["__deps_dir__"] = deps_dir_;
 
+  const nlohmann::json image_config = {
+      {"width", width_},
+      {"height", height_},
+      {"num_inference_steps", steps_},
+      {"guidance_scale", guidance_scale_},
+      {"num_images_per_prompt", num_images_per_prompt_}};
+
   bool load_ok = python_bridge_->LoadPipeline(
       effective_path, ep_settings_.GetBackend(), dev_id, model_name_,
       ep_settings_.GetGpuMode(), ep_settings_.GetQuantization(), component_files,
       ep_settings_.GetPipelineClass(), ep_settings_.GetHfBaseId(),
-      ep_settings_.GetOptimizationsJson());
+      ep_settings_.GetOptimizationsJson(),
+      image_config.dump());
   if (!load_ok) {
     error_message_ =
         "Pipeline load failed: " + python_bridge_->GetErrorMessage();

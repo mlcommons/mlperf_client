@@ -1,0 +1,559 @@
+# **RETAIL AND WAREHOUSE SALES ANALYTICS** 
+
+Extended Technical Report with Expanded Tables, Derived Metrics, and Governance Frameworks 
+
+Dataset basis: Warehouse_and_Retail_Sales.csv | 307,645 analyzed rows | 2017-2020 observed year values Prepared: 8 October 2026 
+
+**This extended edition preserves the prior report's observed metrics. New calculations are explicitly identified as derived, indexed, scenario-based, or proposed governance content.** 
+
+1 
+
+**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** 
+
+## **Document Guide** 
+
+This edition expands the original analysis into a longer, table-centered report. It adds channel ratios, concentration ladders, KPI definitions, control matrices, dashboard specifications, exception workflows, and implementation templates without treating modeled extensions as newly observed source data. 
+
+|Section<br>1|Content<br>Executive overview and source boundaries|Page range<br>3-4|
+|---|---|---|
+|2|Dataset profile and channel structure|5-8|
+|3|Item-type and supplier analysis|9-14|
+|4|SKU, time, and exception analysis|15-19|
+|5|Governance and reporting design|20-25|
+|6|Implementation roadmap and appendices|26-30|
+
+
+
+### **Reading conventions** 
+
+|Label<br>Observed|Meaning<br>Directly carried forward from the supplied report|
+|---|---|
+|Derived|Calculated from observed values in this document|
+|Indexed|Normalized comparison, not an additional source measure|
+|Scenario|Illustrative sensitivity case, not a forecast|
+|Proposed|Recommended control, KPI, or workflow|
+
+
+
+2 
+
+**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** 
+
+## **1. Executive Overview** 
+
+The supplied report describes 12.08 million units of recorded activity across retail, transfer, and warehouse channels. Warehouse activity is the dominant channel, while category leadership changes with the metric: beer leads total units and liquor leads retail units. Supplier concentration is material, with the top five representing 53.29% of total units. 
+
+|Executive metric<br>Rows analyzed|Reported result<br>307,645|Decision significance<br>Large enough for operational segmentation|
+|---|---|---|
+|Total recorded activity|12.08 million units|Use as net recorded movement, not revenue|
+|Warehouse channel|7.78 million units|Primary throughput channel|
+|Top-five supplier concentration|53.29%|Monitor continuity and dependency|
+|Rows with anomaly reasons|61,425|Requires auditable exception handling|
+|Observed month records|24|Incomplete series constrains YoY analysis|
+
+
+
+
+
+3 
+
+**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** 
+
+## **1.1 Decision Summary** 
+
+|Finding<br>Warehouse-led portfolio|Observed evidence<br>Approximately 64.4% of gross channel<br>activity|Recommended decision<br>Separate logistics throughput from retail<br>sell-through|
+|---|---|---|
+|Category behavior<br>differs|Beer warehouse-led; liquor retail-led|Set category-specific channel targets|
+|Supplier concentration|Top five = 53.29%|Track top-one, top-five, and top-ten shares|
+|Adjustment complexity|Negative DUNNAGE and REF reduce totals|Publish gross, adjustment, and net measures|
+|Incomplete calendar|24 periods across 2017-2020|Block YoY publication until coverage checks pass|
+
+
+
+### **Priority sequence** 
+
+|Priority<br>P0|Action<br>Reconcile source filename and lineage|Expected control outcome<br>Traceable dataset identity|
+|---|---|---|
+|P0|Define negative-quantity taxonomy|Clear adjustment semantics|
+|P1|Publish channel-specific KPIs|Reduced metric ambiguity|
+|P1|Create period-completeness gate|Prevents biased YoY claims|
+|P2|Operationalize supplier and SKU concentration views|Improved portfolio monitoring|
+
+
+
+4 
+
+**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** 
+
+## **2. Dataset Profile** 
+
+|Profile metric<br>Rows|Observed value<br>307,645|Derived note<br>Analytical grain is row-level movement|
+|---|---|---|
+|Suppliers|397|Average 775 rows per supplier if evenly distributed|
+|Item codes|34,056|Average 9.0 rows per item code if evenly distributed|
+|Item types|9|Five principal positive-volume types are detailed|
+|Zero-activity rows|2,154|0.70% of analyzed rows|
+|Single-channel rows|172,215|55.98% of analyzed rows|
+|Negative or parse flags|1,839|0.60% of analyzed rows|
+|Duplicate keys|0|Favorable result under the tested key|
+
+
+
+Averages and percentages on this page are derived from the reported counts and should not be interpreted as distributional evidence. 
+
+5 
+
+**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** 
+
+## **2.1 Data Dictionary** 
+
+|Field<br>YEAR|Role<br>Calendar attribute|Recommended validation<br>Allowed year set and completeness check|
+|---|---|---|
+|MONTH|Calendar attribute|Integer 1-12; pair with full date spine|
+|SUPPLIER|Supplier dimension key|Trim, standardize, and map aliases|
+|ITEM CODE|Product key|Preserve leading zeros and text type|
+|ITEM DESCRIPTION|Product label|Check revisions and duplicate descriptions|
+|ITEM TYPE|Category attribute|Govern allowed values and adjustment categories|
+|RETAIL SALES|Retail-channel measure|Numeric, signed, and null policy|
+|RETAIL TRANSFERS|Transfer-channel measure|Numeric, signed, and process definition|
+|WAREHOUSE SALES|Warehouse-channel measure|Numeric, signed, and spike controls|
+
+
+
+6 
+
+**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** 
+
+## **2.2 Channel Structure** 
+
+
+
+
+
+<!-- Start of picture text -->
+Share of displayed channel<br>Channel Approx. units Interpretive role<br>total<br>Retail 2,160,000.00 17.90% Sell-through oriented<br>Transfers 2,130,000.00 17.65% Internal movement<br>Warehouse 7,780,000.00 64.46% Throughput / fulfillment<br><!-- End of picture text -->
+
+Displayed channel totals are rounded values from the prior summary, so their sum may not exactly equal the more precise dataset total. 
+
+7 
+
+**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** 
+
+## **2.3 Channel KPI Catalog** 
+
+|KPI<br>Net total units|Definition<br>Retail + transfers + warehouse|Use<br>Portfolio throughput|Guardrail<br>Negative adjustments reduce total|
+|---|---|---|---|
+|Retail share|Retail / net total|Retail exposure|Avoid when denominator is near<br>zero|
+|Warehouse share|Warehouse / net total|Warehouse dependence|Separate adjustments first|
+|Transfer-to-retail ratio|Transfers / retail|Movement intensity|Undefined when retail is zero|
+|Warehouse-to-retail<br>ratio|Warehouse / retail|Loading versus<br>sell-through signal|Review category context|
+|Gross positive units|Sum of positive movement|Operational activity|Not available in supplied<br>aggregate|
+|Negative adjustments|Absolute sum of negative<br>movement|Returns/correction<br>visibility|Requires adjustment taxonomy|
+
+
+
+8 
+
+**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** 
+
+## **3. Item-Type Performance** 
+
+
+
+|Item type<br>BEER|Retail<br>574,220.53|Transfers<br>566,714.00|Warehouse<br>6,527,236.51|Total<br>7,668,171.04|
+|---|---|---|---|---|
+|WINE|746,498.59|734,618.04|1,156,984.91|2,638,101.54|
+|LIQUOR|802,691.43|794,735.71|94,906.27|1,692,333.41|
+|NON-ALCOHOL|34,084.31|26,666.38|26,149.59|86,900.28|
+|STR_SUPPLIES|2,740.88|10,846.58|0.00|13,587.46|
+
+
+
+9 
+
+**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** 
+
+## **3.1 Item-Type Channel Mix** 
+
+
+
+|Item type<br>BEER|Retail %<br>7.49%|Transfer %<br>7.39%|Warehouse %<br>85.12%|Dominant channel<br>Warehouse|
+|---|---|---|---|---|
+|WINE|28.30%|27.85%|43.86%|Warehouse|
+|LIQUOR|47.43%|46.96%|5.61%|Retail|
+|NON-ALCOHOL|39.22%|30.69%|30.09%|Retail|
+|STR_SUPPLIES|20.17%|79.83%|0.00%|Transfers|
+
+
+
+10 
+
+**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** 
+
+## **3.2 Category Channel Intensity** 
+
+
+
+|Item type<br>BEER|Transfer / retail<br>0.99x|<br>Warehouse / retai<br>11.37x|l<br>Interpretation<br>Warehouse-led|
+|---|---|---|---|
+|WINE|0.98x|1.55x|Balanced movement|
+|LIQUOR|0.99x|0.12x|Retail/transfer-led|
+|NON-ALCOHOL|0.78x|0.77x|Balanced movement|
+|STR_SUPPLIES|3.96x|0.00x|Retail/transfer-led|
+
+
+
+11 
+
+**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** 
+
+## **3.3 Portfolio Share** 
+
+
+
+|Item type<br>BEER|Total units<br>7,668,171.04|Share of dataset tot<br>63.50%|al<br>Index vs average of five<br>316.9|
+|---|---|---|---|
+|WINE|2,638,101.54|21.84%|109.0|
+|LIQUOR|1,692,333.41|14.01%|69.9|
+|NON-ALCOHOL|86,900.28|0.72%|3.6|
+|STR_SUPPLIES|13,587.46|0.11%|0.6|
+
+
+
+The index uses the average total of the five listed principal item types as 100. It is a normalized comparison, not a newly observed measure. 
+
+12 
+
+**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** 
+
+## **4. Supplier Concentration** 
+
+
+
+|Rank<br>1|Supplier<br>CROWN IMPORTS|Units<br>1,819,141.93|Share<br>15.06%|
+|---|---|---|---|
+|2|MILLER BREWING COMPANY|1,597,808.94|13.23%|
+|3|ANHEUSER BUSCH INC|1,549,362.68|12.83%|
+|4|HEINEKEN USA|940,796.79|7.79%|
+|5|E & J GALLO WINERY|528,656.13|4.38%|
+|6|DIAGEO NORTH AMERICA INC|459,921.54|3.81%|
+|7|CONSTELLATION BRANDS|380,826.10|3.15%|
+|8|BOSTON BEER CORPORATION|271,825.23|2.25%|
+|9|THE WINE GROUP|200,316.64|1.66%|
+|10|JIM BEAM BRANDS CO|199,336.22|1.65%|
+
+
+
+13 
+
+**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** 
+
+## **4.1 Concentration Ladder** 
+
+
+
+|Top N<br>Top 1|Cumulative share<br>15.06%|Incremental share at<br>15.06%|rank<br>Control interpretation<br>High priority monitoring|
+|---|---|---|---|
+|Top 3|41.12%|12.83%|High priority monitoring|
+|Top 5|53.29%|4.38%|High priority monitoring|
+|Top 10|65.81%|1.65%|Broader concentration view|
+
+
+
+The top-ten cumulative share is derived from the rounded supplier shares shown in the prior report. 
+
+14 
+
+**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** 
+
+## **5. SKU Performance** 
+
+
+
+|Rank<br>1|Item code<br>23445|Description<br>CORONA EXTRA LOOSE NR - 12OZ|Units<br>352,574.83|Share<br>2.92%|
+|---|---|---|---|---|
+|2|96750|CORONA EXTRA 2/12 NR - 12OZ|266,992.08|2.21%|
+|3|23886|HEINEKEN LOOSE NR - 12OZ|206,675.17|1.71%|
+|4|96970|HEINEKEN 2/12 NR - 12OZ|169,564.90|1.40%|
+|5|90590|MILLER LITE 30PK CAN - 12OZ|162,971.40|1.35%|
+|6|96741|CORONA EXTRA 4/6 NR - 12OZ|140,151.32|1.16%|
+|7|25883|MODELO ESPECIAL 24 LOOSE NR - 12OZ|126,634.80|1.05%|
+|8|90468|BUD LIGHT 30PK CAN|120,735.97|1.00%|
+|9|96083|HEINEKEN 4/6 NR - 12OZ|110,962.92|0.92%|
+|10|23314|CORONA EXTRA 18PK NR - 12OZ|100,913.44|0.84%|
+
+
+
+15 
+
+**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** 
+
+## **5.1 SKU Concentration and Brand Signals** 
+
+|Metric<br>Top SKU share|Derived result<br>2.92%|Interpretation<br>Largest single listed SKU contribution|
+|---|---|---|
+|Top 3 SKU share|6.84%|Leading tier concentration|
+|Top 5 SKU share|9.60%|Mid-tier concentration|
+|Top 10 SKU share|14.56%|Approximately 14.5%, consistent with prior narrative|
+|Corona / Modelo listed units|987,266.47|Brand-family clustering signal|
+|Heineken listed units|487,202.99|Multiple package variants in top ten|
+
+
+
+16 
+
+**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** 
+
+## **6. Exception Profile** 
+
+
+
+|Exception class<br>Retail-only|Reported rows<br>53,026.00|Share of analyzed<br>17.24%|rows<br>Suggested owner<br>Sales operations|
+|---|---|---|---|
+|Warehouse spikes|5,436.00|1.77%|Inventory operations|
+|Inactive rows|2,154.00|0.70%|Data stewardship|
+|Negative quantities|1,839.00|0.60%|Finance / operations control|
+
+
+
+Exception classes may overlap. Percentages are independently calculated and must not be added to estimate unique affected rows. 
+
+17 
+
+**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** 
+
+## **6.1 Exception Triage Matrix** 
+
+|Rule<br>Retail-only|Trigger basis<br>Only retail channel active|First review<br>Validate process<br>mapping|Disposition examples<br>Valid direct retail; mapping<br>issue|Escalation target<br>Sales operations|
+|---|---|---|---|---|
+|Warehouse spike|Warehouse >= 50 and<br>other channels <= 5|Check bulk movement<br>context|Valid bulk load; overstock<br>signal|Inventory planning|
+|Inactive row|All three channels zero|Check source purpose|Retain audit; exclude analytics|Data stewardship|
+|Negative quantity|Any negative channel<br>value|Classify adjustment<br>type|Return; reversal; dunnage;<br>correction|Finance controls|
+
+
+
+### **Recommended audit fields** 
+
+|Field<br>Exception ID|Purpose<br>Stable traceability|
+|---|---|
+|Detected timestamp|Control chronology|
+|Rule version|Reproducibility|
+|Owner|Accountability|
+|Disposition|Outcome standardization|
+|Evidence link|Audit support|
+|Closed timestamp|Cycle-time measurement|
+
+
+
+18 
+
+**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** 
+
+## **7. Time Coverage** 
+
+
+
+|Coverage element<br>Observed month records|Reported detail<br>24|Implication<br>Not a complete four-year monthly series|
+|---|---|---|
+|2017 coverage|June-December|Partial year|
+|2018 coverage|January-February|Partial year|
+|2019 coverage|January-November|Nearly complete but missing December|
+|2020 coverage|January, March, July, September|Sparse year|
+|Maximum reported month|July 2020: 595,339.95|Highest available point|
+|Minimum reported month|February 2019: 401,117.20|Lowest available point|
+
+
+
+19 
+
+**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** 
+
+## **7.1 Time-Intelligence Readiness** 
+
+|Control<br>Complete date spine|Pass condition<br>Every expected month represented|Current status<br>Not met|Publication rule<br>Do not publish full YoY|
+|---|---|---|---|
+|Missing vs zero<br>distinction|Missing periods explicitly tagged|Not evidenced|Treat absence as unknown|
+|Comparable period set|Same months across compared<br>years|Not met globally|Use matched-period analysis only|
+|Late-arrival policy|Defined refresh and cutoff|Not specified|Add governance metadata|
+|Period close indicator|Closed / provisional status|Not specified|Label provisional periods|
+|Calendar mapping|Fiscal and calendar attributes|Not specified|Add governed date dimension|
+
+
+
+20 
+
+**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** 
+
+## **8. Proposed Reporting Model** 
+
+|Table<br>FactSalesMovement|Type<br>Fact|Key fields<br>Date key, product key, supplier key|Purpose<br>Signed channel measures at<br>source grain|
+|---|---|---|---|
+|DimDate|Dimension|Date key, year, month, fiscal attributes|Complete time intelligence|
+|DimProduct|Dimension|Item code, description, item type|SKU and category analysis|
+|DimSupplier|Dimension|Supplier key, standardized name|Concentration and dependency|
+|DimAdjustment|Dimension|Adjustment type and reason|Separate negative movement<br>semantics|
+|FactException|Fact|Rule, row key, owner, disposition|Auditable control workflow|
+
+
+
+### **Modeling principle** 
+
+**Keep source movement signed in the fact table, then expose separate gross-positive, negative-adjustment, and net measures. This prevents operational corrections from disappearing inside a single total.** 
+
+21 
+
+**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** 
+
+## **8.1 Measure Specification** 
+
+|Measure<br>Retail Units|Pseudo-definition<br>SUM(RETAIL SALES)|Format<br>Units|Validation<br>Reconcile to source total|
+|---|---|---|---|
+|Transfer Units|SUM(RETAIL TRANSFERS)|Units|Reconcile to source total|
+|Warehouse Units|SUM(WAREHOUSE SALES)|Units|Reconcile to source total|
+|Net Units|Retail + Transfer + Warehouse|Units|Tie to 12,076,624.28|
+|Supplier Share|Supplier net units / all supplier net units|Percent|Top five = 53.29%|
+|Active SKU Count|Distinct item code where net activity != 0|Count|Define signed activity rule|
+|Exception Row Count|Distinct row key satisfying rule|Count|Prevent reason<br>double-counting|
+|Period Completeness|Observed periods / expected periods|Percent|Gate time metrics|
+
+
+
+22 
+
+**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** 
+
+## **8.2 Dashboard Page Blueprint** 
+
+|Page<br>Executive overview|Primary visuals<br>KPI cards, channel mix, trend, quality<br>status|Decisions supported<br>Portfolio health and escalation|Required controls<br>Period completeness<br>badge|
+|---|---|---|---|
+|Supplier<br>concentration|Top-N bars, cumulative curve, category<br>mix|Dependency and continuity<br>planning|Standardized supplier<br>names|
+|Product and<br>inventory|SKU ranking, channel persona, ratio<br>scatter|Assortment and stock positioning|Adjustment exclusions|
+|Time intelligence|Monthly trend, coverage matrix, matched<br>periods|Seasonality and change analysis|Complete date spine|
+|Data quality|Exception counts, aging, disposition table|Control ownership and closure|Stable exception IDs|
+
+
+
+23 
+
+**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** 
+
+## **9. Scenario Sensitivity Framework** 
+
+The following scenarios are illustrative arithmetic sensitivities applied to observed totals. They are not forecasts and do not assert likely future performance. 
+
+|Scenario<br>Warehouse<br>normalization|Assumption<br>Warehouse activity -5%|Calculated effect<br>389,000.00 unit reduction|Use<br>Stress-test throughput<br>dependency|
+|---|---|---|---|
+|Retail uplift|Retail activity +3%|64,800.00 unit increase|Scale retail opportunity<br>discussion|
+|Top-five disruption|10% reduction applied to top-five<br>units|643,563.31 unit exposure|Continuity planning<br>illustration|
+|Exception cleanup|Remove inactive rows from<br>analytic model|2,154 fewer rows|Model efficiency and clarity|
+|Calendar repair|Represent every month<br>2017-2020|48 expected month slots|Coverage-control design|
+
+
+
+24 
+
+**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** 
+
+## **9.1 Category Strategy Matrix** 
+
+|Category<br>Beer|Observed channel pattern<br>Strongly warehouse-led|Primary question<br>Is loading converting into<br>downstream movement?|Suggested KPI emphasis<br>Warehouse-to-retail ratio<br>and aged stock|
+|---|---|---|---|
+|Wine|Balanced three-channel profile|Which suppliers and SKUs sustain<br>balanced demand?|Channel mix stability and<br>SKU velocity|
+|Liquor|Retail and transfers dominate|Are transfers supporting retail<br>availability?|Transfer-to-retail ratio and<br>retail growth|
+|Non-alcohol|Small, more balanced base|Is assortment breadth justified?|Active SKU count and units<br>per SKU|
+|Store supplies|Transfer-led; no warehouse units<br>shown|Is this operational rather than<br>sellable inventory?|Separate operational<br>consumption|
+
+
+
+25 
+
+**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** 
+
+## **10. Implementation Roadmap** 
+
+|Phase<br>1. Definition|Focus<br>Metric and lineage<br>alignment|Key deliverables<br>Data contract, signed-measure definitions,<br>source hash|Exit criteria<br>Owners approve semantics|
+|---|---|---|---|
+|2. Modeling|Star schema and date<br>spine|Dimensions, facts, validated measures|Totals reconcile|
+|3. Controls|Exception and<br>completeness gates|Rule catalog, queue, period badge|Controls produce auditable<br>status|
+|4. Reporting|Dashboard<br>publication|Five-page report suite and drill-through|User acceptance completed|
+|5. Optimization|Forecasting and<br>segmentation|Velocity bands, supplier risk, inventory models|Only after coverage quality<br>passes|
+
+
+
+26 
+
+**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** 
+
+## **10.1 Control Ownership Matrix** 
+
+|Control<br>Source lineage reconciliation|Accountable role<br>Data owner|Operating cadence<br>Each refresh|Evidence<br>File hash, extraction date, script<br>version|
+|---|---|---|---|
+|Negative adjustment<br>classification|Finance / operations|Weekly or close cycle|Mapped reason and approval|
+|Period completeness|BI product owner|Each refresh|Coverage matrix and blocked metrics|
+|Supplier name<br>standardization|Master data steward|Monthly|Alias map and exception log|
+|Warehouse spike review|Inventory operations|Weekly|Disposition and supporting<br>transaction|
+|KPI publication approval|Analytics governance|Release cycle|Certified measure list|
+
+
+
+27 
+
+**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** 
+
+## **Appendix A. Reconciliation Checklist** 
+
+|#<br>1|Check<br>Input filename matches approved source|Expected result<br>Extended/base name<br>difference resolved|Evidence field<br>Approved source ID|
+|---|---|---|---|
+|2|Row count after filters|307,645|Pipeline run log|
+|3|Supplier count|397|Distinct-count<br>validation|
+|4|Item-code count|34,056|Distinct-count<br>validation|
+|5|Net total units|12,076,624.28|Measure<br>reconciliation|
+|6|Top-five supplier share|53.29%|Concentration control|
+|7|Duplicate-key test|0|Key-quality report|
+|8|Month coverage|24 observed records|Completeness matrix|
+|9|Exception rows|61,425|Rule execution log|
+|10|Reason occurrences|62,455|Multi-reason<br>reconciliation|
+
+
+
+28 
+
+**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** 
+
+## **Appendix B. Analytical Limitations** 
+
+|Limitation<br>Report built from supplied analytical<br>outputs|Effect<br>No direct row-level re-execution in this<br>edition|Required mitigation<br>Re-run against governed CSV and<br>archive results|
+|---|---|---|
+|No revenue or currency fields|Cannot infer monetary sales or margin|Join governed price/revenue<br>source if available|
+|Signed measures are additive in<br>source logic|Operational adjustments affect net totals|Publish gross, adjustment, and net<br>views|
+|Incomplete monthly coverage|Full YoY and seasonality are not<br>validated|Repair date spine and distinguish<br>missing from zero|
+|Persona counts are row classifications|Not equivalent to unique SKU or supplier<br>counts|Label grain on every visual|
+|Rounded summary channel totals|Small reconciliation differences may<br>occur|Use precise governed measures in<br>production|
+
+
+
+29 
+
+**RETAIL AND WAREHOUSE SALES ANALYTICS - EXTENDED** 
+
+## **Appendix C. Final Action Register** 
+
+|ID<br>A1|Action<br>Resolve source filename and capture file hash|Priority<br>P0|Owner role<br>Data owner|Success measure<br>Single approved lineage<br>record|
+|---|---|---|---|---|
+|A2|Approve adjustment taxonomy|P0|Finance / operations|100% of negative rows<br>classified|
+|A3|Create complete date spine|P0|BI engineer|Coverage status visible<br>for every month|
+|A4|Certify channel-specific KPIs|P1|Analytics governance|Published measure<br>catalog|
+|A5|Deploy exception queue|P1|Data stewardship|Owner and disposition on<br>every case|
+|A6|Track supplier concentration over time|P1|Procurement<br>analytics|Top-1/5/10 trend<br>available|
+|A7|Segment SKUs by velocity and channel dominance|P2|Inventory planning|Actionable SKU tiers|
+|A8|Add matched-period analysis only after validation|P2|BI product owner|No unsupported YoY<br>claims|
+
+
+
+### **Closing statement** 
+
+**The expanded analysis reinforces the original conclusion: the portfolio is warehouse-led, concentrated among major suppliers and brands, and analytically constrained by adjustment semantics and incomplete time coverage. The most valuable next step is not another headline metric. It is a governed reporting foundation that makes channel, adjustment, lineage, and period completeness explicit.** 
+
+30 
+
+

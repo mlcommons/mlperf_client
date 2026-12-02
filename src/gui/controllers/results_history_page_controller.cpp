@@ -94,7 +94,11 @@ void ResultsHistoryPageController::LoadHistory(
     } else if (agentic) {
       main_scores = {
           {{"E2E (s)", FormatScore(agentic->average_expected_duration, 3)},
-           {"Tools (s)", FormatScore(agentic->average_tools_duration, 3)}}};
+           agentic->average_vlm_calls_duration > 0.0
+               ? Metric{"VLM Calls (s)",
+                        FormatScore(agentic->average_vlm_calls_duration, 3)}
+               : Metric{"Tools (s)",
+                        FormatScore(agentic->average_tools_duration, 3)}}};
     } else {
       double overall_TTFT = 0.0;
       double overall_TPS = 0.0;
@@ -118,6 +122,8 @@ void ResultsHistoryPageController::LoadHistory(
                        QString::fromStdString(result.error_message).trimmed(),
                        result.config_file_comment.c_str()};
     entry.main_scores_ = main_scores;
+    for (const auto& optimization : result.optimizations)
+      entry.optimizations_ << QString::fromStdString(optimization);
     if (!result.system_info.cpu_model.empty() &&
         !result.system_info.cpu_architecture.empty()) {
       entry.system_info_.cpu_name = QString::fromStdString(

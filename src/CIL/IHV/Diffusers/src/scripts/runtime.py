@@ -84,6 +84,7 @@ class Runtime(abc.ABC):
         quantization: str = "",
         component_files: dict[str, str] | None = None,
         download_cache: str | None = None,
+        image_config: dict[str, Any] | None = None,
     ) -> None:
         self.model_path = model_path
         self.model_base_name = model_base_name
@@ -94,6 +95,9 @@ class Runtime(abc.ABC):
         self.quantization = quantization
         self.component_files = component_files or {}
         self.download_cache = download_cache
+        # Prompt-file `image_generation` block (width, height,
+        # num_inference_steps, guidance_scale, num_images_per_prompt).
+        self.image_config = image_config or {}
         self.pipe: Any = None
         self.model_ref: str | None = model_path or None
         self.auto_download: bool = False

@@ -1,0 +1,60 @@
+{
+  "name": "Phi4mini_OpenVINO_NPU",
+  "source_archive": {
+    "filename": "source.zip",
+    "bytes": 8403077,
+    "sha256": "4f283bfdc8cba8dc6dd0ff37d6e1e21418c26f197f395a44713a3c4a99d1d8fc",
+    "prefix": "Phi-4-mini-instruct_ov-int4-CHw"
+  },
+  "weights": {
+    "path": "openvino_model.bin",
+    "bytes": 2229427201,
+    "sha256": "a7310262138b0765d0aecd9f2469b55b581ee8c7470103df7ad7c8ea2678284c",
+    "included_in_source_archive": false,
+    "hash_origin": "Uncompressed member of the submitted openvino_model.zip"
+  },
+  "payloads": [
+    {
+      "path": "IHV-OV-tokenizers.zip",
+      "bytes": 8233900,
+      "sha256": "fc074d6d659dbea9c679de7506e2c50034549405ea29a3e970803f2848119683"
+    },
+    {
+      "path": "openvino_model.onnx",
+      "bytes": 573,
+      "sha256": "1d33e2fb5aea9bc91599c1b82b08cb5fe2c7272244b76eb82d155462168895d8"
+    },
+    {
+      "path": "openvino_model.zip",
+      "bytes": 1889742519,
+      "sha256": "f18e1aa80f844169f45337470a995120c5d4e0b7d83e327e8a8c07220054d1fc"
+    },
+    {
+      "path": "phi4_openvino_npu.json",
+      "bytes": 2568,
+      "sha256": "31fa7c53b0c52535642f202e1672c7e0bb2a904d2558e9d64d5add3b1502f636"
+    },
+    {
+      "path": "phi4_openvino_npu_agentic.json",
+      "bytes": 4180,
+      "sha256": "5086f4db029ba63a0e2250114280e6a0233fb5ea7ed9a19d2b9233e4f9c68d1b"
+    }
+  ],
+  "archive_members": [
+    {
+      "path": "openvino_model.bin",
+      "bytes": 2229427201,
+      "sha256": "a7310262138b0765d0aecd9f2469b55b581ee8c7470103df7ad7c8ea2678284c"
+    },
+    {
+      "path": "openvino_model.xml",
+      "bytes": 2726667,
+      "sha256": "4a9f5527d1ddd8741d73f455f8d217f2f063f6c6b54fb6e4881bf7d016652117"
+    },
+    {
+      "path": "genai_config.json",
+      "bytes": 1279,
+      "sha256": "2defea729d0774017fad5fdd94dca94df462eba52aa9b6598df4c9c4aaea3942"
+    }
+  ]
+}

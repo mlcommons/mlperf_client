@@ -3,6 +3,15 @@
 #include <algorithm>
 #include <unordered_map>
 #include <unordered_set>
+#ifdef _WIN32
+#include <chrono>
+#include <fstream>
+#include <iomanip>
+#include <sstream>
+#include <thread>
+#include <nlohmann/json.hpp>
+#include "wpr_recorder.h"
+#endif
 
 #include "benchmark_stage.h"
 #include "data_verification_stage.h"
@@ -120,7 +129,12 @@ BenchmarkRunner::BenchmarkRunner(Params& params)
       results_logger_(std::make_unique<BenchmarkLogger>(params.output_dir)),
       logger_(params.logger),
       enumerate_only_(params.enumerate_only),
-      collect_file_sizes_only_(params.collect_file_sizes_only) {
+      collect_file_sizes_only_(params.collect_file_sizes_only)
+#ifdef _WIN32
+      ,
+      wpr_enabled_(params.wpr_enabled)
+#endif
+{
   if (!logger_) {
     throw std::invalid_argument("Logger is not provided.");
   }
@@ -449,6 +463,160 @@ void BenchmarkRunner::SetOnEnterStageCallback(
   on_enter_stage_ = on_enter_stage;
 }
 
+#ifdef _WIN32
+void BenchmarkRunner::WriteWPRFailureMarker(const std::string& etl_file,
+                                            const std::string& error) const {
+  if (etl_file.empty()) return;
+
+  std::filesystem::path json_base(etl_file);
+  json_base.replace_extension();
+  const std::string json_file = json_base.string() + "_stage_wise.json";
+
+  try {
+    std::ofstream out(json_file);                         
+    if (!out.is_open()) {
+      LOG4CXX_WARN(logger_,
+                   "Failed to write WPR failure marker: " << json_file);
+      return;
+    }
+    // Same shape as SaveStageWiseStatsToJSON(), with capture_ok false and no
+    // stages, so a reader can distinguish a failed capture from real stats.
+    nlohmann::json root;
+    root["capture_ok"] = false;
+    root["error"] = error;
+    root["stages"] = nlohmann::json::object();
+    out << root.dump(2);
+  } catch (const std::exception& e) {
+    LOG4CXX_WARN(logger_, "Failed to write WPR failure marker: " << e.what());
+  }
+}
+
+BenchmarkRunner::WPRCaptureResult BenchmarkRunner::ProcessWPRResults(
+    WPRRecorder& wpr, const std::string& prev_stage_name,
+    std::map<std::string, std::pair<uint64_t, uint64_t>>& stage_timestamps,
+    uint64_t scenario_wpr_start_us) {
+  WPRCaptureResult result;
+
+  if (!prev_stage_name.empty() && stage_timestamps.count(prev_stage_name)) {
+    uint64_t stage_end_us =
+        std::chrono::duration_cast<std::chrono::microseconds>(
+            std::chrono::system_clock::now().time_since_epoch())
+            .count();
+    stage_timestamps[prev_stage_name].second = stage_end_us;
+  }
+
+  result.etl_file = wpr.GetLastOutputFile();
+
+  try {
+    if (!wpr.StopRecording()) {
+      // StopRecording() already logged the cause; the summary reports it again
+      // at the end of the run, so logging here would print it a third time.
+      result.error = "WPR_FAILED: " + wpr.GetLastError();
+      WriteWPRFailureMarker(result.etl_file, result.error);
+      return result;
+    }
+
+    LOG4CXX_INFO(logger_,
+                 "Capturing and Extracting Stage-wise Disk I/O...\nThis may "
+                 "take few minutes..");
+    // Let WPR finish flushing the ETL before xperf reads it.
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+
+    std::filesystem::path etl_path(result.etl_file);
+
+    // StopRecording() succeeds even when no ETL was written.
+    if (!std::filesystem::exists(etl_path)) {
+      result.error = "WPR_FAILED: trace file not created: " + result.etl_file;
+      LOG4CXX_ERROR(logger_, result.error);
+      WriteWPRFailureMarker(result.etl_file, result.error);
+      return result;
+    }
+
+    if (!wpr.ConvertETLToCSV(etl_path.string())) {
+      result.error =
+          "WPR_FAILED: ETL to CSV conversion failed: " + wpr.GetLastError();
+      LOG4CXX_ERROR(logger_, result.error);
+      WriteWPRFailureMarker(result.etl_file, result.error);
+      return result;
+    }
+
+    std::filesystem::path csv_path = etl_path;
+    csv_path.replace_extension(".csv");
+
+    auto stage_stats = wpr.ExtractStageWiseDiskIOStatsFromCSV(
+        csv_path.string(), stage_timestamps, scenario_wpr_start_us,
+        GetStageOrder());
+
+    wpr.PrintStageWiseStats(stage_stats, GetStageOrder(), stage_timestamps);
+
+    std::filesystem::path csv_filename_path = csv_path.filename();
+    csv_filename_path.replace_extension();
+    std::string output_file_base =
+        (std::filesystem::path(wpr.GetOutputDirectory()) / csv_filename_path)
+            .string();
+
+    if (!wpr.SaveStageWiseStatsToJSON(stage_stats, output_file_base)) {
+      result.error = "WPR_FAILED: saving stage-wise statistics failed: " +
+                     wpr.GetLastError();
+      LOG4CXX_ERROR(logger_, result.error);
+      WriteWPRFailureMarker(result.etl_file, result.error);
+      return result;
+    }
+
+    result.capture_ok = true;
+    return result;
+  } catch (const std::exception& e) {
+    result.error = "WPR_FAILED: " + std::string(e.what());
+    LOG4CXX_ERROR(logger_, result.error);
+    WriteWPRFailureMarker(result.etl_file, result.error);
+    return result;
+  } catch (...) {
+    result.error = "WPR_FAILED: unknown exception during WPR post-processing";
+    LOG4CXX_ERROR(logger_, result.error);
+    WriteWPRFailureMarker(result.etl_file, result.error);
+    return result;
+  }
+}
+
+void BenchmarkRunner::PrintWPRSummary() const {
+  if (!wpr_enabled_ || wpr_status_.empty()) return;
+
+  size_t failed = 0;
+  for (const auto& status : wpr_status_) {
+    if (!status.capture_ok) ++failed;
+  }
+
+  std::ostringstream oss;
+  oss << "\nWPR Disk I/O Capture Summary:\n";
+  for (const auto& status : wpr_status_) {
+    const std::string label =
+        status.ep_name.empty() ? status.scenario_name
+                               : status.ep_name + " scenario";
+    oss << "  " << label;
+    if (status.capture_ok) {
+      oss << ": OK";
+      if (!status.etl_file.empty()) oss << " (" << status.etl_file << ")";
+    } else {
+      oss << " - "
+          << (status.error.empty() ? "WPR_FAILED: unknown error"
+                                   : status.error);
+    }
+    oss << "\n";
+  }
+
+  if (failed == 0) {
+    oss << "  All " << wpr_status_.size()
+        << " scenario(s) captured successfully.\n";
+  } else {
+    oss << "  " << failed << " of " << wpr_status_.size()
+        << " scenario(s) had WPR capture issues. Benchmark results above are "
+           "unaffected.\n";
+  }
+
+  LOG4CXX_INFO(logger_, oss.str());
+}
+#endif  // _WIN32
+
 bool BenchmarkRunner::Run() {
   const auto& scenarios = config_->GetScenarios();
 
@@ -467,6 +635,10 @@ bool BenchmarkRunner::Run() {
   bool was_error = false;
   size_t skipped_scenarios = 0;
 
+#ifdef _WIN32
+  wpr_status_.clear();
+#endif
+
   for (int i = 0; i < scenarios.size(); ++i) {
     const auto& scenario = scenarios[i];
 
@@ -479,9 +651,105 @@ bool BenchmarkRunner::Run() {
       continue;
     }
 
+#ifdef _WIN32
+    // Shared by the start, stage-timestamp and teardown blocks below.
+    std::unique_ptr<cil::WPRRecorder> scenario_wpr;
+    std::map<std::string, std::pair<uint64_t, uint64_t>> stage_timestamps;
+    uint64_t scenario_wpr_start_us = 0;
+    // A failed init/start only disables tracing for this scenario.
+    if (wpr_enabled_) {
+      const auto& eps = scenario.GetExecutionProviders();
+      const std::string scenario_ep_name =
+          eps.empty() ? "unknown_ep" : eps[0].GetFullName();
+
+      WPRScenarioStatus status;
+      status.scenario_name = scenario.GetDisplayName();
+      status.ep_name = scenario_ep_name;
+
+      try {
+        scenario_wpr = std::make_unique<cil::WPRRecorder>();
+        if (!scenario_wpr->Initialize()) {
+          status.error = "WPR_FAILED: initialize failed: " +
+                         scenario_wpr->GetLastError();
+          LOG4CXX_WARN(logger_, status.error
+                                    << " (scenario: "
+                                    << scenario.GetDisplayName()
+                                    << "). Continuing without I/O tracing.");
+          scenario_wpr.reset();
+        } else {
+          std::string filename = GenerateScenarioFilename(
+              scenario.GetDisplayName(), scenario_ep_name);
+
+          // Captured before StartRecording: CSV timestamps are relative to
+          // when WPR started internally.
+          uint64_t wpr_start_capture_us =
+              std::chrono::duration_cast<std::chrono::microseconds>(
+                  std::chrono::system_clock::now().time_since_epoch())
+                  .count();
+
+          if (!scenario_wpr->StartRecording(
+                  cil::WPRRecorder::kProfileDiskIO, filename)) {
+            status.error = "WPR_FAILED: start recording failed: " +
+                           scenario_wpr->GetLastError();
+            LOG4CXX_WARN(logger_, status.error
+                                      << " (scenario: "
+                                      << scenario.GetDisplayName()
+                                      << "). Continuing without I/O tracing.");
+            // A timed-out `wpr -start` leaves the child running, so cancel it
+            // to keep the session from bleeding into the next scenario.
+            if (!scenario_wpr->CancelRecording()) {
+              LOG4CXX_WARN(logger_, "Failed to cancel the leftover WPR session: "
+                                        << scenario_wpr->GetLastError());
+            }
+            scenario_wpr.reset();
+          } else {
+            scenario_wpr_start_us = wpr_start_capture_us;
+          }
+        }
+      } catch (const std::exception& e) {
+        status.error = "WPR_FAILED: " + std::string(e.what());
+        LOG4CXX_WARN(logger_, status.error
+                                  << " (scenario: " << scenario.GetDisplayName()
+                                  << "). Continuing without I/O tracing.");
+        scenario_wpr.reset();
+      } catch (...) {
+        status.error = "WPR_FAILED: unknown exception during WPR start";
+        LOG4CXX_WARN(logger_, status.error
+                                  << " (scenario: " << scenario.GetDisplayName()
+                                  << "). Continuing without I/O tracing.");
+        scenario_wpr.reset();
+      }
+      // Pushed now so a scenario that never reaches the teardown block still
+      // appears in the summary.
+      wpr_status_.push_back(status);
+    }
+#endif
+
     ScenarioData scenario_data;
+#ifdef _WIN32
+    std::string prev_stage_name = "";
+#endif
 
     for (const auto& stage_name : stage_order_) {
+#ifdef _WIN32
+      // Stage windows (microseconds) used to attribute I/O to each stage.
+      if (wpr_enabled_ && scenario_wpr) {
+        auto stage_start = std::chrono::system_clock::now();
+        uint64_t stage_start_us =
+            std::chrono::duration_cast<std::chrono::microseconds>(
+                stage_start.time_since_epoch())
+                .count();
+
+        if (!prev_stage_name.empty() &&
+            stage_timestamps.count(prev_stage_name)) {
+          stage_timestamps[prev_stage_name].second = stage_start_us;
+        }
+
+        stage_timestamps[stage_name] = {stage_start_us, 0};
+        prev_stage_name = std::string(stage_name);
+      }
+#endif
+
       if (!on_enter_stage_(stage_name, i)) break;
       if (!stages_[stage_name]->Run(scenario, scenario_data,
                                     progress_reporter) &&
@@ -490,6 +758,24 @@ bool BenchmarkRunner::Run() {
         break;
       }
     }
+
+#ifdef _WIN32
+    // Failures here only affect the WPR output, never the benchmark result.
+    if (wpr_enabled_ && scenario_wpr && scenario_wpr->IsRecording()) {
+      const auto capture = ProcessWPRResults(
+          *scenario_wpr, prev_stage_name, stage_timestamps,
+          scenario_wpr_start_us);
+      scenario_wpr.reset();
+
+      if (!wpr_status_.empty()) {
+        auto& status = wpr_status_.back();
+        status.capture_ok = capture.capture_ok;
+        status.etl_file = capture.etl_file;
+        status.error = capture.error;
+      }
+    }
+#endif
+
     if (enumerate_only_) prepared_eps_.push_back(scenario_data.prepared_eps);
     if (collect_file_sizes_only_) {
       for (const auto& [url, info] : scenario_data.file_sizes) {
@@ -498,6 +784,10 @@ bool BenchmarkRunner::Run() {
       }
     }
   }
+
+#ifdef _WIN32
+  PrintWPRSummary();
+#endif
 
   if (skipped_scenarios > 0 && skipped_scenarios == scenarios.size()) {
     LOG4CXX_ERROR(logger_, "No scenario has prompts in the selected group.");
@@ -519,6 +809,36 @@ int BenchmarkRunner::GetStageIndex(const std::string& stage_name) const {
   return it == stage_order_.end() ? -1
                                   : std::distance(stage_order_.begin(), it);
 }
+
+#ifdef _WIN32
+const std::vector<std::string>& BenchmarkRunner::GetStageOrder() const {
+  return stage_order_;
+}
+
+std::string BenchmarkRunner::GenerateScenarioFilename(
+    const std::string& scenario_name, const std::string& ep_name) {
+  // Generate filename: <scenario_name>_<ep_name>_<timestamp>.etl
+  //
+  // Both components come from config, so they are sanitized before being used
+  // as a path: a name containing a character that is invalid on Windows would
+  // otherwise make `wpr -stop "<path>"` fail and silently lose the capture.
+  auto sanitize = [](const std::string& value) {
+    std::string out = value;
+    for (char& c : out) {
+      if (std::string_view("\\/:*?\"<>|").find(c) != std::string_view::npos)
+        c = '_';
+    }
+    return out.empty() ? std::string("unknown") : out;
+  };
+
+  auto now = std::chrono::system_clock::now();
+  auto time_t = std::chrono::system_clock::to_time_t(now);
+  std::stringstream ss;
+  ss << sanitize(scenario_name) << "_" << sanitize(ep_name) << "_"
+     << std::put_time(std::localtime(&time_t), "%Y%m%d_%H%M%S") << ".etl";
+  return ss.str();
+}
+#endif
 
 void BenchmarkRunner::AddCustomStage(const std::string& name,
                                      const CustomStage::RunFunc& stage_function,

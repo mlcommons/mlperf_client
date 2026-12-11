@@ -23,6 +23,7 @@ providing command line interface.
 - [Supported Execution Providers and Configurations](#supported-execution-providers-and-configurations)
   - [Status Definitions](#status-definitions)
 - [Supported Platforms by Execution Provider](#supported-platforms-by-execution-provider)
+- [Disk I/O Tracing (WPR)](#disk-io-tracing-wpr)
 - [Prompt Generation](#prompt-generation)
 
 ## Features
@@ -91,6 +92,7 @@ Below are the available command line arguments that control the tool's behavior:
 | `-s, --skip-failed-prompts` | Skip failed prompts during the execution of the application. If set, the application will not stop on failed prompts and will continue execution | No | `false` | `true`, `false` |
 | `-x, --export-csv` | Export benchmark results to a CSV file. Provide the output CSV file path. | No | | Any valid path |
 | `--subprocess-isolate` | Run IHV code in an isolated subprocess to avoid DLL conflicts (Windows only; available when built with `MLPERF_SUBPROCESS_IHV_ISOLATION`). | No | `false` | `true`, `false` | 
+| `-w, --disk-io-tracing` | Enable disk I/O tracing via WPR using the 'diskio' profile. Captures per-stage disk I/O statistics for each scenario (Windows only). | No | `false` | `true`, `false` |
 
 ### Usage Examples
 
@@ -375,6 +377,152 @@ official [ONNX Runtime Documentation](https://onnxruntime.ai/docs/execution-prov
 
 _____________________________________________
 _____________________________________________
+
+## Disk I/O Tracing (WPR)
+
+On Windows, MLPerf Client can capture per-stage disk I/O activity during a benchmark run using
+[Windows Performance Recorder](https://learn.microsoft.com/en-us/windows-hardware/test/wpt/windows-performance-recorder)
+(WPR). This is useful for analyzing storage behavior of each benchmark stage (download, preparation,
+data verification, benchmarking, etc.).
+
+### Prerequisites
+
+- Windows only (the option is ignored on other platforms).
+- [Windows Performance Toolkit](https://learn.microsoft.com/en-us/windows-hardware/test/wpt/) must be
+  installed, so that `wpr.exe` and `xperf.exe` are available on the `PATH`. If `wpr.exe` is not found,
+  tracing is disabled for that scenario and the run continues with:
+  `WPR (wpr.exe) not found. Please install Windows Performance Toolkit.`
+- The tool must be run from an elevated (administrator) prompt, as WPR requires administrator
+  privileges to start a trace.
+
+### Usage
+
+Add the `-w` (or `--disk-io-tracing`) flag to any run:
+
+```cmd
+.\mlperf-windows.exe -c <config.json> -w
+```
+
+### What it does
+
+For every scenario in the configuration:
+
+1. Starts a WPR recording using the `diskio` profile before the first stage runs.
+2. Records the wall-clock start/end time of each stage while the scenario executes.
+3. Stops the recording after the last stage, converts the resulting ETL trace to CSV via `xperf`,
+   and attributes every disk read/write to the stage it occurred in.
+4. Prints a per-stage summary to the console and saves the results to disk.
+
+### Output files
+
+All artifacts are written to the `wpr_traces` directory next to the executable (created
+automatically). Files are named `<scenario>_<execution_provider>_<YYYYMMDD_HHMMSS>`:
+
+| File | Description |
+|------|-------------|
+| `.etl` | Raw WPR event trace log |
+| `.csv` | Disk I/O events extracted from the ETL via `xperf -a diskio -detail` |
+| `_filtered.csv` | The `.csv` reduced to the rows that fall inside a stage window; the statistics are computed from this file |
+| `_io_assignment.log` | Diagnostic log of the stage time boundaries and how each I/O was attributed to a stage |
+| `_stage_wise.json` | Per-stage disk I/O statistics (bytes read/written, operation counts, latencies with p50/p90/p95/p99 percentiles, I/O size distribution, and sequentiality analysis) |
+
+Example: `wpr_traces/phi4mini_NativeOpenVINO_20261013_121619_stage_wise.json`
+
+### Sample console output
+
+After each scenario completes, a per-stage report is printed to the console
+(shown for one stage of a real `phi4mini` / `NativeOpenVINO` run; the same
+report is printed for every stage, and identical statistics are saved to the
+`_stage_wise.json` file):
+
+```text
+========================================
+Stage-wise I/O Statistics Report
+========================================
+
+----------------------------------------
+Stage: Benchmark
+----------------------------------------
+  Duration: 478912.000 ms
+
+I/O Operations:
+  Read Operations:  15532
+  Write Operations: 0
+  Total Operations: 15532
+
+Data Volume:
+  Read Bytes:  8.25 GB
+  Write Bytes: 0.00 bytes
+  Total Bytes: 8.25 GB
+
+Throughput (Wall Clock):
+  Read Throughput:  17.64 MB/s
+  Write Throughput: 0.00 bytes/s
+  Total Throughput: 17.64 MB/s
+
+IOPS (Wall Clock):
+  Read IOPS:  32.46
+  Write IOPS: 0.00
+  Total IOPS: 32.46
+
+Latency (Percentiles):
+  Read P50:  0.576 ms
+  Read P90:  0.817 ms
+  Read P95:  1.349 ms
+  Read P99:  1.776 ms
+  Write P50: 0.000 ms
+  Write P90: 0.000 ms
+  Write P95: 0.000 ms
+  Write P99: 0.000 ms
+
+I/O Pattern Analysis:
+  Pattern: sequential
+  Workload: read_heavy
+  Sequentiality: 99.000%
+
+I/O Size Distribution:
+  Small I/Os (<4KB):  0
+  Medium I/Os (4-64KB): 0
+  Large I/Os (>64KB):  15532
+
+... (Same report for the remaining stages); 
+Stages with no recorded disk I/O (e.g. `DataVerification` when all files are already cached) are reported as `No I/O operations recorded for this stage`.
+The same statistics are also saved to the `_stage_wise.json` file described above.
+```
+
+### `_stage_wise.json` schema
+
+The file always has the same two top-level keys, so a successful capture can be told apart from a
+failed one:
+
+```json
+{ "capture_ok": true, "stages": { "Download": { "...": "..." }, "Benchmark": { "...": "..." } } }
+```
+
+If any step fails, the same file is written with `capture_ok` false, an `error` string, and an empty
+`stages` object. The benchmark result is never affected:
+
+```json
+{ "capture_ok": false, "error": "WPR_FAILED: WPR stop command failed", "stages": {} }
+```
+
+After all scenarios finish, a roll-up is printed:
+
+```text
+WPR Disk I/O Capture Summary:
+  phi4mini scenario: OK (wpr_traces/phi4mini_NativeOpenVINO_20261013_121619.etl)
+  llama2 scenario - WPR_FAILED: WPR stop command failed
+  1 of 2 scenario(s) had WPR capture issues. Benchmark results above are unaffected.
+```
+
+### Notes
+
+- The ETL-to-CSV conversion and stage-wise extraction can take a few minutes for large traces.
+- Tracing adds overhead to the run; do not use `-w` when measuring latency/throughput results for
+  submission — it is intended for storage-behavior analysis only.
+- A failed capture never fails the benchmark; only the I/O statistics are missing.
+- External commands are bounded by timeouts (`wpr -stop` and `xperf` 5 min each), so a slow trace
+  produces a `capture_ok: false` marker rather than a hang.
 
 ## Prompt Generation
 

@@ -233,6 +233,17 @@ void generate_command_options(CommandParser& command_parser) {
   export_csv_option.SetOptionTypeHint("file");
   command_parser.AddOption(export_csv_option);
 
+#ifdef _WIN32
+  // Add disk-io-tracing option
+  CommandOption wpr_enabled_option(
+      "disk-io-tracing", 'w',
+      "Enable disk I/O tracing via WPR (Windows Performance Recorder) for "
+      "system metrics. Only works on Windows. By default disabled. Uses the "
+      "'diskio' profile to capture disk I/O and generate stage-wise statistics.",
+      false);
+  command_parser.AddFlag(wpr_enabled_option);
+#endif
+
 #if IHV_SUBPROCESS
   CommandOption subprocess_isolate_option(
       "subprocess-isolate", '\0',
@@ -264,6 +275,9 @@ void generate_command_options(CommandParser& command_parser) {
       "cache-local-files",
       "skip-failed-prompts",
       "export-csv",
+#ifdef _WIN32
+      "disk-io-tracing",
+#endif
 #if IHV_SUBPROCESS
       "subprocess-isolate",
 #endif
@@ -520,6 +534,10 @@ int main(int argc, char* argv[]) {
 
   auto skip_failed_prompts = command_parser.OptionPassed("skip-failed-prompts");
 
+#ifdef _WIN32
+  auto wpr_enabled = command_parser.OptionPassed("disk-io-tracing");
+#endif
+
   std::string csv_export_path;
   if (auto option = command_parser["export-csv"]; option.has_value()) {
     csv_export_path = option.value();
@@ -547,7 +565,11 @@ int main(int argc, char* argv[]) {
   }
 
   cli::SystemController controller(config_path, unpacker, output_dir, data_dir,
-                                   skip_failed_prompts);
+                                   skip_failed_prompts
+  #ifdef _WIN32
+                                  , wpr_enabled
+  #endif
+  );
   controller.SetCSVExportPath(csv_export_path);
   controller.SetEPParams(ep_params);
   LOG4CXX_INFO(loggerMain, "Configuring scenarios...\n");

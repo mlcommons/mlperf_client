@@ -6,11 +6,16 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include <utility>
+#include <cstdint>
 
 #include "stage.h"
 
 namespace cil {
 class BenchmarkLogger;
+#ifdef _WIN32
+class WPRRecorder;
+#endif
 
 /**
  * @class BenchmarkRunner
@@ -36,6 +41,10 @@ class BenchmarkRunner {
     bool collect_file_sizes_only = false;  // in downloading stage collect file
                                            // sizes only (no download or copy)
     std::optional<int> device_id;  // override device id during preparation
+
+#ifdef _WIN32
+    bool wpr_enabled = false;
+#endif
 
     // Needed for preparation stage, must not be empty
     // These paths are used to locate the schemas for various validation during
@@ -95,6 +104,32 @@ class BenchmarkRunner {
 
   int GetTotalStages() const;
   int GetStageIndex(const std::string& stage_name) const;
+
+#ifdef _WIN32
+  const std::vector<std::string>& GetStageOrder() const;
+
+  // ---- WPR Helper Methods ----
+  // Generate filename for scenario WPR capture:
+  // <scenario_name>_<ep_name>_<timestamp>.etl
+  static std::string GenerateScenarioFilename(const std::string& scenario_name,
+                                              const std::string& ep_name);
+
+  /// Outcome of the WPR teardown for a single scenario.
+  struct WPRCaptureResult {
+    bool capture_ok = false;
+    std::string etl_file;
+    std::string error;  ///< "WPR_FAILED: <reason>" when capture_ok is false.
+  };
+
+  /// Per-scenario WPR capture outcome, collected for the end-of-run summary.
+  struct WPRScenarioStatus {
+    std::string scenario_name;
+    std::string ep_name;
+    bool capture_ok = false;
+    std::string etl_file;
+    std::string error;
+  };
+#endif  // _WIN32
 
   using PreparedEPList =
       std::vector<std::pair<ExecutionProviderConfig, std::string>>;
@@ -318,6 +353,27 @@ class BenchmarkRunner {
   bool collect_file_sizes_only_;
   std::map<std::string, uint64_t> file_sizes_;
   std::map<std::string, FileInfo> file_infos_;
+
+#ifdef _WIN32
+  bool wpr_enabled_ = false;
+
+  std::vector<WPRScenarioStatus> wpr_status_;
+
+  /// Write a "WPR_FAILED: <reason>" marker where the stage-wise statistics
+  /// would have been written. Best effort.
+  void WriteWPRFailureMarker(const std::string& etl_file,
+                             const std::string& error) const;
+
+  /// Stop the recorder, convert the ETL to CSV, extract and save stage-wise
+  /// disk I/O statistics. Never throws; failures are returned in the status.
+  WPRCaptureResult ProcessWPRResults(
+      WPRRecorder& wpr, const std::string& prev_stage_name,
+      std::map<std::string, std::pair<uint64_t, uint64_t>>& stage_timestamps,
+      uint64_t scenario_wpr_start_us);
+
+  /// Print the end-of-run WPR summary. No-op when WPR is disabled.
+  void PrintWPRSummary() const;
+#endif  // _WIN32
 };
 
 }  // namespace cil

@@ -65,6 +65,26 @@ inline fs::path GetAppDefaultDataPath() {
 }
 
 /**
+ * @brief Retrieves the path to the application root directory.
+ *
+ * This function returns the path to the application root directory by
+ * navigating up from the executable location. For Windows builds, it
+ * navigates up from Bin/Windows/x64/Debug (or Release) to the project root.
+ *
+ * @return A path to the application root directory.
+ */
+
+#ifdef _WIN32
+inline fs::path GetRootDirectory() {
+  char exe_path[MAX_PATH];
+  GetModuleFileNameA(NULL, exe_path, MAX_PATH);
+  fs::path exe_dir = fs::path(exe_path).parent_path();
+  // Navigate up from Bin/Windows/x64/Debug to project root
+  return exe_dir.parent_path().parent_path().parent_path().parent_path();
+}
+#endif
+
+/**
  * A handle returned by AddLibraryPath function and used to remove the
  * directory from the search path.
  */

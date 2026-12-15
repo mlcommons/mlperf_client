@@ -44,7 +44,11 @@ class SystemController {
   SystemController(const std::string& json_config_path,
                    std::shared_ptr<cil::Unpacker> unpacker,
                    const std::string& output_dir, const std::string& data_dir,
-                   const bool skip_failed_prompts);
+                   const bool skip_failed_prompts
+#ifdef _WIN32
+                   , const bool wpr_enabled
+#endif
+  );
   ~SystemController();
   /**
    * @brief Loads and verifies the tool configuration.
@@ -237,6 +241,9 @@ class SystemController {
   const bool skip_failed_prompts_;
   std::string csv_export_path_;
   std::vector<EPParam> ep_params_;
+#ifdef _WIN32
+  const bool wpr_enabled_;
+#endif
 };
 
 }  // namespace cli

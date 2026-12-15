@@ -2,8 +2,10 @@
 
 #include <log4cxx/logger.h>
 
+#include <chrono>
 #include <csignal>
 #include <fstream>
+#include <iomanip>
 #include <iostream>
 #include <nlohmann/json.hpp>
 #include <stdexcept>
@@ -33,12 +35,22 @@ SystemController::SystemController(const std::string& json_config_path,
                                    std::shared_ptr<cil::Unpacker> unpacker,
                                    const std::string& output_dir,
                                    const std::string& data_dir,
-                                   const bool skip_failed_prompts)
+                                   const bool skip_failed_prompts
+#ifdef _WIN32
+                                   ,
+                                   const bool wpr_enabled
+#endif
+    )
     : json_config_path_(json_config_path),
       unpacker_(unpacker),
       output_dir_(output_dir),
       data_dir_(data_dir.empty() ? "data" : data_dir),
-      skip_failed_prompts_(skip_failed_prompts) {
+      skip_failed_prompts_(skip_failed_prompts)
+#ifdef _WIN32      
+      ,
+      wpr_enabled_(wpr_enabled) 
+#endif
+{
   std::signal(SIGINT, &SystemController::InterruptHandler);
 }
 
@@ -391,6 +403,12 @@ bool SystemController::Run(const Logger& logger, bool enumerate_devices,
 
   const auto& download_behaviour_option_value = GetSystemDownloadBehavior();
 
+#ifdef _WIN32
+  if (wpr_enabled_) {
+    logger(LogLevel::kInfo, "WPR recording enabled using the 'diskio' profile.");
+  }
+#endif 
+
   cil::BenchmarkRunner::Params params;
   params.logger = loggerSystemController;
   params.progress_handler = progress_handler.get();
@@ -408,6 +426,9 @@ bool SystemController::Run(const Logger& logger, bool enumerate_devices,
   params.image_input_file_schema_path = image_input_file_schema_path_;
   params.img2txt_input_file_schema_path = img2txt_input_file_schema_path_;
   params.skip_failed_prompts = skip_failed_prompts_;
+#ifdef _WIN32
+  params.wpr_enabled = wpr_enabled_;
+#endif
 
   try {
     auto benchmark_runner = std::make_unique<cil::BenchmarkRunner>(params);
@@ -508,7 +529,23 @@ bool SystemController::Run(const Logger& logger, bool enumerate_devices,
 
     benchmark_runner->SetOnFailedStageCallback(on_failed_stage_callback);
 
+#ifdef _WIN32    
+    // Start total execution timer
+    auto total_execution_start = std::chrono::steady_clock::now();
+#endif
+
     const bool ok = benchmark_runner->Run();
+
+#ifdef _WIN32
+    // Stop total execution timer and calculate duration
+    auto total_execution_end = std::chrono::steady_clock::now();
+    std::chrono::duration<double> total_duration =
+        total_execution_end - total_execution_start;
+
+    std::cout << "\nTotal Execution Time: " << std::fixed
+              << std::setprecision(3) << total_duration.count() << " seconds";
+#endif
+
     if (!ok) {
       // Surface a stage-specific reason (e.g. disk-space shortfall) at the
       // console so the user doesn't have to open the log file.

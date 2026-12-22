@@ -1,0 +1,15 @@
+
+running 10 tests
+test tests::bad_hash_refused ... ok
+test tests::differing_answers_never_compare ... ok
+test tests::differing_machine_never_compares ... ok
+test tests::duplicate_run_refused ... ok
+test tests::identical_answers_compare ... ok
+test tests::stray_space_label_refused ... ok
+test tests::tie_is_a_tie ... ok
+test tests::wrong_header_and_extra_field_refused ... ok
+test tests::zero_and_uncanonical_numbers_refused ... ok
+test tests::empty_and_blank_refused ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

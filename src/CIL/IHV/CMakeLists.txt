@@ -217,3 +217,14 @@ if(MLPERF_IHV_DIFFUSERS)
     # ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/IHV/Diffusers/ via cmake --install.
 endif()
 
+if(MLPERF_IHV_CUDAXCEED)
+    add_subdirectory(CUDAXceed)
+    add_dependencies(${PROJECT_NAME} ihv_cudaxceed)
+
+    add_custom_command(
+        TARGET ${PROJECT_NAME} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+                ${CMAKE_BINARY_DIR}/IHV/CUDAXceed/bin/$<CONFIG> ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/IHV/CUDAXceed/
+        COMMENT "Copying shared libraries from ihv_cudaxceed..."
+    )
+endif()

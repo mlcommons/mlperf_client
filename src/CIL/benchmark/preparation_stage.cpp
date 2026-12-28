@@ -370,6 +370,7 @@ void PreparationStage::Impl::PrepareDeviceIdsIfNeeded() {
         case EP::kIHVNativeOpenVINO:
         case EP::kIHVWindowsML:
         case EP::kIHVLlamaCpp:
+        case EP::kIHVCUDAXceed:
           check_devices(ep_type, library_path);
           break;
         default:
@@ -485,6 +486,11 @@ bool PreparationStage::Impl::Run() {
 #if WITH_IHV_NATIVE_QNN
           case kIHVNativeQNN:
             unpack_library_if_needed({kNativeQNN});
+            break;
+#endif
+#if WITH_IHV_CUDAXCEED
+          case kIHVCUDAXceed:
+            unpack_library_if_needed({kCUDAXceed});
             break;
 #endif
 #if WITH_IHV_ORT_GENAI_RYZENAI

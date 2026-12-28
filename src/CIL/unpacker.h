@@ -75,6 +75,7 @@ class Unpacker {
     kLlama_cpp_Metal,   // llama.cpp Metal backend
     kLlama_cpp_ROCm,    // llama.cpp ROCm backend
     kNativeQNN,         // This file is used to run benchmarks with Native QNN
+    kCUDAXceed,         // CUDAXceed native CUDA execution provider
     kMLX,               // This file is used to run benchmarks with MLX
     kDiffusers,         // In single-vendor builds this is the sub-EP renamed
                         // to IHV_Diffusers.dll; in multi-vendor (dispatcher)

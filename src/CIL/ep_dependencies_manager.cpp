@@ -61,6 +61,10 @@ bool EPDependenciesManager::Initialize() {
 #if !WITH_IHV_MLX
     if (ep == "MLX" || ep == "IHV MLX") continue;
 #endif
+#if !WITH_IHV_CUDAXCEED
+    if (ep == "CUDAXceed" || ep == "cudaxceed" || ep == "IHV CUDAXceed")
+      continue;
+#endif
     if (!fs::exists(download_files_dir) &&
         !fs::create_directories(download_files_dir)) {
       LOG4CXX_ERROR(loggerEPDependenciesManager,

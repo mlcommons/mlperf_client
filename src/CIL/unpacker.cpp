@@ -539,6 +539,7 @@ static const std::map<Unpacker::Asset, std::string>& GetAssetFileMapping() {
 #ifdef _WIN32
       {kNativeOpenVINO, "IHV_NativeOpenVINO.dll"},
       {kNativeQNN, "IHV_NativeQNN.dll"},
+      {kCUDAXceed, "IHV_CUDAXceed.dll"},
       {kOrtGenAIRyzenAI, "IHV_OrtGenAI_RyzenAI.dll"},
       {kOrtGenAIAMDGPU, "IHV_OrtGenAI_amdgpu.dll"},
       {kWindowsML, "IHV_WindowsML.dll"},
@@ -564,6 +565,7 @@ static const std::map<Unpacker::Asset, std::string>& GetAssetFileMapping() {
       {kImageIO, "imageio.dll"},
 #elif __linux__
       {kNativeOpenVINO, "libIHV_NativeOpenVINO.so"},
+      {kCUDAXceed, "libIHV_CUDAXceed.so"},
       {kGGML_EPs, "libIHV_GGML_EPs.so"},
       {kLlama_cpp_Vulkan, "libllama_cpp_Vulkan.so"},
       {kLlama_cpp_CUDA, "libllama_cpp_CUDA.so"},
@@ -641,6 +643,10 @@ GetAssetMemoryMapping() {
   ADD_ASSET_MAP_ENTRY(kNativeQNN, IHV_NativeQNN_dll);
 #endif  // WITH_IHV_NATIVE_QNN
 
+#if WITH_IHV_CUDAXCEED
+  ADD_ASSET_MAP_ENTRY(kCUDAXceed, IHV_CUDAXceed_dll);
+#endif  // WITH_IHV_CUDAXCEED
+
 #if WITH_IHV_ORT_GENAI_RYZENAI
   ADD_ASSET_MAP_ENTRY(kOrtGenAIRyzenAI, IHV_OrtGenAI_RyzenAI_dll);
 #endif
@@ -703,6 +709,10 @@ GetAssetMemoryMapping() {
 #if WITH_IHV_NATIVE_OPENVINO
   ADD_ASSET_MAP_ENTRY(kNativeOpenVINO, libIHV_NativeOpenVINO_so);
 #endif  // WITH_IHV_NATIVE_OPENVINO
+
+#if WITH_IHV_CUDAXCEED
+  ADD_ASSET_MAP_ENTRY(kCUDAXceed, libIHV_CUDAXceed_so);
+#endif  // WITH_IHV_CUDAXCEED
 #if WITH_IHV_GGML
   ADD_ASSET_MAP_ENTRY(kGGML_EPs, libIHV_GGML_EPs_so);
 #endif  // WITH_IHV_GGML
@@ -809,6 +819,9 @@ bool Unpacker::UnpackAsset(Asset asset, std::string& path, bool forced) {
     case kNativeQNN:
       adjust_for_ep(EP::kIHVNativeQNN);
       break;
+    case kCUDAXceed:
+      adjust_for_ep(EP::kIHVCUDAXceed);
+      break;
     case kOrtGenAIRyzenAI:
       adjust_for_ep(EP::kkIHVOrtGenAIRyzenAI);
       break;
@@ -898,6 +911,10 @@ bool Unpacker::UnpackAsset(Asset asset, std::string& path, bool forced) {
     WITH_IHV_NATIVE_OPENVINO
     case kNativeOpenVINO:
 #endif  // WITH_IHV_NATIVE_OPENVINO
+#if (defined(_WIN32) || defined(linux) || defined(__linux__)) && \
+    WITH_IHV_CUDAXCEED
+    case kCUDAXceed:
+#endif  // WITH_IHV_CUDAXCEED
 #if defined(_WIN32) && WITH_IHV_ORT_GENAI_RYZENAI
     case kOrtGenAIRyzenAI:
 #endif

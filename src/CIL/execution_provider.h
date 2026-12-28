@@ -17,6 +17,7 @@ enum class EP {
   kIHVNativeQNN,
   kIHVMLX,
   kIHVDiffusers,
+  kIHVCUDAXceed,
   kUnknown
 };
 
@@ -38,6 +39,8 @@ inline std::string EPToString(EP ep) {
       return "IHV MLX";
     case EP::kIHVDiffusers:
       return "IHV Diffusers";
+    case EP::kIHVCUDAXceed:
+      return "IHV CUDAXceed";
     default:
       return "Unknown";
   }
@@ -63,6 +66,9 @@ inline EP NameToEP(const std::string& ep_name) {
   if (ep_name == "MLX" || ep_name == "IHV MLX") return EP::kIHVMLX;
   if (ep_name == "Diffusers" || ep_name == "IHV Diffusers")
     return EP::kIHVDiffusers;
+  if (ep_name == "CUDAXceed" || ep_name == "cudaxceed" ||
+      ep_name == "IHV CUDAXceed")
+    return EP::kIHVCUDAXceed;
   return EP::kUnknown;
 }
 
@@ -85,6 +91,9 @@ inline std::string EPNameToLongName(const std::string& ep_name) {
   if (ep_name == "IHV CUDA" || ep_name == "CUDA") return "llama.cpp CUDA";
   if (ep_name == "IHV ROCm" || ep_name == "ROCm") return "llama.cpp ROCm";
   if (ep_name == "IHV Diffusers" || ep_name == "Diffusers") return "Diffusers";
+  if (ep_name == "IHV CUDAXceed" || ep_name == "CUDAXceed" ||
+      ep_name == "cudaxceed")
+    return "CUDAXceed";
   return ep_name;
 }
 
@@ -95,6 +104,7 @@ inline std::string EPNameToDisplayName(const std::string& ep_name) {
   if (ep_name == "NativeQNN") return "Native QNN";
   if (ep_name == "WindowsML") return "Windows ML";
   if (ep_name == "Diffusers") return "Diffusers";
+  if (ep_name == "CUDAXceed" || ep_name == "cudaxceed") return "CUDAXceed";
   if (ep_name == "llama-cpp" || ep_name == "LlamaCpp") return "llama.cpp";
 
   if (auto pos = ep_name.rfind('-'); pos != std::string::npos)
@@ -128,6 +138,8 @@ inline std::string GetEPDependencySubdirPath(EP ep) {
       return "IHV/MLX";
     case EP::kIHVDiffusers:
       return "IHV/Diffusers";
+    case EP::kIHVCUDAXceed:
+      return "IHV/CUDAXceed";
     default:
       return "";
   }
@@ -172,6 +184,12 @@ inline std::string GetEPEmbeddedLibraryName(EP ep) {
       return "IHV/Diffusers/IHV_Diffusers.dll";
 #else
       return "libIHV_Diffusers.dylib";
+#endif
+    case EP::kIHVCUDAXceed:
+#if defined(_WIN32)
+      return "IHV/CUDAXceed/IHV_CUDAXceed.dll";
+#else
+      return "IHV/CUDAXceed/libIHV_CUDAXceed.so";
 #endif
     default:
       return "";

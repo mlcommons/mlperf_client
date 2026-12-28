@@ -365,6 +365,10 @@ bool BenchmarkRunner::IsEpSupportedOnThisPlatform(
 #if WITH_IHV_MLX
   if (is_supported_ihv("MLX")) return true;
 #endif
+#if WITH_IHV_CUDAXCEED
+  if (is_supported_ihv("CUDAXceed"))
+    return utils::SupportsVendorID(utils::VendorID::kNVIDIA);
+#endif
 #if WITH_IHV_DIFFUSERS
   if (is_supported_ihv("Diffusers")) {
 #if WITH_IHV_DIFFUSERS_NVIDIA
